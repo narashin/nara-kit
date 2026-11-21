@@ -115,10 +115,28 @@ class GateRun(unittest.TestCase):
         _repo(self.other, dev_mode=False)
         self.env = {k: v for k, v in os.environ.items() if k != "NARA_SKIP_REVIEW"}
 
-    def run_hook(self, command):
+    def run_hook(self, command, env=None):
+        return self.run_hook_full(command, env).returncode
+
+    def run_hook_full(self, command, env=None):
         payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": command}, "cwd": str(self.other)})
         return subprocess.run([sys.executable, str(HOOK)], input=payload, text=True,
-                              capture_output=True, env=self.env).returncode
+                              capture_output=True, env=env or self.env)
+
+    def test_skip_review_marker_in_command_no_longer_bypasses(self):
+        self.assertEqual(self.run_hook(f"git -C {self.target} commit -m 'fix: typo [skip-review]'"), 2)
+        self.assertEqual(self.run_hook(f"git -C {self.target} commit -m x  # [skip-review]"), 2)
+
+    def test_skip_env_on_the_hook_process_passes(self):
+        env = dict(self.env, NARA_SKIP_REVIEW="1")
+        self.assertEqual(self.run_hook(f"git -C {self.target} commit -m x", env=env), 0)
+
+    def test_block_message_does_not_teach_a_bypass(self):
+        res = self.run_hook_full(f"git -C {self.target} commit -m x")
+        self.assertEqual(res.returncode, 2)
+        self.assertNotIn("[skip-review]", res.stderr)
+        self.assertNotIn("export", res.stderr)
+        self.assertIn("Only a human can skip this", res.stderr)
 
     def test_dash_c_judges_the_named_repo_not_cwd(self):
         self.assertEqual(self.run_hook(f"git -C {self.target} commit -m x"), 2)

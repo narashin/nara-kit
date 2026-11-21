@@ -32,10 +32,17 @@ All of these must hold, else it silently allows:
 Then it blocks if `docs/review/` has **no** report, or the newest report is
 **older** than the newest staged source file (stale review).
 
-### Escape hatches (for genuine trivia)
+### Escape hatch (human only)
 
-- Add `[skip-review]` anywhere in the commit message.
-- Export `NARA_SKIP_REVIEW=1`.
+Start Claude Code with `NARA_SKIP_REVIEW=1` in its environment. The hook reads its
+own process environment, so a `NARA_SKIP_REVIEW=1` prefix inside a Bash command does
+nothing, and the agent cannot open the gate itself.
+
+There is no marker you can put in the commit command or message. The agent writes
+the command, so a marker there would be a bypass the agent could use, which is the
+rationalization this hook exists to stop. The old `[skip-review]` marker was removed
+for that reason. The block messages say that a human must make the skip, without
+showing how.
 
 Fails **open** on any unexpected error — a bug in the gate must never brick
 committing. The one hard-fail path is "source staged + review missing/stale".

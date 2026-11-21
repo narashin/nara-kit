@@ -12,9 +12,11 @@ docs/plan.md), and ONLY when the staged set touches non-doc / non-test source.
 Fails OPEN on any unexpected error (never bricks committing); the one hard-fail
 path is "source staged + review missing/stale".
 
-Escape hatches (intentional, for genuine trivia):
-  - put `[skip-review]` anywhere in the commit command
-  - export NARA_SKIP_REVIEW=1
+Escape hatch (human only): NARA_SKIP_REVIEW=1 in the environment Claude Code was
+started with. The hook reads its own process env, so the agent cannot set it from a
+Bash command. There is deliberately no in-command marker: the agent writes the
+command, so any marker there would be a bypass the agent can use. The block messages
+state that a human decides the skip and do not show how, so they never teach it.
 """
 import glob
 import json
@@ -27,13 +29,15 @@ import sys
 MSG_NONE = (
     "\n🚧 nara review-gate: source changes are staged but no code review exists.\n"
     "   docs/review/ has no report. Run  /nara-code-review  before committing.\n"
-    "   (Genuinely trivial? add [skip-review] to the commit message or set NARA_SKIP_REVIEW=1.)\n"
+    "   Only a human can skip this: the session must have been started with\n"
+    "   NARA_SKIP_REVIEW=1. Nothing in the command can skip it.\n"
 )
 MSG_STALE = (
     "\n🚧 nara review-gate: staged source is NEWER than the last code review.\n"
     "   The review in docs/review/ predates your latest edits — it is stale.\n"
     "   Re-run  /nara-code-review , then commit.\n"
-    "   (Intentional? add [skip-review] to the commit message or set NARA_SKIP_REVIEW=1.)\n"
+    "   Only a human can skip this: the session must have been started with\n"
+    "   NARA_SKIP_REVIEW=1. Nothing in the command can skip it.\n"
 )
 
 
@@ -260,7 +264,7 @@ def main():
     dirs = commit_dirs(cmd, cwd)
     if not dirs:
         allow()
-    if "[skip-review]" in cmd or os.environ.get("NARA_SKIP_REVIEW") == "1":
+    if os.environ.get("NARA_SKIP_REVIEW") == "1":
         allow()
 
     for repo_dir in dict.fromkeys(dirs):
