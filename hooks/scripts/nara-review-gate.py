@@ -20,6 +20,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 
@@ -103,32 +104,112 @@ def staged_mtimes(files, cwd):
     return found
 
 
-def main():
+# Words that may precede the real command in a segment: assignments are handled
+# separately; these are shell keywords and the wrappers people actually type.
+_PREFIX_WORDS = {"then", "do", "else", "if", "while", "until", "!", "{"}
+# git global options that take their value as the next word.
+_GIT_OPTS_WITH_VALUE = {
+    "-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env", "--super-prefix",
+}
+_ASSIGNMENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+# Used only when the command cannot be tokenized (unbalanced quotes, heredoc bodies).
+# It over-matches (`git log --grep commit`) on purpose: a parse failure must not open the gate.
+_FALLBACK_COMMIT = re.compile(r"\bgit\b[^\n;&|]*\scommit(?=\s|$)")
+
+
+def _commit_dir(words, cwd):
+    """Directory a segment's `git commit` runs in, or None when it is not a real commit."""
+    i = 0
+    while i < len(words):
+        w = words[i]
+        if w in _PREFIX_WORDS or _ASSIGNMENT.match(w):
+            i += 1
+        elif w == "env":
+            i += 1
+            while i < len(words) and (words[i].startswith("-") or _ASSIGNMENT.match(words[i])):
+                i += 2 if words[i] == "-u" else 1
+        elif w == "command":
+            i += 1
+            while i < len(words) and words[i].startswith("-"):
+                i += 1
+        elif w == "rtk":
+            i += 2 if i + 1 < len(words) and words[i + 1] == "proxy" else 1
+        else:
+            break
+    if i >= len(words) or os.path.basename(words[i]) != "git":
+        return None
+    i += 1
+    here = cwd
+    while i < len(words) and words[i].startswith("-"):
+        if words[i] in _GIT_OPTS_WITH_VALUE:
+            if words[i] == "-C" and i + 1 < len(words):
+                # Each -C is relative to the previous one, as git resolves it.
+                here = os.path.join(here, os.path.expandvars(os.path.expanduser(words[i + 1])))
+            i += 2
+        else:
+            i += 1
+    if i >= len(words) or words[i] != "commit":
+        return None
+    if "--dry-run" in words[i + 1:]:
+        return None
+    return here
+
+
+# Innermost `$(...)` or backticks: lifted out and scanned on their own, so the outer
+# command keeps one word in their place (e.g. `git -C "$(pwd)" commit`).
+_SUBST = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
+
+
+def commit_dirs(cmd, cwd):
+    """Directories of every `git commit` the shell command would run.
+
+    Tokenizes like the shell (quotes kept together), so "git commit" inside an echo
+    or a commit message is one word and never matches. Newlines are command
+    separators; `#` is left alone because it rarely starts a comment in agent commands.
+    """
+    inner = []
+
+    def lift(m):
+        inner.append(m.group(1) if m.group(1) is not None else m.group(2))
+        return "_SUBST_"
+
+    flat = _SUBST.sub(lift, cmd.replace("\\\n", " "))
+    dirs = _scan(flat, cwd)
+    if dirs is None:
+        # Untokenizable (usually a heredoc body): the first line still names the repo.
+        head = re.split(r"<<|\n", flat, maxsplit=1)[0]
+        dirs = _scan(head, cwd) or ([cwd] if _FALLBACK_COMMIT.search(cmd) else [])
+    for part in inner:
+        dirs += commit_dirs(part, cwd)
+    return dirs
+
+
+def _scan(cmd, cwd):
+    """commit dirs of an already-flattened command, or None when it cannot be tokenized."""
+    lex = shlex.shlex(cmd.replace("\n", ";"), posix=True, punctuation_chars=True)
+    lex.whitespace_split = True
+    lex.commenters = ""
     try:
-        raw = sys.stdin.read()
-        data = json.loads(raw) if raw.strip() else {}
-    except Exception:
-        allow()
+        tokens = list(lex)
+    except ValueError:
+        return None
+    dirs, words = [], []
+    for tok in tokens + [";"]:
+        if tok and all(c in lex.punctuation_chars for c in tok):
+            found = _commit_dir(words, cwd)
+            if found:
+                dirs.append(found)
+            words = []
+        else:
+            words.append(tok)
+    return dirs
 
-    if data.get("tool_name") != "Bash":
-        allow()
 
-    cmd = ((data.get("tool_input") or {}).get("command") or "")
-    # Match `git commit` only at a command position (line start, or after a shell
-    # separator / then / do) so mentions inside echo/grep/quoted strings — e.g. a
-    # test harness that prints the words "git commit" — do NOT trigger the gate.
-    if not re.search(r"(?:^|[\n;&|]|\bthen\b|\bdo\b)\s*git\s+commit\b", cmd):
-        allow()
-    if "--dry-run" in cmd:
-        allow()
-    if "[skip-review]" in cmd or os.environ.get("NARA_SKIP_REVIEW") == "1":
-        allow()
-
-    cwd = data.get("cwd") or os.getcwd()
-
-    root_res = run(["git", "rev-parse", "--show-toplevel"], cwd)
+def review_block(repo_dir):
+    """The block message for a commit run in repo_dir, or None to let it through."""
+    root_res = run(["git", "rev-parse", "--show-toplevel"], repo_dir)
     if root_res.returncode != 0:
-        allow()
+        return None
     root = root_res.stdout.strip()
 
     # Only enforce inside an active nara dev-mode session.
@@ -136,19 +217,19 @@ def main():
         os.path.exists(os.path.join(root, "docs", "gap.md"))
         or os.path.exists(os.path.join(root, "docs", "plan.md"))
     ):
-        allow()
+        return None
 
-    staged_res = run(["git", "diff", "--cached", "--name-only"], cwd)
+    staged_res = run(["git", "diff", "--cached", "--name-only"], root)
     if staged_res.returncode != 0:
-        allow()
+        return None
     staged = [f for f in staged_res.stdout.splitlines() if f.strip()]
     source_files = [f for f in staged if is_source(f)]
     if not source_files:
-        allow()  # docs/test-only commit — nothing to review-gate
+        return None  # docs/test-only commit — nothing to review-gate
 
     reviews = glob.glob(os.path.join(root, "docs", "review", "*.md"))
     if not reviews:
-        block(MSG_NONE)
+        return MSG_NONE
 
     newest_review = max(mtime(p) for p in reviews)
     # Paths from `git diff --cached --name-only` are root-relative; ask from the root.
@@ -160,8 +241,34 @@ def main():
     ]
     newest_source = max(source_mtimes) if source_mtimes else 0.0
     if newest_review < newest_source:
-        block(MSG_STALE)
+        return MSG_STALE
+    return None
 
+
+def main():
+    try:
+        raw = sys.stdin.read()
+        data = json.loads(raw) if raw.strip() else {}
+    except Exception:
+        allow()
+
+    if data.get("tool_name") != "Bash":
+        allow()
+
+    cmd = ((data.get("tool_input") or {}).get("command") or "")
+    cwd = data.get("cwd") or os.getcwd()
+    dirs = commit_dirs(cmd, cwd)
+    if not dirs:
+        allow()
+    if "[skip-review]" in cmd or os.environ.get("NARA_SKIP_REVIEW") == "1":
+        allow()
+
+    for repo_dir in dict.fromkeys(dirs):
+        # shortcut: a -C value the hook cannot resolve (`$R`, `$(...)`) is judged at the
+        # session cwd, which is right for `$(git rev-parse --show-toplevel)`, the usual case.
+        msg = review_block(repo_dir if os.path.isdir(repo_dir) else cwd)
+        if msg:
+            block(msg)
     allow()
 
 

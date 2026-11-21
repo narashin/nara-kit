@@ -17,8 +17,13 @@ simply cannot proceed, so the bias has nothing to act on.
 
 All of these must hold, else it silently allows:
 
-1. The Bash command invokes `git commit` at a command position (start, or after
-   `;` `&&` `||` `|` `then` `do`) — mentions inside `echo`/`grep`/quotes are ignored.
+1. The Bash command runs `git commit` in some segment of the command (split on
+   `;` `&&` `||` `|` newlines and subshell parentheses). The segment may start with
+   `VAR=val`, `env`, `command`, `rtk` / `rtk proxy`, a path such as `/usr/bin/git`, and
+   git global options such as `-C <path>` or `-c key=val`. With `-C <path>` the gate
+   judges the repo at that path, not the session cwd. Quoted text (`echo "git commit"`),
+   `git commit-tree`, `git log --grep commit` and `git commit --dry-run` are ignored.
+   The case table lives in `tools/test_nara_review_gate.py`.
 2. The repo is in an active nara dev-mode session — `docs/gap.md` or
    `docs/plan.md` exists at the repo root.
 3. The staged set touches non-doc, non-test **source** (excludes `*.md`,
