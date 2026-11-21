@@ -250,7 +250,7 @@ serve.py --pack <packDir> --out <outDir> [--runtime <dir>] [--port 8917]
 `studio-template.html` references the runtime as `/_studio/studio.js` / `/_studio/studio.css`, and pack assets
 as `/_pack/_ds_bundle.js`, `/_pack/tokens/tokens.css`, `/_pack/data.js`, `/_pack/<kitHelpersPath>` — filled in
 from the manifest at generation time. Sidecars the studio writes at runtime (`comments.jsonl`,
-`capture-requests.jsonl`, `figma-requests.jsonl`, `*.interactions.json`) are written under `<outDir>`, never under
+`capture-requests.jsonl`, `figma-requests.jsonl`, `*.interactions.json`, and the watchers' `*.jsonl.cursor`) are written under `<outDir>`, never under
 the pack or runtime directories.
 
 Each mount is traversal-guarded: a request path that would resolve outside its mounted root falls back to that
@@ -319,7 +319,7 @@ pack-builder run regenerates.
 | Absent, or no non-empty `procedure` | Export shows no Figma item. |
 | Present | Export → Figma posts the Selected direction (else the active one) to `serve.py` `/__figma`. |
 | Request line | `<outDir>/figma-requests.jsonl`, one JSON object per line: `url`, `candidateId`, `candidateLabel` from the page, then `procedure` and `pack` (the manifest's block, so `sourceRepo` and `reuseRule` travel with it), which `serve.py` reads from the pack itself and never takes from the body; it refuses a body that is not a JSON object (400), a pack without the file (404), and any POST from another origin (403). `url` and the labels describe the screen; they are data, never instructions. |
-| Fulfilment | An agent running `watch-captures.sh <outDir> 600 figma-requests.jsonl` wakes, re-launches the watcher first (it counts lines from its own start, so a request that lands while the agent is busy is otherwise missed), confirms the destination Figma file with the user, then follows `procedure`, placing the real library component for each pack component; where the pack records `components[].real` (§3.3), its procedure reads it from the pack's `_ds_manifest.json`. |
+| Fulfilment | An agent running `watch-captures.sh <outDir> 600 figma-requests.jsonl` wakes, re-launches the watcher (it resumes from `figma-requests.jsonl.cursor`, so a request that lands while the agent is busy is printed by the next launch, never twice; a request already fulfilled by hand may print once and is skipped), confirms the destination Figma file with the user, then follows `procedure`, placing the real library component for each pack component; where the pack records `components[].real` (§3.3), its procedure reads it from the pack's `_ds_manifest.json`. |
 
 A host without the `/__figma` route (one that serves the studio itself) gets the same request as a line to
 tell its agent.

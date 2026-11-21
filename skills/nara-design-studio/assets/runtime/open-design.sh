@@ -6,7 +6,7 @@
 # with the real DS components.
 #
 # Usage:  open-design.sh <JIRA-ID | fragment> <outDir> [packDir] [port]
-#   <outDir>   output directory (holds handoff/, comments.jsonl, capture-requests.jsonl)
+#   <outDir>   output directory (holds handoff/, comments.jsonl, capture-requests.jsonl, their .cursor files)
 #   [packDir]  DS pack directory served at /_pack/ (default: this skill's bundled starter-pack —
 #              pass your project's real pack dir here once nara-design-pack-builder has one)
 #   [port]     default 8917
@@ -49,7 +49,7 @@ file="$(basename "$file")"
 [ "$count" -gt 1 ] && echo "[open-design] $count matches for '$QUERY' — opening newest: $file"
 
 # Ensure serve.py is up on $PORT (mounts runtime + pack + out so the DS bundle resolves).
-if ! curl -s -o /dev/null "http://localhost:$PORT/" 2>/dev/null; then
+if ! curl -s --max-time 3 -o /dev/null "http://localhost:$PORT/" 2>/dev/null; then
   echo "[open-design] starting serve.py on $PORT (pack=$PACK_DIR, out=$OUT_DIR)…"
   nohup python3 "$RUNTIME_DIR/serve.py" --pack "$PACK_DIR" --out "$OUT_DIR" --runtime "$RUNTIME_DIR" --port "$PORT" \
     >/tmp/nara-design-studio-serve.log 2>&1 &

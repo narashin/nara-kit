@@ -144,13 +144,18 @@ def test_posts_from_another_origin_are_refused():
         p.send_signal(signal.SIGTERM); p.wait(timeout=5)
         shutil.rmtree(tmp, ignore_errors=True)
 
-def _watch(tmp, *args):
+def _watch(tmp, *args, script="watch-captures.sh", timeout="5"):
     # Watcher timeout (5s) stays under communicate's (15s), so a missed line ends in the assert, not a TimeoutExpired.
-    return subprocess.Popen(["bash", os.path.join(HERE, "watch-captures.sh"), tmp, "5", *args],
+    return subprocess.Popen(["bash", os.path.join(HERE, script), tmp, timeout, *args],
                             stdout=subprocess.PIPE, text=True)
 
-def _watch_sees(tmp, request_file, args, line):
-    w = _watch(tmp, *args)
+def _watch_once(tmp, args, script):
+    """Run a watcher to completion with a 1s timeout and return what it printed."""
+    printed, _ = _watch(tmp, *args, script=script, timeout="1").communicate(timeout=15)
+    return printed.strip()
+
+def _watch_sees(tmp, request_file, args, line, script="watch-captures.sh"):
+    w = _watch(tmp, *args, script=script)
     try:
         time.sleep(1.5)
         with open(os.path.join(tmp, request_file), "a") as fh: fh.write(line + "\n")
@@ -176,3 +181,51 @@ def test_watcher_defaults_to_capture_requests():
         assert _watch_sees(tmp, "capture-requests.jsonl", [], '{"candidateId": "B"}') == '{"candidateId": "B"}'
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+# (script, request file, extra args) for every watcher loop the skill runs.
+WATCHERS = [("watch-comments.sh", "comments.jsonl", []),
+            ("watch-captures.sh", "capture-requests.jsonl", []),
+            ("watch-captures.sh", "figma-requests.jsonl", ["figma-requests.jsonl"])]
+
+def test_watcher_prints_a_line_sent_while_the_agent_was_busy():
+    """A line written between two launches (the agent was applying the last batch) is printed by
+    the next launch, and a third launch prints nothing again."""
+    for script, request_file, args in WATCHERS:
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, request_file)
+            with open(path, "w") as fh: fh.write('{"old": 1}\n')
+            assert _watch_sees(tmp, request_file, args, '{"n": 1}', script) == '{"n": 1}', script
+            with open(path, "a") as fh: fh.write('{"n": 2}\n{"n": 3}\n')
+            assert _watch_once(tmp, args, script) == '{"n": 2}\n{"n": 3}', script
+            assert _watch_once(tmp, args, script).startswith("__WATCH_TIMEOUT__"), script
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+def test_watcher_keeps_its_start_point_after_a_timeout():
+    """A first launch that times out still leaves a cursor, so a line sent before the relaunch is printed."""
+    for script, request_file, args in WATCHERS:
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, request_file)
+            with open(path, "w") as fh: fh.write('{"old": 1}\n')
+            assert _watch_once(tmp, args, script).startswith("__WATCH_TIMEOUT__"), script
+            with open(path, "a") as fh: fh.write('{"n": 1}\n')
+            assert _watch_once(tmp, args, script) == '{"n": 1}', script
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+def test_watcher_survives_a_bad_cursor():
+    """An unreadable cursor falls back to the file's end; a cursor past the end (file cleared) prints the new lines."""
+    for script, request_file, args in WATCHERS:
+        tmp = tempfile.mkdtemp()
+        try:
+            path = os.path.join(tmp, request_file)
+            with open(path, "w") as fh: fh.write('{"old": 1}\n')
+            with open(path + ".cursor", "w") as fh: fh.write("garbage\n")
+            assert _watch_once(tmp, args, script).startswith("__WATCH_TIMEOUT__"), script
+            with open(path, "w") as fh: fh.write('{"fresh": 1}\n')
+            with open(path + ".cursor", "w") as fh: fh.write("99\n")
+            assert _watch_once(tmp, args, script) == '{"fresh": 1}', script
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
