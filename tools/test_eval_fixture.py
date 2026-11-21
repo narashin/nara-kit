@@ -150,6 +150,24 @@ class CmdFill(CommandTestCase):
         self.assertEqual(doc["tasks"][0]["runs"][0]["final_output"], "ok")
 
 
+class DuplicateIds(CommandTestCase):
+    # nara-retro had two task files with id edge-case-001; the last one silently won.
+    def test_duplicate_task_id_names_both_files(self) -> None:
+        self.p["tasks"].mkdir()
+        for name in ("a.yaml", "b.yaml"):
+            (self.p["tasks"] / name).write_text("id: t1\ninputs: {prompt: p}\n", encoding="utf-8")
+        with self.assertRaises(ef.EvalInputError) as ctx:
+            ef.load_tasks("demo")
+        self.assertIn("a.yaml", str(ctx.exception))
+        self.assertIn("b.yaml", str(ctx.exception))
+
+    def test_duplicate_table_key_is_refused(self) -> None:
+        self.p["table"].write_text("right:\n  t1: ok\n  t1: other\n", encoding="utf-8")
+        with self.assertRaises(ef.EvalInputError) as ctx:
+            ef.load_yaml(self.p["table"])
+        self.assertIn("duplicate key 't1'", str(ctx.exception))
+
+
 class CmdGenerate(CommandTestCase):
     def generate(self, result_text: str) -> "tuple[int, str]":
         tasks = {"t1": {"id": "t1", "inputs": {"prompt": "p"}}}

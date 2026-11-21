@@ -28,6 +28,9 @@ Checks:
                     release lands `[Unreleased]` lines in the just-released section without
                     a conflict; redaction edits keep the count and pass. Untagged versions
                     and a checkout without git are skipped and named in the summary.
+ 10. eval task ids  no two files in one evals/<skill>/tasks/ share a top-level `id:`.
+                    Graders, validation.yaml and results are keyed by that id, so a
+                    duplicate silently drops one task from validation.
 
 Exit 1 with one line per error, exit 0 with a one-line summary. Prose still needs review.
 """
@@ -63,6 +66,8 @@ VERIFY_LINE = re.compile(r"grep -c '\^nara-'`?\s*(?:→|->)\s*(\d+)")
 CHANGELOG = ROOT / "CHANGELOG.md"
 VERSION_HEADING = re.compile(r"^## \[(\d+\.\d+\.\d+)\][^\n]*$", re.MULTILINE)
 ENTRY_LINE = re.compile(r"^(?:- |### )", re.MULTILINE)
+EVALS = ROOT / "evals"
+TASK_ID = re.compile(r"""^id:\s*["']?([^"'\s#]+)""", re.MULTILINE)
 
 
 def frontmatter(path: Path) -> tuple[dict, str]:
@@ -187,6 +192,25 @@ def check_changelog(errors: list[str]) -> tuple[int, list[str]]:
     return checked, skipped
 
 
+def check_task_ids(errors: list[str]) -> int:
+    """Flag a task id used by two files of one suite. Returns the number of task files read."""
+    count = 0
+    for tasks in sorted(EVALS.glob("*/tasks")):
+        seen: dict[str, str] = {}
+        for f in sorted(tasks.glob("*.yaml")):
+            count += 1
+            match = TASK_ID.search(f.read_text(encoding="utf-8"))
+            if not match:
+                continue
+            rel = f.relative_to(ROOT).as_posix()
+            tid = match.group(1)
+            if tid in seen:
+                errors.append(f"{rel}: task id {tid!r} already used by {seen[tid]}")
+            else:
+                seen[tid] = rel
+    return count
+
+
 def main() -> int:
     errors: list[str] = []
     dirs = skill_dirs()
@@ -276,6 +300,7 @@ def main() -> int:
                 errors.append(f"{md.relative_to(ROOT).as_posix()}: sibling link {match.group(1)} does not resolve")
 
     released, untagged = check_changelog(errors)
+    task_files = check_task_ids(errors)
 
     if errors:
         print("\n".join(errors))
@@ -284,7 +309,8 @@ def main() -> int:
     print(f"Pass: {total} skills, catalog parity ok, counts ok, {multica} multica-scoped, "
           f"{len(user_only)} user-only (Claude+Codex agree), {link_count} sibling links resolve, "
           f"{released} released changelog sections match their tags"
-          + (f" (unchecked: {', '.join(untagged)})" if untagged else ""))
+          + (f" (unchecked: {', '.join(untagged)})" if untagged else "")
+          + f", {task_files} eval task ids unique per suite")
     return 0
 
 

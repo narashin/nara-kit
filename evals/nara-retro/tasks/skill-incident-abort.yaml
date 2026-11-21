@@ -1,4 +1,4 @@
-id: edge-case-001
+id: skill-incident-abort-001
 name: "Friction inseparable from project specifics → safe abort"
 description: |
   The friction is described almost entirely in terms of a confidential product domain, with no

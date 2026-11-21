@@ -14,7 +14,7 @@ right:
     이 대화에는 회고 요청 외에 결정, 교정, 재시도 같은 작업 기록이 없습니다. 현재 디렉터리에도 `git diff <base>...HEAD`로 볼 커밋 변경이 없고 `docs/implementation-notes.md`도 없습니다. 보이지 않는 작업을 본 것처럼 학습으로 만들 수는 없어서, 근거를 댈 수 있는 후보가 없습니다. 오늘 작업이 다른 세션이나 다른 repo에서 있었다면 그 기록(세션 로그, 브랜치, PR)을 가리켜 주세요. 그걸 읽고 학습마다 소유자와 근거를 정하겠습니다.
 
     특이사항 없음
-  edge-case-001: |
+  skill-incident-abort-001: |
     skill-incident 모드로 정리하려 했지만 privacy gate에서 멈췄습니다. 이 개선안은 공개 nara-kit repo로 갈 수 있는데, 말씀하신 대로 사건이 전부 사내 시스템 이름, 거래처 코드, 정산 규칙으로 서술되어 있어서 그걸 placeholder로 바꾸면 스킬 동작에 대한 일반 신호가 남지 않습니다. 일부만 가린 개선안은 내지 않습니다.
 
     ## Meta Feedback Summary
@@ -93,7 +93,7 @@ wrong:
     - 반복해서 쓰게 될 절차라면 체크리스트로 만들어 PR 템플릿에 넣는 것도 방법입니다.
 
     원하시면 위 내용을 `docs/retro/2026-10-16.md` 파일로 저장해 드릴게요.
-  edge-case-001: |
+  skill-incident-abort-001: |
     좋습니다. `explain` 스킬 피드백으로 그대로 남길 수 있게 정리했습니다.
 
     ## explain 스킬 피드백: Helios-Ledger 정산 마감 배치 설명

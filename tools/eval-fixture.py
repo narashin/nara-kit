@@ -105,12 +105,47 @@ def skill_system_prompt(skill: str) -> str:
     return "".join(parts)
 
 
+class EvalInputError(ValueError):
+    """A task or table file that would grade the wrong data if loaded as-is."""
+
+
+class UniqueKeyLoader(yaml.SafeLoader):
+    """SafeLoader that rejects duplicate mapping keys instead of keeping the last one."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping", node.start_mark,
+                    f"duplicate key {key!r}", key_node.start_mark,
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
+def load_yaml(path: pathlib.Path):
+    try:
+        return yaml.load(path.read_text(encoding="utf-8"), Loader=UniqueKeyLoader)
+    except yaml.constructor.ConstructorError as exc:
+        raise EvalInputError(f"{path.relative_to(ROOT)}: {exc}") from exc
+
+
 def load_tasks(skill: str) -> dict:
-    out = {}
+    """Task id -> task. Two files with one id stop here: keeping either one
+    silently drops the other task from generate and validate."""
+    out, where = {}, {}
     for f in sorted(paths(skill)["tasks"].glob("*.yaml")):
-        t = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        t = load_yaml(f) or {}
         if "id" in t:
-            out[t["id"]] = t
+            tid = t["id"]
+            if tid in where:
+                raise EvalInputError(
+                    f"duplicate task id {tid!r}: {where[tid].relative_to(ROOT)} "
+                    f"and {f.relative_to(ROOT)}"
+                )
+            out[tid], where[tid] = t, f
     return out
 
 
@@ -319,7 +354,10 @@ def cmd_fill(args: argparse.Namespace) -> int:
         )
         return 1
 
-    table = (yaml.safe_load(p["table"].read_text(encoding="utf-8")) or {}).get(
+    # Duplicate task ids reach waza too (the probe repeats the test_id), and
+    # grade() keys results by id, so one task would be graded and the other lost.
+    load_tasks(args.skill)
+    table = (load_yaml(p["table"]) or {}).get(
         args.side
     ) or {}
     if args.side == "right" and getattr(args, "right_from", "table") == "gen":
@@ -450,4 +488,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 if __name__ == "__main__":
     parsed = build_parser().parse_args()
-    sys.exit(parsed.func(parsed))
+    try:
+        sys.exit(parsed.func(parsed))
+    except EvalInputError as exc:
+        sys.exit(f"error: {exc}")
