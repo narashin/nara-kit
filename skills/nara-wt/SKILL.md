@@ -20,7 +20,7 @@ Bridges Jira ticket → branch name → shell `wt` helper, producing a worktree 
 
 `<ticket-id> [type-prefix]`
 
-- `<ticket-id>` (required): Jira key, e.g. `APP-346`.
+- `<ticket-id>` (required): Jira key, e.g. `PROJ-346`.
 - `[type-prefix]` (optional): git branch type. Allowed: `feature`, `fix`, `hotfix`, `chore`, `release`, `test`, or `none`. If omitted, the skill asks the user (step 5). **Never auto-derive from Jira issue type.**
 
 ## Steps
@@ -33,14 +33,14 @@ Bridges Jira ticket → branch name → shell `wt` helper, producing a worktree 
    - 2–4 words max
    - drop articles (a/an/the), filler (just/really/basically), prepositions when removable without losing meaning
    - preserve technical terms (API names, acronyms) verbatim
-   - example: `"Edit Planned Date After Approval"` → `edit-planned-date`
+   - example: `"Add CSV Export to Report List"` → `add-csv-export`
    - if summary is empty / TBD / single ambiguous word → present 2–3 slug candidates and ask the user to pick, **do not guess**.
 5. **Resolve type prefix**:
    - If `TYPE` provided as 2nd arg → use it as-is.
    - If omitted → ask with options: `feature`, `fix`, `hotfix`, `chore`, `release`, `test`, `none (no prefix)`, and stop until answered. Use the runtime's option-question tool if it has one and it fits seven options; otherwise ask in chat.
 6. **Compose branch name**:
-   - With prefix: `<TYPE>/<TICKET>-<slug>` (e.g. `feature/APP-346-edit-planned-date`)
-   - With `none`: `<TICKET>-<slug>` (e.g. `APP-346-edit-planned-date`)
+   - With prefix: `<TYPE>/<TICKET>-<slug>` (e.g. `feature/PROJ-346-add-csv-export`)
+   - With `none`: `<TICKET>-<slug>` (e.g. `PROJ-346-add-csv-export`)
 7. **Show plan** as a single line: `branch: <branch>  →  dir: ../<repo>-<TICKET>-<slug>`. Wait for explicit confirm (`ok`/`yes`/`go`). If the user proposes a different slug, regenerate and re-confirm.
 8. **Execute via Bash**:
    ```bash
@@ -58,22 +58,22 @@ Bridges Jira ticket → branch name → shell `wt` helper, producing a worktree 
 
 ## Examples
 
-User: `/nara-wt APP-346 feature`
-- Summary: "Edit Planned Date After Approval"
-- Slug: `edit-planned-date`
-- Plan: `branch: feature/APP-346-edit-planned-date  →  dir: ../app-fe-APP-346-edit-planned-date`
-- Confirm → `wt feature/APP-346-edit-planned-date` → ready at `../app-fe-APP-346-edit-planned-date`
+User: `/nara-wt PROJ-346 feature`
+- Summary: "Add CSV Export to Report List"
+- Slug: `add-csv-export`
+- Plan: `branch: feature/PROJ-346-add-csv-export  →  dir: ../web-ui-PROJ-346-add-csv-export`
+- Confirm → `wt feature/PROJ-346-add-csv-export` → ready at `../web-ui-PROJ-346-add-csv-export`
 
-User: `/nara-wt APP-432 fix`
-- Summary: "Pin pnpm version to prevent Docker build failure"
-- Slug: `pin-pnpm-version`
-- Plan: `branch: fix/APP-432-pin-pnpm-version  →  dir: ../app-fe-APP-432-pin-pnpm-version`
+User: `/nara-wt PROJ-432 fix`
+- Summary: "Pin Node version to prevent CI build failure"
+- Slug: `pin-node-version`
+- Plan: `branch: fix/PROJ-432-pin-node-version  →  dir: ../web-ui-PROJ-432-pin-node-version`
 
-User: `/nara-wt APP-346`
-- Summary: "Edit Planned Date After Approval"
+User: `/nara-wt PROJ-346`
+- Summary: "Add CSV Export to Report List"
 - Skill asks: pick prefix (feature/fix/hotfix/chore/release/test/none).
 - User picks `feature` → continues as above.
 
-User: `/nara-wt APP-999 feature`
+User: `/nara-wt PROJ-999 feature`
 - Summary: "TBD"
 - Skill asks user for a manual slug — does not guess.

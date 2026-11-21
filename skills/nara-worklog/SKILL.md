@@ -73,7 +73,7 @@ ledger `~/.claude/worklog/PROJ-431.jsonl` →
 브랜치 하나로 여러 subtask를 오갈 때 쓴다. hook은 브랜치명에서 티켓 키만 뽑으므로, 마커 없이는 어느 구간이 어느 subtask였는지 **복구 불가능하다** — 추측해서 채우지 말 것.
 
 ```
-python3 assets/worklog.py mark ASOPS-121     # 지금부터 이 subtask
+python3 assets/worklog.py mark PROJ-433      # 지금부터 이 subtask
 ```
 
 - 마커는 **브랜치 티켓의 ledger**에 append된다 (hook이 쓰는 그 파일). subtask별 ledger가 새로 생기지 않는다.

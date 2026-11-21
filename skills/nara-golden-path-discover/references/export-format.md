@@ -119,7 +119,7 @@ Rules:
 
 - Persona: {single role}; permission allow/deny not verified here.
 - Base URL: {env URL or [UNVERIFIED]}
-- Auth: reuse storageState `{name}` (LINE SSO cookie captured out-of-band). No credentials in this document.
+- Auth: reuse storageState `{name}` (company SSO cookie captured out-of-band). No credentials in this document.
 - Data token: append `{YYYYMMDD}-{HHmm}-{worker}` to every created title/search/comment.
 - FAIL sentinel: if `{error/interstitial page text OR [UNVERIFIED: requires live crawl]}` appears in any scenario, record FAIL. (At rung b/c the sentinel string is unobserved → emit `[UNVERIFIED]`, never a guessed error string. A present-with-`[UNVERIFIED]` sentinel passes G5.)
 - Crawl rung used: {a|b|c} (MCP: {server or none}). {If majority [UNVERIFIED], add the WARNING banner.}

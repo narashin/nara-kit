@@ -48,7 +48,7 @@ Skip this entire section if context-map found no DESIGN.md.
 - Border radius values deviating from the project's radius scale (e.g., `rounded-lg`
   when spec says `{rounded.200}`).
 - Font weight usage violating the project's weight mapping (e.g., raw `font-bold`
-  when LDS classes required).
+  when the design system's weight classes are required).
 - Color usage violating Do's/Don'ts (e.g., primary color as content-area background).
 - Shadow usage where DESIGN.md specifies border-only depth.
 - Components not using the project's design system library when one is available.

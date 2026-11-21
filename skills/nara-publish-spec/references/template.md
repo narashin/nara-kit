@@ -7,9 +7,9 @@ APP-XXX 한줄 설명
 ```
 
 Examples:
-- `APP-337 Additional Dashboard for Release PIC/Master`
-- `APP-272 [RfC] 복수의 Manager 할당 시 AND 승인 조건 추가`
-- `APP-323 [RfC] Add a comment to the post-approval task history of a ChangeRequest`
+- `APP-101 Add usage dashboard for team leads`
+- `APP-102 [RfC] 알림 설정에 요일별 예외 추가`
+- `APP-103 [RfC] Add an export option to the activity history page`
 
 Rules:
 - Jira ticket ID **필수** — 없으면 유저에게 물어볼 것

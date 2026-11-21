@@ -144,7 +144,7 @@ nara-kit ships as plain Agent Skills — no version manifest, no marketplace, no
 1. Commit on `main` (user commits manually — never auto-commit).
 2. Record notable changes under `CHANGELOG.md` `[Unreleased]` (Added/Changed/Removed/Fixed). On release, move `[Unreleased]` under the new `vX.Y.Z` heading and tag the commit. Version bump: skill rename/removal or invocation/artifact-path change = **major**; new skill or additive behavior = **minor**; fix/doc = **patch**.
 3. Push to BOTH remotes: `git push origin main && git push github main && git push --tags` (both).
-   (`origin` = LINE internal; `github` = github.com/narashin/nara-kit — consumers install from github).
+   (`origin` = company-internal host; `github` = github.com/narashin/nara-kit — consumers install from github).
 4. Consumer side: re-run `npx skills add narashin/nara-kit --global --agent claude-code --agent codex --skill '*' -y`. `npx skills update` does not reach a `--global` install (it prints "No project skills to update"), and neither command deletes a removed skill: move the old directory out of `~/.agents/skills/` and drop its `~/.claude/skills/` symlink first. Where the RTK hook is active it rewrites `npx skills` into an npm call that fails; prefix `rtk proxy`.
 
 **Sibling-skill links:** a skill may reference another skill's file with a relative path (`../nara-<other>/references/<file>.md`) instead of duplicating it — the owner skill keeps the knowledge (see `docs/adr/0002-link-sibling-skill-references.md`). This assumes the default `--skill '*'` bulk install, so every such reference MUST state what happens when the file is absent (skip and proceed, or return `Unverifiable`). `waza check` reports these as `link escapes skill directory` **whether or not the target exists** — it is not a breakage detector.
@@ -159,19 +159,23 @@ tools/check-docs.py
 
 **What ships:** only `skills/<name>/` directories. `README.md`, `skills/README.md`, `CLAUDE.md`, `CHANGELOG.md`, `references/`, and `evals/` never reach consumers — pushes touching only those need no consumer action.
 
-**Eval identifier scan (blocks any commit touching `evals/` or `CHANGELOG.md`).** Suites are tracked so skill performance is measurable, but this repo is public. Tasks, fixtures and changelog entries must use placeholders or a category word ("사내 Jira 티켓", "사내 git 호스트"), even in an entry that records a cleanup, because quoting the old value republishes it. Use placeholders (`PROJ-123`, `OPS-88`, `web-ui`, `api-server`, `git.example.com`, `acme-sre`, `C0123456789`), never real ticket keys, hosts, repo names, Slack channel IDs, or names:
+**Eval identifier scan (blocks any commit touching `evals/` or `CHANGELOG.md`).** Suites are tracked so skill performance is measurable, but this repo is public. Tasks, fixtures and changelog entries use placeholders or a general word ("팀 Jira 티켓", "git 호스트"), including an entry that describes an example-value change. Use placeholders (`PROJ-123`, `OPS-88`, `web-ui`, `api-server`, `git.example.com`, `acme-sre`, `C0123456789`), never real ticket keys, hosts, repo names, Slack channel IDs, or names.
+
+The name list lives outside the tree, in `example-value-patterns` under the git common dir (one case-insensitive ERE per line, no blank lines). Every worktree of a clone shares it and it is never pushed. A fresh clone needs the list copied in once; until then the first line below prints `BLOCK` so the scan cannot pass silently:
 
 ```bash
-grep -rIniE 'LYRIS|SANDY|linecorp|LINE-SRE|iris-ui|iris-api|/p1[0-9]{15}' evals CHANGELOG.md --exclude-dir=results \
+P="$(git rev-parse --git-common-dir)/info/example-value-patterns"
+[ -s "$P" ] || echo "BLOCK: $P missing or empty"
+grep -rIniE -e '/p1[0-9]{15}' -f "$P" evals CHANGELOG.md --exclude-dir=results \
   | grep -viE '/p170000000000000'
 grep -rInE 'C0[0-9A-Z]{8,}' evals CHANGELOG.md --exclude-dir=results | grep -vE 'C0123456789'
 ```
 
-No output from either = safe to commit. Any hit blocks it. The names ignore case: a case-sensitive scan missed `lyris-be` in a task id and `sandy-core` in a shipped skill reference until 2026-10-16. The Slack channel-ID shape stays case-sensitive in its own line, because channel IDs are uppercase and the case-insensitive form matches lowercase git SHAs (`…c067c7e1ed…`). The second `grep -v` whitelists the placeholders themselves, which match the same shapes — extend it when you add a placeholder, never widen the first pattern.
+No output from any line = safe to commit. Any hit blocks it. The names ignore case: a case-sensitive scan missed a lowercase project key in a task id and a lowercase repo name in a shipped skill reference until 2026-10-16. The Slack channel-ID shape stays case-sensitive in its own line, because channel IDs are uppercase and the case-insensitive form matches lowercase git SHAs (`…c067c7e1ed…`). The second `grep -v` whitelists the placeholders themselves, which match the same shapes — extend it when you add a placeholder, never widen the first pattern.
 
 Two traps, both hit in practice:
 - **Preserve the distinctions a task asserts.** The jira-triage suites grade FE→BE repo routing, so the two placeholder repo names must stay opposed in `output_contains` / `output_not_contains`.
-- **Slack message timestamps are live pointers**, not just channel IDs. They are 16 digits after `p` (`/p1778744277781889`); an off-by-one in the digit count silently leaves them in place.
+- **Slack message timestamps are live pointers**, not just channel IDs. They are 16 digits after `p` (`/p1700000000000000`); an off-by-one in the digit count silently leaves them in place.
 
 **Renaming a skill is breaking:** consumers keep the old copy under the old name; they must remove it and reinstall.
 
