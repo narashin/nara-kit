@@ -159,12 +159,12 @@ tools/check-docs.py
 
 **What ships:** only `skills/<name>/` directories. `README.md`, `skills/README.md`, `CLAUDE.md`, `CHANGELOG.md`, `references/`, and `evals/` never reach consumers — pushes touching only those need no consumer action.
 
-**Eval identifier scan (blocks any commit touching `evals/`).** Suites are tracked so skill performance is measurable, but this repo is public. Tasks and fixtures must use placeholders (`PROJ-123`, `OPS-88`, `web-ui`, `api-server`, `git.example.com`, `acme-sre`, `C0123456789`), never real ticket keys, hosts, repo names, Slack channel IDs, or names:
+**Eval identifier scan (blocks any commit touching `evals/` or `CHANGELOG.md`).** Suites are tracked so skill performance is measurable, but this repo is public. Tasks, fixtures and changelog entries must use placeholders or a category word ("사내 Jira 티켓", "사내 git 호스트"), even in an entry that records a cleanup, because quoting the old value republishes it. Use placeholders (`PROJ-123`, `OPS-88`, `web-ui`, `api-server`, `git.example.com`, `acme-sre`, `C0123456789`), never real ticket keys, hosts, repo names, Slack channel IDs, or names:
 
 ```bash
-grep -rIniE 'LYRIS|SANDY|linecorp|LINE-SRE|iris-ui|iris-api|/p1[0-9]{15}' evals --exclude-dir=results \
+grep -rIniE 'LYRIS|SANDY|linecorp|LINE-SRE|iris-ui|iris-api|/p1[0-9]{15}' evals CHANGELOG.md --exclude-dir=results \
   | grep -viE '/p170000000000000'
-grep -rInE 'C0[0-9A-Z]{8,}' evals --exclude-dir=results | grep -vE 'C0123456789'
+grep -rInE 'C0[0-9A-Z]{8,}' evals CHANGELOG.md --exclude-dir=results | grep -vE 'C0123456789'
 ```
 
 No output from either = safe to commit. Any hit blocks it. The names ignore case: a case-sensitive scan missed `lyris-be` in a task id and `sandy-core` in a shipped skill reference until 2026-10-16. The Slack channel-ID shape stays case-sensitive in its own line, because channel IDs are uppercase and the case-insensitive form matches lowercase git SHAs (`…c067c7e1ed…`). The second `grep -v` whitelists the placeholders themselves, which match the same shapes — extend it when you add a placeholder, never widen the first pattern.

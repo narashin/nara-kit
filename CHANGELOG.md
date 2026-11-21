@@ -68,6 +68,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - **`nara-design-studio`의 Spec.md 내보내기 (breaking).** Export 메뉴의 Spec.md 항목, 그걸 만들던 런타임 코드(컴포넌트 트리 읽기, `components[].real` 구현 매핑 읽기, `layout-contract.js`의 `toMarkdownLines`), `serve.py`의 `/__spec` 경로를 뺐다. 구현 인계물은 시안 HTML과 레이아웃 계약(JSON)이고, 앞으로는 Figma 내보내기가 맡는다. 팩 manifest의 `components[].real`, `pack.sourceRepo`, `pack.reuseRule`은 Figma 내보내기가 읽도록 그대로 둔다. `<name>.spec.md`를 기다리는 호스트는 엔진을 다시 복사해 넣을 때 인계 단계를 바꿔야 한다. `test_serve.py`는 고정 포트 8931 대신 빈 포트를 쓴다. 사용자가 8931에 시안 서버를 띄워 두면 테스트가 코드와 무관하게 실패했다
 
 ### Fixed
+- **CHANGELOG 표기 정리.** 지난 항목 몇 줄의 표기를 일반 표현으로 바꿨고, 문서 검사가 CHANGELOG.md도 보도록 넓혔다. 날짜·버전·수치는 그대로다.
 - **리뷰 게이트 훅(`hooks/scripts/nara-review-gate.py`)이 `git -C <path> commit`을 놓치던 문제.** 커밋 감지 정규식이 명령 첫머리나 구분자 바로 뒤에 `git commit`이 붙어 오는 형태만 봤기 때문에 `git -C <path> commit`, `rtk git commit`, `/usr/bin/git commit`, `env FOO=1 git commit`, `command git commit`, `git -c k=v commit`이 검사 없이 통과했다. 글로벌 규칙이 `git -C`를 기본으로 쓰게 하므로 평소 커밋 대부분이 여기에 걸렸다. 이제 명령을 셸처럼 토큰으로 나눠 각 구간을 판정하고, `-C` 경로의 저장소를 기준으로 본다. 토큰화가 실패하면(heredoc 본문의 따옴표 등) 첫 줄에서 `-C`를 건지고, 그것도 안 되면 넓은 정규식으로 다시 보아 게이트가 열리지 않게 했다. 훅이 풀 수 없는 `-C` 값(`"$R"`, `"$(...)"`)은 세션 cwd 기준으로 판정한다. `--dry-run` 판정도 명령 전체 문자열이 아니라 커밋 구간의 인자로 바꿨다. 잡을 것과 안 잡을 것의 표는 `tools/test_nara_review_gate.py`에 있다
 - **`nara-design-studio` 감시 스크립트가 반영하는 동안 들어온 요청을 놓치지 않는다.** `watch-comments.sh`와 `watch-captures.sh`는 시작할 때의 줄 수를 기준으로 삼아서, 에이전트가 앞 코멘트를 반영하는 사이에 누른 Send to Agent나 Export 요청은 다음 감시의 기준에 묻혀 출력되지 않았다. 이제 `<outDir>/<요청 파일>.cursor`에 마지막으로 출력한 줄 번호를 남기고 다음 감시가 거기서 이어 읽는다. 같은 줄은 두 번 출력하지 않는다. 커서가 없으면 지금처럼 시작 시점의 끝에서 시작한다. 커서는 출력할 때 올리고 에이전트의 처리 완료를 기다리지 않는다. Figma 쓰기나 캡처가 다시 실행되는 것이 한 번 놓치는 것보다 나쁘고, 놓친 줄은 요청 파일에 남아 있어서다. 커서는 세션을 넘어 남기 때문에, 감시 없이 들어와 손으로 반영한 줄은 다음 감시가 한 번 출력한다. `open-design.sh`의 서버 확인 `curl`에는 `--max-time 3`을 걸었다
   - 측정: 코멘트 한 줄을 감시 사이에 쓰는 재현에서 수정 전은 `__WATCH_TIMEOUT__`, 수정 후는 그 줄을 출력했다. `test_serve.py`에 세 감시(코멘트, PNG, Figma)마다 "사이에 쓴 줄 출력, 세 번째 감시는 다시 출력 안 함"과 "깨진 커서·파일보다 큰 커서" 테스트를 더했고, 둘 다 수정 전 스크립트에서는 실패한다
@@ -149,7 +150,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - **평가 세트 40개의 `executor`를 `copilot-sdk`에서 `mock`으로 바꿨다.** 이제 51개 전부 mock이다. copilot은 좌석이 없어 한 번도 돌지 않았고, probe가 그 오류로 멈춰 채점기 검증을 할 수 없었다. 바꾼 40개 중 34개는 probe가 통과한다
   - 남은 6개는 실행기와 무관하게 waza가 task YAML을 못 읽었다. 그중 merge-conflict는 `files:`를 `- path: <name>` 대신 문자열(`"fixtures/x"`)로 적은 것이 전부라 고쳐서 probe가 통과한다(release-prep·release-finalize까지 task 10개, 14항목 수정)
   - jira-drain·jira-triage·slack-to-jira·release-prep·release-finalize 다섯 세트(task 22개)는 waza에 없는 task 필드 `expected.regex_match`를 써서 세트 전체가 로드되지 않았다. 패턴을 한 글자도 바꾸지 않고 task 수준 `graders:`(`type: text`, `regex_match`)로 옮겼다. waza가 task 수준 grader를 그 task에만 돌리고, 패턴이 안 맞으면 실패시키는 것을 scratch 세트로 먼저 확인했다. 이제 51개 세트 전부 probe가 통과한다
-  - 같은 파일 둘의 task id와 tag에 사내 프로젝트 키가 소문자로 남아 있어(`lyris-be` 등) placeholder(`proj-be`)로 바꿨다. CLAUDE.md의 식별자 스캔이 대소문자를 구분해서 이걸 못 잡았다. 스캔을 대소문자 무시(`-i`)로 바꿨고, 같은 방식으로 찾은 `nara-eli5-note` vault 예시의 `sandy-core/`도 `infra-core/`로 바꿨다
+  - 같은 파일 둘의 task id와 tag에 사내 프로젝트 키가 소문자로 남아 있어 placeholder(`proj-be` 등)로 바꿨다. CLAUDE.md의 식별자 스캔이 대소문자를 구분해서 이걸 못 잡았다. 스캔을 대소문자 무시(`-i`)로 바꿨고, 같은 방식으로 찾은 `nara-eli5-note` vault 예시의 사내 repo 폴더명도 `infra-core/`로 바꿨다
 
 ### Fixed
 - **design-studio·design-pack-builder 평가 task의 정규식 조건 26개가 늘 실패하던 문제.** `output_contains`(20개)와 `output_not_contains`(6개)에 `(?i)(...)` 정규식을 적었지만 waza는 이 둘을 글자 그대로 비교해서, 필수 조건은 맞는 답도 떨어뜨리고 금지 조건은 아무것도 막지 못했다. 패턴은 그대로 두고 task 수준 grader의 `regex_match`·`regex_not_match`로 옮겼다. `regex_not_match`가 금지 패턴에서 task를 실패시키는 것은 scratch 세트로 먼저 확인했다
@@ -377,7 +378,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
   - 분류 근거는 **실측**이다: 단어 경계 매칭(`(^|[^A-Za-z0-9])KEY([^0-9]|$)`) PR 조회, subtask 보유(컨테이너), 본문 AC 유무, 마지막 갱신 경과일. `gh pr list --search`는 fuzzy해서 `PROJ-4` 질의에 `PROJ-40`이 온다
   - **티켓을 전이시키지 않는다.** 팀이 보는 Jira에서 상태 변경은 "이 일을 안 한다"는 선언이라 사람 판정이다. `metadata.pr_url` 같은 캐시된 링크도 근거로 쓰지 않는다 — 키 검증 없이 심어져 딴 티켓 PR이 붙은 사례가 있다
   - 산출물은 실행 디렉터리의 `wip-sweep.md`. 여러 프로젝트를 걸치는 상태 보고서라 어느 repo의 `docs/`에도 넣지 않는다
-  - 첫 실행(35건)에서 사실상 종료 4건(머지 PR 보유), 착수 불가 3건(본문 없음), 컨테이너 3건, 방치 1건을 분리했다. `LYRIS-505`는 merged PR 19건이라 다수 규칙에 따라 모호로 남겼다
+  - 첫 실행(35건)에서 사실상 종료 4건(머지 PR 보유), 착수 불가 3건(본문 없음), 컨테이너 3건, 방치 1건을 분리했다. 사내 Jira 티켓 한 건은 merged PR 19건이라 다수 규칙에 따라 모호로 남겼다
 
 - `nara-worklog` subtask 전환 마커 — `worklog.py mark <SUBTASK>`가 ledger에 `ev: "switch"`를 append하고, 리듀서가 마커 이후 구간을 그 티켓에 귀속시킨다. 브랜치 하나로 여러 subtask를 오가는 실제 작업 방식을 위한 것 (worklog를 leaf에 다는 방향)
   - 마커는 **브랜치 티켓의 ledger**에 들어간다 — hook이 쓰는 그 파일이므로 subtask별 ledger가 새로 생기지 않는다. 마커 이전 구간은 브랜치 티켓(대개 부모)에 남고, 그건 `mark`를 잊었다는 신호다
@@ -480,8 +481,8 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
   - suppressed는 큐에 들어가지 않는다 — digest는 "알린 것 중에서" 판정한다. 테스트 59 → 74건
 
 - `evals/`를 추적 대상으로 전환 — 이전에는 `evals/*` ignore + 3개 스위트만 allowlist였다. 추적하지 않으면 **스킬 성능을 측정할 수 없고**, 측정하지 않는 스위트는 채점 대상 스킬에 대해 조용히 썩는다. 45개 스위트 / 205개 파일이 추적된다. `evals/**/results/`(실행 산출물)는 계속 ignore
-  - allowlist가 막아주던 것은 실재하는 위험이었다. 전환 전 스캔에서 **5개 스위트에 사내 식별자 61건**이 나왔다 — Jira 프로젝트 키, 내부 repo명, `git.linecorp.com` 호스트, 조직명, 그리고 **Slack 채널 ID와 실제 메시지 타임스탬프**. 공개 repo에 사내 식별자가 올라가 history rewrite까지 갔던 전례가 있어 전환 **전에** 정화했다
-  - 치환은 placeholder로: `PROJ`/`OPS`(티켓 키), `web-ui`/`api-server`(repo), `git.example.com`, `acme-sre`, `C0123456789`, Slack ts 무력화. `lyris-{fe,be}-classify.yaml`은 파일명까지 개명. **태스크가 검증하는 구분은 보존** — jira-triage 스위트가 FE→BE 라우팅을 채점하므로 두 placeholder repo명이 서로 반대편에 남아야 한다 (`output_not_contains` 대칭 유지 확인)
+  - allowlist가 막아주던 것은 실재하는 위험이었다. 전환 전 스캔에서 **5개 스위트에 사내 식별자 61건**이 나왔다 — Jira 프로젝트 키, 내부 repo명, 사내 git 호스트, 조직명, 그리고 **Slack 채널 ID와 실제 메시지 타임스탬프**. 공개 repo에 사내 식별자가 올라가 history rewrite까지 갔던 전례가 있어 전환 **전에** 정화했다
+  - 치환은 placeholder로: `PROJ`/`OPS`(티켓 키), `web-ui`/`api-server`(repo), `git.example.com`, `acme-sre`, `C0123456789`, Slack ts 무력화. 파일명에 사내 프로젝트 키가 들어간 FE·BE 분류 태스크 두 개는 파일명까지 개명. **태스크가 검증하는 구분은 보존** — jira-triage 스위트가 FE→BE 라우팅을 채점하므로 두 placeholder repo명이 서로 반대편에 남아야 한다 (`output_not_contains` 대칭 유지 확인)
   - CLAUDE.md에 **eval 식별자 스캔 게이트** 추가 — `evals/`를 건드리는 커밋을 막는다. allowlist를 없앤 대신 스캔이 그 자리를 대신한다
   - 측정 공백 확인: eval이 없는 스킬 7개 (`eli5-note`, `local-shot`, `review-queue`, `review-reminder`, `spec-revision`, `trending-digest`, `wt`). 이번 전환의 목적이 측정이므로 기록해 둔다
 
@@ -541,7 +542,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
   - 실행 측(`multica-dispatch.py`, git 밖 `dotfiles/ops`) 결함 2건을 같이 고쳤다. 스크립트는 자기 `gh` 호출에는 `GH_HOST`를 넘기면서 리뷰어 프롬프트에는 호스트를 넘기지 않았다. 이제 PR URL에서 도출해 리터럴로 박는다 (스크립트가 이미 아는 결정값이라 워커 추론에 맡길 이유가 없다)
   - 그리고 `blocked`가 종착 상태로 굳었다. 수집 루프가 `dispatched`만 보고 착수 루프는 state가 있는 카드를 건너뛰므로, 첫 `gh` 호출에 실패한 리뷰어가 스스로 회복해 결과 파일을 다시 써도 판정이 워크트리에 갇힌다. 실측 사례에서 16분 뒤 `changes_requested`가 쓰였는데 아무것도 걷어가지 않아 사람이 손으로 카드에 옮겼다. 이제 `blocked`도 계속 폴링하고, 상태가 실제 판정으로 바뀌면 정상 수집한다. 여전히 `blocked`인 동안은 재코멘트하지 않는다
 - **dedup이 조회 창을 넘겨 이미 처리한 것을 다시 만들었다.** `nara-review-reminder`와 `nara-jira-triage` 모두 `multica issue list`를 통째로 훑어 비교했는데, 그 호출은 100건에서 잘린다(`has_more: true`). done/cancelled가 목록을 지배하므로 워크스페이스가 100건을 넘은 시점(2026-09-04 실측)부터 오래된 이슈가 창 밖으로 밀리고, **내가 취소해둔 PR에 리마인더가 다시 생기고 이미 큐잉한 티켓이 다시 큐에 들어간다.** 서버측 metadata 필터(`--metadata "pr_url=..."` / `"jira_key=..."`)로 교체 — 서버가 걸러 창과 무관하다
-  - 같은 결함이 `jira-reconcile.sh`에도 있었다(git 밖, `dotfiles/ops`). 그쪽은 열린 이슈만 필요하므로 `OPEN_STATUSES`별로 조회해 합치도록 고쳤다. 고친 직후 조회 결과에 `LYRIS-425`가 새로 나타났다 — 실제로 밀려 있었다는 증거다
+  - 같은 결함이 `jira-reconcile.sh`에도 있었다(git 밖, `dotfiles/ops`). 그쪽은 열린 이슈만 필요하므로 `OPEN_STATUSES`별로 조회해 합치도록 고쳤다. 고친 직후 조회 결과에 사내 Jira 티켓 한 건이 새로 나타났다 — 실제로 밀려 있었다는 증거다
   - review-reminder에 **리뷰가 불필요한 PR을 무시하는 방법**을 명시했다: 카드를 `cancelled`로 옮긴다. dedup이 상태를 보지 않으므로 재생성되지 않는다. `done`은 "내가 리뷰했다"는 뜻으로 reconcile이 쓰므로 구분한다
 - `nara-pr-activity-reminder`가 **`main`에 없었다** — `multica-agent` 브랜치에만 존재하고 머지된 적이 없어, `main`이 곧 릴리즈인 이 repo에서 소비자에게 배포되지 않았다. 실행 주체(`~/.local/bin/pr-activity-reminder.py`)는 git 밖이라 동작에는 영향이 없었고, 없어진 것은 계약 문서와 배포였다. 그 브랜치는 `main`보다 39커밋 뒤처져 통째 머지하면 `evals/` 전체가 삭제로 들어가므로 스킬 디렉터리만 꺼내왔다
 - 스킬 카운트가 49에 멈춰 있었다 — 실제 54개(`nara-` 53 + `naranizer`). 스킬을 추가할 때 `README.md`·`CLAUDE.md`·`skills/README.md` 카운트 갱신이 반복적으로 빠진다
@@ -565,7 +566,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
   - `real_run`(`len(output) > 40`, `'Mock response for:' not in output`)을 **45개 스위트 전체**에 출처 게이트로 복원했다. mock 실행은 이제 8/8 실패하며 이유를 명시한다. 판별력은 그대로 — RIGHT 8/8 통과 / WRONG 0/8 통과 확인
   - CLAUDE.md의 실행 방법이 **없는 명령**(`waza eval <skill>`)이었다. 실제는 `waza run`이고, 어느 경로가 무엇을 재는지(정적 `check`·구조적 `coverage`·행동 `grade`) 표로 명시했다
 - `tools/eval-fixture.py` 추가 — 그레이더 판별력 검증을 `validate <skill>` 한 명령으로. 2026-08-24에 만들어졌지만 **untracked `results/`에 방치돼 유실 직전이던** `make-validation.py`를 일반화한 것이다. 테이블은 `evals/<skill>/validation.yaml`로 이관해 추적한다(`right`/`wrong`, task id 키). `wrong`은 **실제 관측된 실패**를 재현해야 한다 — 지어낸 실패는 판별이 너무 쉬워서 아무것도 증명하지 못한다
-  - 이관 과정에서 테이블이 픽스처와 어긋난 것도 잡혔다: `iris-api@a1b2c3d`(정화 전 사내 repo명)를 픽스처의 placeholder `billing-api@a1b2c3d`로 맞췄다. 식별자 게이트가 잡아준 건이다
+  - 이관 과정에서 테이블이 픽스처와 어긋난 것도 잡혔다: 정화 전 사내 repo명이 남은 커밋 참조를 픽스처의 placeholder `billing-api@a1b2c3d`로 맞췄다. 식별자 게이트가 잡아준 건이다
   - executor 블로커는 그대로다 — `copilot-sdk`는 seat 미할당, `mock`은 스킬을 호출하지 않는다. 즉 지금 측정 가능한 것은 **그레이더의 판별력**이고 스킬 행동은 실제 실행 경로가 뚫려야 한다
 
 ## [0.22.0] - 2026-08-26
