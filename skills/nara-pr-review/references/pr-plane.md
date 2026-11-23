@@ -48,6 +48,11 @@ routing이 고른 것, 미설치 시 위 fallback 4개)와 PR-plane lane 4개를
 병렬 subagent**로 동시에 띄우고, main 세션은 취합만 한다. Judge도 별도
 subagent다 (리뷰어 컨텍스트를 물려받지 않아야 독립이다).
 
+- 리뷰어·lane·Judge 모두 main 대화를 물려받지 않게 띄우고, 정해진 입력(리뷰어·lane은
+  아래 프롬프트, Judge는 원 confidence·fix를 뺀 finding) 외에는 넘기지 않는다. subagent 도구가 호출 스레드 이력을 넘길 수 있으면 끈다 (Codex:
+  `spawn_agent`에 `fork_turns="none"`, Claude Code: `fork` 외의 agent type).
+  물려받으면 spawn마다 입력 토큰이 불어나고, Judge에 원 confidence·fix가 들어가
+  독립 조건이 깨진다.
 - subagent는 전부 read-only. 코멘트 게시·approve·push를 하지 않는다. 게시는
   main 세션의 승인 게이트만 한다.
 - code-plane 리뷰어 프롬프트에는 routing이 정한 구성(reviewer-contract + agents 파일 + manifest + diff)에 더해 Collection에서 받은 **변경 파일의 전체 본문**(`gh api contents` 결과)을 붙여 넣는다. 리뷰어가 스스로 조회하게 두지 않는다.

@@ -62,6 +62,15 @@ costs tokens; false-negative routing costs coverage.
   with the model argument omitted, record `session fallback (<rejected name>)` in the
   report header, and show the accepted list in the receipt so the user can rerun with
   `--model=`. The same rule applies to `$VERIFIER_MODEL`.
+- Reviewers, the Judge and the Verifier start without the orchestrating thread's
+  conversation: when the subagent tool can hand the caller's history to the child,
+  turn that off (Codex: `spawn_agent` with `fork_turns="none"`; Claude Code: any
+  agent type except `fork`) and pass only the inputs each role's phase lists
+  (reviewer prompt below, Judge blindness rules in [adjudication](adjudication.md),
+  Verifier round snapshot in [verification](verification.md)).
+  An inherited thread multiplies every spawn's input tokens and carries the
+  reviewers' `confidence` and `suggested_fix` to the Judge, which breaks the
+  blindness rules in [adjudication](adjudication.md).
 - **Partial refusal** (a usage guard, concurrency cap, or quota refuses some spawns
   in the batch): do not drop or replace those reviewers. Tell the user right away —
   before waiting on the started ones — which perspectives were refused and why, and

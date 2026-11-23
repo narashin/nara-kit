@@ -35,6 +35,9 @@ These anchor the Judge toward the reviewer's conclusion. The Judge independently
 re-walks the failure path in the actual code and actively looks for counterevidence
 the reviewer missed (existing guards, callers, tests).
 
+A Judge that inherits the orchestrating thread has already seen all three, so launch
+it without that history, as the [routing](routing.md) launch rules say.
+
 ## Rejection bar
 
 A finding is `rejected` only on **direct contradictory evidence** the Judge found in
