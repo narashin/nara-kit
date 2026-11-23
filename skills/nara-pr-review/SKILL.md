@@ -52,6 +52,9 @@ description: >-
 
 ## Trailing status (필수)
 
+모델 선택처럼 dispatch 전에 질문으로 멈추는 턴에도 붙인다 (`report: none (dispatch 전)`,
+`dispatch: 대기`). 자리는 출력 계약의 자리 규칙대로 ESCALATE 다음이다.
+
 ```
 report: <path>
 dispatch: subagent (code-plane N + pr-plane 4) | inline (<사유>)
