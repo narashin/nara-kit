@@ -7,11 +7,12 @@
 
 한 학습이 2개 lane에 걸칠 때:
 
-- **미래 세션/팀 동작을 지속적으로 규율하려는 rule·가이드라인** (강제 가능하든 — "gap<80이면 PR 차단" — 권고든 — "PR 본문은 한국어") → **지침 파일 suggest-only 우선** (repo=팀, user=개인). 지침 파일은 `CLAUDE.md`(Claude Code)와 `AGENTS.md`(Codex 등) 중 그 repo·사용자가 실제로 쓰는 쪽이다. 둘 다 있으면 한쪽이 다른 쪽을 import하는지 보고 원본에 추천한다. 이하 `CLAUDE.md`는 이 지침 파일을 가리킨다.
+- **미래 세션/팀 동작을 기계로 판정할 수 있는 rule** ("gap<80이면 PR 차단", "커밋 전 식별자 스캔") → **설계 또는 결정적 검사가 우선**이다. 지침 파일에는 쓰지 않는다. 검사가 생기기 전까지 임시로 한 줄이 필요하면, 그 줄에 검사로 옮길 자리를 같이 적는다.
+- **판단이 필요해 기계로 판정할 수 없는 rule·가이드라인** ("PR 본문은 독자가 겪는 변화로 쓴다") → **지침 파일 suggest-only 우선** (repo=팀, user=개인). 지침 파일은 `CLAUDE.md`(Claude Code)와 `AGENTS.md`(Codex 등) 중 그 repo·사용자가 실제로 쓰는 쪽이다. 둘 다 있으면 한쪽이 다른 쪽을 import하는지 보고 원본에 추천한다. 이하 `CLAUDE.md`는 이 지침 파일을 가리킨다.
   지침 파일은 매 세션 context에 로드되고 repo는 git으로 공유됨 — recall-on-search인 memory보다 rule 전파에 맞다.
   그 rule이 *왜* 생겼는지가 코드·rule 텍스트만으로 복원 불가할 때만 memory에도 이유를 별도 write (2개 타깃 허용 예외).
   - **판별선**: 규범(prescriptive — "앞으로 X 해라") → CLAUDE.md. 서술(descriptive — "이 코드/시스템은 이렇게 동작한다"는 사실·주의사항) → auto-memory. 둘 다면 위 예외로 양쪽.
-- 그 외 모든 충돌 (일회성 결정·발견 등) → 처분 표의 **위쪽 행 우선** (auto-memory > 결정적 검사 > CLAUDE.md > ADR > skill > hook).
+- 그 외 모든 충돌 (일회성 결정·발견 등) → 처분 표의 **위쪽 행 우선** (설계 > 결정적 검사·hook > auto-memory > CLAUDE.md > ADR > skill).
 
 ## skill 추천 트리거 (고정밀 — 노이즈 방지)
 

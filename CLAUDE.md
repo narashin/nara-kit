@@ -149,7 +149,15 @@ nara-kit ships as plain Agent Skills — no version manifest, no marketplace, no
 
 **Sibling-skill links:** a skill may reference another skill's file with a relative path (`../nara-<other>/references/<file>.md`) instead of duplicating it — the owner skill keeps the knowledge (see `docs/adr/0002-link-sibling-skill-references.md`). This assumes the default `--skill '*'` bulk install, so every such reference MUST state what happens when the file is absent (skip and proceed, or return `Unverifiable`). `waza check` reports these as `link escapes skill directory` **whether or not the target exists** — it is not a breakage detector.
 
-**Catalog check (blocks every release and any commit that adds, removes or regroups a skill):**
+**Commit gates (git hooks, installed once per clone; worktrees share them):** `tools/hooks/pre-commit` runs the catalog check and the identifier scan below on every staged addition (all paths except `results/`), and `tools/hooks/commit-msg` runs the same scan on the message. A rule in this file that a hook can check belongs in the hook, not here. A fresh clone has neither the hooks nor the name list; with the hooks linked and the list missing, every commit blocks:
+
+```bash
+G="$(git rev-parse --git-common-dir)"
+ln -sf "$PWD/tools/hooks/pre-commit" "$G/hooks/pre-commit"
+ln -sf "$PWD/tools/hooks/commit-msg" "$G/hooks/commit-msg"
+```
+
+**Catalog check (blocks every release and any commit that adds, removes or regroups a skill; the pre-commit hook runs it on every commit):**
 
 ```bash
 tools/check-docs.py
@@ -161,7 +169,7 @@ tools/check-docs.py
 
 **Eval identifier scan (blocks any commit touching `evals/` or `CHANGELOG.md`).** Suites are tracked so skill performance is measurable, but this repo is public. Tasks, fixtures and changelog entries use placeholders or a general word ("팀 Jira 티켓", "git 호스트"), including an entry that describes an example-value change. Use placeholders (`PROJ-123`, `OPS-88`, `web-ui`, `api-server`, `git.example.com`, `acme-sre`, `C0123456789`), never real ticket keys, hosts, repo names, Slack channel IDs, or names.
 
-The name list lives outside the tree, in `example-value-patterns` under the git common dir (one case-insensitive ERE per line, no blank lines). Every worktree of a clone shares it and it is never pushed. A fresh clone needs the list copied in once; until then the first line below prints `BLOCK` so the scan cannot pass silently:
+The name list lives outside the tree, in `example-value-patterns` under the git common dir (one case-insensitive ERE per line, no blank lines). Every worktree of a clone shares it and it is never pushed. A fresh clone needs the list copied in once. The hooks scan only what a commit adds, so after adding a pattern, run the full-tree audit below once; its first line prints `BLOCK` while the list is missing:
 
 ```bash
 P="$(git rev-parse --git-common-dir)/info/example-value-patterns"
@@ -171,7 +179,7 @@ grep -rIniE -e '/p1[0-9]{15}' -f "$P" evals CHANGELOG.md --exclude-dir=results \
 grep -rInE 'C0[0-9A-Z]{8,}' evals CHANGELOG.md --exclude-dir=results | grep -vE 'C0123456789'
 ```
 
-No output from any line = safe to commit. Any hit blocks it. The names ignore case: a case-sensitive scan missed a lowercase project key in a task id and a lowercase repo name in a shipped skill reference until 2026-10-16. The Slack channel-ID shape stays case-sensitive in its own line, because channel IDs are uppercase and the case-insensitive form matches lowercase git SHAs (`…c067c7e1ed…`). The second `grep -v` whitelists the placeholders themselves, which match the same shapes — extend it when you add a placeholder, never widen the first pattern.
+No output from any line = safe to commit. Any hit blocks it. The names ignore case: a case-sensitive scan missed a lowercase project key in a task id and a lowercase repo name in a shipped skill reference until 2026-10-16. The Slack channel-ID shape stays case-sensitive in its own line, because channel IDs are uppercase and the case-insensitive form matches lowercase git SHAs (`…c067c7e1ed…`). The second `grep -v` whitelists the placeholders themselves, which match the same shapes — extend it when you add a placeholder (here and in both hooks), never widen the first pattern.
 
 Two traps, both hit in practice:
 - **Preserve the distinctions a task asserts.** The jira-triage suites grade FE→BE repo routing, so the two placeholder repo names must stay opposed in `output_contains` / `output_not_contains`.

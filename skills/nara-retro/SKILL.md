@@ -47,12 +47,15 @@ description: >-
 
 각 후보를 **정확히 하나의 소유자**로 보낸다. 근거를 못 대면 discard.
 
+반복 실수의 예방은 표의 위에서부터 묻는다. 틀린 선택지를 설계로 없앨 수 있으면 거기서 끝낸다. 안 되면 결정적 검사로 잡는다. 둘 다 안 될 때만 산문(지침 파일, memory, skill)으로 보낸다. 산문은 판단이 필요한 것의 자리이고, 교정 한 건마다 지침 한 줄을 더하는 것이 이 스킬이 피하는 기본 실패다. memory는 예방을 대신하지 않는다. 설계나 검사를 추천했으면 memory에는 그것만으로 복원되지 않는 이유만 남긴다.
+
 | 학습 모양 | 소유자 | 동작 |
 |---|---|---|
+| 틀린 선택지를 아예 없앨 수 있는 반복 실수 (권한 deny, 타입, 모듈 경계, 금지 API 제거) | 설계 (코드·설정) | 추천 + 바꿀 자리 |
+| 기계로 잡을 수 있는 반복 실수 | 테스트·린트·스크립트·CI·hook | 추천 + 넣을 자리 |
 | 오래 남길 사실: 결정(+이유)·주의사항·외부 제약 | **auto-memory** | 직접 write (preview) |
-| 기계로 잡을 수 있는 반복 실수 | 테스트·린트·스크립트·CI | 추천 + 넣을 자리 |
-| 이 repo 팀이 앞으로 지킬 규범 | repo 지침 파일(`CLAUDE.md`·`AGENTS.md` 중 repo가 쓰는 쪽) | 추천 (suggest-only) |
-| 모든 repo에 적용할 개인 규범 | user 지침 파일(`CLAUDE.md`·rules, Codex는 `~/.codex/AGENTS.md`) | 추천 (suggest-only) |
+| 이 repo 팀이 앞으로 지킬 규범 중 기계로 판정할 수 없는 것 | repo 지침 파일(`CLAUDE.md`·`AGENTS.md` 중 repo가 쓰는 쪽) | 추천 (suggest-only) |
+| 모든 repo에 적용할 개인 규범 중 기계로 판정할 수 없는 것 | user 지침 파일(`CLAUDE.md`·rules, Codex는 `~/.codex/AGENTS.md`) | 추천 (suggest-only) |
 | 아키텍처 결정 (대안 비교·구조 변경·외부 제약) | ADR | 추천 → `/nara-adr` |
 | 반복되는 절차 | skill | 추천 → `skill-development`(신규) · `/nara-skill-forge`(개선) |
 | lifecycle 자동화 ("매번 X 하면 Y") | hook | 추천 → `hook-development` |

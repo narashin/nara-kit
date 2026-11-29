@@ -1,0 +1,17 @@
+#!/bin/sh
+# nara-kit commit-msg gate: the same internal-identifier scan as pre-commit, on the message.
+# The 2026-08 leak was in commit messages as well as blobs. Install: see tools/hooks/pre-commit.
+P="$(git rev-parse --git-common-dir)/info/example-value-patterns"
+if [ ! -s "$P" ]; then
+  echo "commit-msg BLOCK: $P missing or empty; copy the pattern list in once per clone" >&2
+  exit 1
+fi
+msg=$(grep -v '^#' "$1")
+hits=$(printf '%s\n' "$msg" | grep -iE -e '/p1[0-9]{15}' -f "$P" | grep -viE '/p170000000000000')
+slack=$(printf '%s\n' "$msg" | grep -E 'C0[0-9A-Z]{8,}' | grep -vE 'C0123456789')
+if [ -n "$hits$slack" ]; then
+  echo "commit-msg BLOCK: internal identifier in commit message:" >&2
+  printf '%s\n' "$hits" "$slack" | grep -v '^$' >&2
+  exit 1
+fi
+exit 0

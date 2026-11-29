@@ -1,0 +1,32 @@
+#!/bin/sh
+# nara-kit pre-commit gate: catalog consistency + internal-identifier scan on staged additions.
+# Install once per clone (worktrees share it):
+#   ln -sf "$PWD/tools/hooks/pre-commit" "$(git rev-parse --git-common-dir)/hooks/pre-commit"
+#   ln -sf "$PWD/tools/hooks/commit-msg" "$(git rev-parse --git-common-dir)/hooks/commit-msg"
+# The name list stays outside the tree (this repo is public): info/example-value-patterns under the git common dir.
+P="$(git rev-parse --git-common-dir)/info/example-value-patterns"
+if [ ! -s "$P" ]; then
+  echo "pre-commit BLOCK: $P missing or empty; copy the pattern list in once per clone" >&2
+  exit 1
+fi
+
+# Only added lines: existing content already passed, and a scan of whole files would block unrelated edits.
+added=$(git diff --cached -U0 --no-color -- . ':(exclude)results' | grep -E '^\+' | grep -vE '^\+\+\+ ')
+hits=$(printf '%s\n' "$added" | grep -iE -e '/p1[0-9]{15}' -f "$P" | grep -viE '/p170000000000000')
+# Slack channel IDs stay case-sensitive: the case-insensitive form matches lowercase git SHAs.
+slack=$(printf '%s\n' "$added" | grep -E 'C0[0-9A-Z]{8,}' | grep -vE 'C0123456789')
+if [ -n "$hits$slack" ]; then
+  echo "pre-commit BLOCK: internal identifier in staged additions (use a placeholder, see CLAUDE.md):" >&2
+  printf '%s\n' "$hits" "$slack" | grep -v '^$' >&2
+  exit 1
+fi
+
+root=$(git rev-parse --show-toplevel)
+for PY in /opt/homebrew/bin/python3 /usr/local/bin/python3 /usr/bin/python3; do
+  [ -x "$PY" ] && break
+done
+out=$("$PY" "$root/tools/check-docs.py" 2>&1)
+case "$out" in
+  Pass:*) exit 0 ;;
+  *) echo "pre-commit BLOCK: tools/check-docs.py" >&2; printf '%s\n' "$out" >&2; exit 1 ;;
+esac
