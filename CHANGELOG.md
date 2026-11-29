@@ -12,7 +12,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 ## [Unreleased]
 
 ### Added
-- **커밋 게이트 git 훅을 저장소에 두었다.** `tools/hooks/pre-commit`은 커밋마다 문서 검사를 돌리고, 커밋이 추가하는 줄 전체에서 사내 식별자를 찾는다. `tools/hooks/commit-msg`는 커밋 메시지에서 같은 검사를 한다. 이전에는 evals/와 CHANGELOG만 손으로 검사했다. 클론마다 한 번 링크해야 하고, 방법은 CLAUDE.md에 있다.
+- **커밋 게이트 git 훅을 저장소에 두었다.** `tools/hooks/pre-commit`은 커밋마다 문서 검사를 돌리고, 커밋이 추가하는 줄 전체에서 사내 식별자를 찾는다. `tools/hooks/commit-msg`는 커밋 메시지에서 같은 검사를 한다. 이전에는 evals/와 CHANGELOG만 손으로 검사했다. 클론마다 `tools/hooks/install.sh`를 한 번 돌리면 되고, 클라우드 에이전트처럼 새로 clone하는 곳은 `NARA_EXAMPLE_PATTERNS` 환경 secret에서 이름 목록을 받아 쓴다. push와 PR마다 같은 검사를 하는 `Identifier scan` 워크플로도 더했다. 공개 repo라 막지는 못하고 사후 경보만 하며, 로그에는 위치만 남긴다.
 
 - `nara-now`가 개인 override(`~/.claude/overrides/nara-now.md`)를 읽는다. 파일이 있으면 거기 적힌 추가 수집을 해서 `현재 상황` 끝에 한 줄씩 붙이고, 판단 로직과 추천은 바꾸지 않는다. 파일이 없으면 지금과 똑같이 동작한다.
 - `nara-grooming`의 `scripts/usage.py`가 `NARA_TRANSCRIPTS_EXCLUDE`(콜론으로 나눈 프로젝트 폴더 이름)를 받는다. 무인 자동화가 스스로 스킬을 부른 기록 때문에 그 스킬이 "쓰임"으로 세어지는 것을 막는다. 값을 안 주면 지금과 같다.

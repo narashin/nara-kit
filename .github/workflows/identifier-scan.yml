@@ -1,0 +1,42 @@
+name: Identifier scan
+
+# Backstop for the local commit gates (tools/hooks). This repo is public, so a run here
+# reports a leak after the push; it cannot prevent one. Prevention is the pre-commit hook,
+# which every clone (cloud agents included) installs with tools/hooks/install.sh.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan tree and commit messages
+        env:
+          PATTERNS: ${{ secrets.NARA_EXAMPLE_PATTERNS }}
+        run: |
+          P="$RUNNER_TEMP/patterns"
+          printf '%s\n' "$PATTERNS" | grep -v '^[[:space:]]*$' > "$P" || true
+          if [ ! -s "$P" ]; then
+            echo "::error::secret NARA_EXAMPLE_PATTERNS is missing or empty"
+            exit 1
+          fi
+          # Print locations only, never the matched text: these logs are public.
+          tree=$( { git grep -nIiE -e '/p1[0-9]{15}' -f "$P" -- . ':(exclude)results' | grep -viE '/p170000000000000';
+                    git grep -nIE 'C0[0-9A-Z]{8,}' -- . ':(exclude)results' | grep -vE 'C0123456789'; } | cut -d: -f1,2 | sort -u)
+          log=$(git log --format='%H %B' HEAD | awk '/^[0-9a-f]{40} /{sha=$1} {print sha "\t" $0}')
+          msgs=$( { printf '%s\n' "$log" | grep -iE -e '/p1[0-9]{15}' -f "$P" | grep -viE '/p170000000000000';
+                    printf '%s\n' "$log" | grep -E 'C0[0-9A-Z]{8,}' | grep -vE 'C0123456789'; } | cut -f1 | sort -u )
+          if [ -n "$tree$msgs" ]; then
+            [ -n "$tree" ] && printf 'file:line %s\n' $tree
+            [ -n "$msgs" ] && printf 'commit message %s\n' $msgs
+            echo "::error::internal identifier found; the content is already public: rewrite history (git filter-repo) and force-push before anything else"
+            exit 1
+          fi
+          echo "clean: tree and $(git rev-list --count HEAD) commit messages"

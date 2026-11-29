@@ -141,7 +141,7 @@ nara-kit ships as plain Agent Skills — no version manifest, no marketplace, no
 
 **Flow:**
 
-1. Commit on `main` (user commits manually — never auto-commit).
+1. Commit on `main` (user commits manually — never auto-commit). **Commit rule for this repo** (2026-11-29, loosens the global "never commit without explicit permission" here only): on any branch other than `main`, commit without asking, so unattended runs can finish with a commit. On `main`, commit only when the user asks for that commit in this conversation. Pushing to or merging into `main` stays the user's. The commit gates still run on every commit.
 2. Record notable changes under `CHANGELOG.md` `[Unreleased]` (Added/Changed/Removed/Fixed). On release, move `[Unreleased]` under the new `vX.Y.Z` heading and tag the commit. Version bump: skill rename/removal or invocation/artifact-path change = **major**; new skill or additive behavior = **minor**; fix/doc = **patch**.
 3. Push to BOTH remotes: `git push origin main && git push github main && git push --tags` (both).
    (`origin` = company-internal host; `github` = github.com/narashin/nara-kit — consumers install from github).
@@ -149,13 +149,13 @@ nara-kit ships as plain Agent Skills — no version manifest, no marketplace, no
 
 **Sibling-skill links:** a skill may reference another skill's file with a relative path (`../nara-<other>/references/<file>.md`) instead of duplicating it — the owner skill keeps the knowledge (see `docs/adr/0002-link-sibling-skill-references.md`). This assumes the default `--skill '*'` bulk install, so every such reference MUST state what happens when the file is absent (skip and proceed, or return `Unverifiable`). `waza check` reports these as `link escapes skill directory` **whether or not the target exists** — it is not a breakage detector.
 
-**Commit gates (git hooks, installed once per clone; worktrees share them):** `tools/hooks/pre-commit` runs the catalog check and the identifier scan below on every staged addition (all paths except `results/`), and `tools/hooks/commit-msg` runs the same scan on the message. A rule in this file that a hook can check belongs in the hook, not here. A fresh clone has neither the hooks nor the name list; with the hooks linked and the list missing, every commit blocks:
+**Commit gates (git hooks, installed once per clone; worktrees share them):** `tools/hooks/pre-commit` runs the catalog check and the identifier scan below on every staged addition (all paths except `results/`), and `tools/hooks/commit-msg` runs the same scan on the message. A rule in this file that a hook can check belongs in the hook, not here. A fresh clone has neither the hooks nor the name list. Every clone that commits, cloud agents and Multica workspaces included, runs the installer from the repo root; it links both hooks and, when the list is missing, writes it from `NARA_EXAMPLE_PATTERNS` (set that as an environment secret wherever an agent clones this repo). With the hooks linked and the list missing, every commit blocks:
 
 ```bash
-G="$(git rev-parse --git-common-dir)"
-ln -sf "$PWD/tools/hooks/pre-commit" "$G/hooks/pre-commit"
-ln -sf "$PWD/tools/hooks/commit-msg" "$G/hooks/commit-msg"
+sh tools/hooks/install.sh
 ```
+
+The `Identifier scan` workflow runs the same patterns (repo secret `NARA_EXAMPLE_PATTERNS`) on every push and pull request, over the whole tree and every commit message, and prints locations only. It is a backstop: this repo is public, so by the time it fails the content is already out. Prevention stays in the hooks.
 
 **Catalog check (blocks every release and any commit that adds, removes or regroups a skill; the pre-commit hook runs it on every commit):**
 
