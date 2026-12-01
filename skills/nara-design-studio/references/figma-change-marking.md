@@ -13,6 +13,7 @@ Create a branch with the Figma MCP `create_branch` tool before any write, and ru
 - One open branch per screen. If one is already open for this screen, ask whether to merge or close it first; two open branches on one screen conflict at merge.
 - Merging is the human's step: the person who decides the screen approves the review, then someone merges. There is no MCP merge tool; never claim the change is in the main file before that. Merge = agreed = implementers may start, because implementers read the main file.
 - `create_branch` needs an Organization or Enterprise plan. If it fails, stop and tell the user. Fallback on their yes: before editing, copy the current screen to a page named for change records (`변경 기록` / `Change log`) as `<YYYY-MM-DD HH:MM> <screen name> (before)`, then edit the main file. Readers compare the two frames by eye; say so.
+- Every change goes through a branch, a fix that only corrects the drawing (a clipped label, a wrong icon colour) included. Do not decide on your own that a change is small enough for the main file. Edit the main file directly only when the user says so for that change; then skip the branch and the marks, and say in the report that the main file changed without a review.
 
 ## 2. Remove the previous marks
 
@@ -38,8 +39,15 @@ Both are top-level siblings of the screen frame, never its children, so a read o
 
 Pick the memo text font from `listAvailableFontsAsync` first: a pack's product font may not load under MCP, and memo text does not need to match it.
 
+## 4a. Mark the screen Ready for dev
+
+In the branch, set `devStatus = { type: 'READY_FOR_DEV' }` on each changed or added screen's top-level frame (or the section that holds it, when the screen sits in one). Dev Mode lists Ready screens for implementers, so the merge that makes the change agreed also makes it visible as buildable, with no step after the merge that someone has to remember. Leave the memo frames (section 4) without a status.
+
+Not yet verified: that MCP can set `devStatus` (reading it works), and that the merge carries the status into the main file. On the first run, if the setter throws, skip this section and say so in the report. After that branch is merged, read the screen's `devStatus` in the main file; if it is missing, tell the user the status did not survive the merge, and set it in the main file only on their yes.
+
 ## 5. Verify, then report
 
 - Screenshot the screen in the branch, plus the position frame alone, and check every number sits on its change.
 - Read one changed node with `get_design_context` and confirm its annotation text comes back.
-- Report the branch link, the numbered change list, and that merging is waiting on review. Do not say the main file changed.
+- Read the screen frame's `devStatus` back and confirm it is `READY_FOR_DEV`, unless section 4a was skipped.
+- Report the branch link, the numbered change list, whether the screen is marked Ready for dev, and that merging is waiting on review. Do not say the main file changed.
