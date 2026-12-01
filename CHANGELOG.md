@@ -13,7 +13,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 
 ### Added
 - **`nara-design-studio`의 Figma 내보내기가 본 파일 대신 날짜를 붙인 Figma 브랜치에 쓴다.** 이미 있는 화면을 고칠 때는 무엇이 바뀌었는지 표시를 남긴다(`references/figma-change-marking.md`). 동료가 버전 기록만으로는 어떤 컴포넌트와 배치가 바뀌었는지 알아보기 어렵다고 해서 생긴 절차다. 브랜치 리뷰가 바뀐 프레임의 전후를 보여주고, 바뀐 노드에는 최종 상태를 먼저 쓴 Dev Mode 주석을 단다. 개발자 에이전트가 MCP로 읽는 게 이 주석이다. 화면 위에는 번호와 점선을, 옆에는 날짜가 붙은 요약을 "디자인 메모" 이름으로 둔다. 머지는 화면 담당자가 리뷰를 승인한 뒤 사람이 한다. 사내 Enterprise 파일에서 브랜치 생성, 주석, 표시, 리뷰 화면을 시험했다. MCP에서 이름 붙인 버전 저장(`saveVersionHistoryAsync`)이 지원되지 않는 것과, 큰 화면은 축약 응답이라 화면 단위 주석이 실리지 않는 것도 확인했다. 머지와 리뷰 요청 알림, 팩 절차와 이어서 처음부터 끝까지 돌리는 흐름은 아직 확인하지 않았다
-  - 그림만 바로잡는 수정도 브랜치로 한다. 본 파일을 바로 고치는 건 사용자가 그 수정에 대해 그렇게 말했을 때뿐이다. 브랜치 안에서 바뀐 화면에 Dev Mode의 Ready for dev 상태를 붙여서, 머지되면 개발자가 만들 화면 목록에 바로 뜨게 한다. MCP로 이 상태를 읽을 수 있는 것만 확인했다. 쓰기와 머지 뒤에 상태가 남는지는 첫 실제 변경에서 확인한다
+  - 그림만 바로잡는 수정도 브랜치로 한다. 본 파일을 바로 고치는 건 사용자가 그 수정에 대해 그렇게 말했을 때뿐이다. Dev Mode의 Ready for dev는 MCP가 붙이지 못해서("set node.devStatus is not yet supported", 사내 Enterprise 파일에서 확인), 보고할 때 머지한 사람이 본 파일에서 바뀐 화면에 Ready for dev를 누르도록 화면 목록을 함께 준다. Ready 화면을 나중에 고치면 Figma가 Changed로 바꾸고, Completed는 개발자가 누른다
 
 - **커밋 게이트 git 훅을 저장소에 두었다.** `tools/hooks/pre-commit`은 커밋마다 문서 검사를 돌리고, 커밋이 추가하는 줄 전체에서 사내 식별자를 찾는다. `tools/hooks/commit-msg`는 커밋 메시지에서 같은 검사를 한다. 이전에는 evals/와 CHANGELOG만 손으로 검사했다. 클론마다 `tools/hooks/install.sh`를 한 번 돌리면 되고, 클라우드 에이전트처럼 새로 clone하는 곳은 `NARA_EXAMPLE_PATTERNS` 환경 secret에서 이름 목록을 받아 쓴다. push와 PR마다 같은 검사를 하는 `Identifier scan` 워크플로도 더했다. 공개 repo라 막지는 못하고 사후 경보만 하며, 로그에는 위치만 남긴다.
 

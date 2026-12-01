@@ -39,15 +39,12 @@ Both are top-level siblings of the screen frame, never its children, so a read o
 
 Pick the memo text font from `listAvailableFontsAsync` first: a pack's product font may not load under MCP, and memo text does not need to match it.
 
-## 4a. Mark the screen Ready for dev
+## 4a. Ready for dev is the merger's click
 
-In the branch, set `devStatus = { type: 'READY_FOR_DEV' }` on each changed or added screen's top-level frame (or the section that holds it, when the screen sits in one). Dev Mode lists Ready screens for implementers, so the merge that makes the change agreed also makes it visible as buildable, with no step after the merge that someone has to remember. Leave the memo frames (section 4) without a status.
-
-Not yet verified: that MCP can set `devStatus` (reading it works), and that the merge carries the status into the main file. On the first run, if the setter throws, skip this section and say so in the report. After that branch is merged, read the screen's `devStatus` in the main file; if it is missing, tell the user the status did not survive the merge, and set it in the main file only on their yes.
+Dev Mode lists screens marked Ready for dev for implementers, and Figma turns a Ready screen to Changed by itself when it is edited later. The MCP cannot set it: `node.devStatus = ...` throws "set node.devStatus is not yet supported" (reading works). So do not try; the report hands the step to the person who merges: after merging, in the main file, select each changed or added screen's top-level frame (or its section) and click Mark as ready for dev next to the frame's label on the canvas, or in Dev Mode. It is not in the right-click menu. Memo frames (section 4) get no status. Marking Completed after implementation is the implementer's call.
 
 ## 5. Verify, then report
 
 - Screenshot the screen in the branch, plus the position frame alone, and check every number sits on its change.
 - Read one changed node with `get_design_context` and confirm its annotation text comes back.
-- Read the screen frame's `devStatus` back and confirm it is `READY_FOR_DEV`, unless section 4a was skipped.
-- Report the branch link, the numbered change list, whether the screen is marked Ready for dev, and that merging is waiting on review. Do not say the main file changed.
+- Report the branch link, the numbered change list, that merging is waiting on review, and which screens to mark Ready for dev after the merge (section 4a). Do not say the main file changed.
