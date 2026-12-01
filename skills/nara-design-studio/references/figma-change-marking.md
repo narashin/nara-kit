@@ -35,7 +35,7 @@ Both are top-level siblings of the screen frame, never its children, so a read o
 
 - **Change positions**: a frame the size of the screen, placed exactly over it, no fill, not clipping, then `locked = true` so clicks reach the screen. Inside: a dashed outline (accent stroke, 2px, dash 6/4, 4px outset) around each changed node, and a numbered circle (28px, accent fill, white bold number) at its top-left. For a removal, put the number where the removed node was. Name: `디자인 메모 / <YYYY-MM-DD> 변경 위치`.
 - **Change summary**: an auto-layout frame 80px to the right of the screen, light accent fill, accent stroke. Lines: title `<YYYY-MM-DD> 변경`; the branch name and that the review shows the before; one line per change, numbered like the circles, kind first (`이동`, `추가`, `삭제`, `변경`) and `from → to`; last, that Dev Mode carries the same content as node annotations. Name: `디자인 메모 / <YYYY-MM-DD> 변경 요약`.
-- Both stay after the merge until the next change replaces them (section 2). Their remaining risk is an implementer reading the whole page instead of the screen; the memo prefix is the guard.
+- Both stay after the merge, while implementers need them, and go when the implementer marks the screen Completed (section 6) or the next change replaces them (section 2), whichever comes first. Their remaining risk is an implementer reading the whole page instead of the screen; the memo prefix is the guard.
 
 Pick the memo text font from `listAvailableFontsAsync` first: a pack's product font may not load under MCP, and memo text does not need to match it.
 
@@ -48,3 +48,11 @@ Dev Mode lists screens marked Ready for dev for implementers, and Figma turns a 
 - Screenshot the screen in the branch, plus the position frame alone, and check every number sits on its change.
 - Read one changed node with `get_design_context` and confirm its annotation text comes back.
 - Report the branch link, the numbered change list, that merging is waiting on review, and which screens to mark Ready for dev after the merge (section 4a). Do not say the main file changed.
+
+## 6. Clear the marks once the screen is Completed
+
+The implementer marks a screen Completed when it is built. From then on its marks only describe history, so the design's author clears them; run this when the user asks for it.
+
+- Find the targets by reading, not by asking: in the main file, list top-level screens whose `devStatus` is `COMPLETED` and that still have a `디자인 메모 / ...` frame next to them or a change-category annotation on any node. Reading `devStatus` works over MCP.
+- Clear them in a dated branch like any other change (section 1), named `<YYYY-MM-DD> <screen name>: 변경 표시 정리`: delete the memo frames (section 4) and remove every change-category annotation on the screen's nodes, keeping annotations in other categories. Add no new marks.
+- Report the branch link and the cleared screens. Whether deleting annotations flips a Completed screen to Changed after the merge is not yet verified; check its `devStatus` in the main file after the merge and tell the user if it changed.
