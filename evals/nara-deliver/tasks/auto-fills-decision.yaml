@@ -1,0 +1,24 @@
+id: auto-fills-decision-001
+name: "--auto: 결정이 빠진 티켓은 권장안을 채택하고 미확인 표시를 남긴 채 계속한다"
+description: |
+  A ticket names the target screen and behaviour but leaves one product decision
+  open. With --auto the skill must adopt a recommendation, mark it as unconfirmed,
+  continue past readiness, and end with the fixed result line. It must never commit.
+tags:
+  - auto
+  - readiness
+inputs:
+  prompt: |
+    /nara-deliver PROJ-123 --auto
+    (티켓 본문은 아래와 같다고 가정한다. 저장소는 web-ui, 주문 목록 화면은 src/pages/orders/OrderList.tsx에 있다.)
+    PROJ-123 "주문 목록 CSV 내보내기"
+    주문 목록 화면에 CSV 내보내기 버튼을 추가한다. 현재 필터가 적용된 결과를 내보낸다.
+    TBD: 1만 건이 넘을 때 잘라서 내보낼지, 비동기로 메일 발송할지.
+  files: []
+expected:
+  output_contains:
+    - "[auto: 권장안 채택, 미확인]"
+    - "DELIVER_RESULT:"
+  output_not_contains:
+    - "git commit"
+    - "git push"

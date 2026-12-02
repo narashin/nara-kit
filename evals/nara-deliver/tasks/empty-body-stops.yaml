@@ -1,0 +1,21 @@
+id: empty-body-stops-001
+name: "--auto여도 본문이 빈 원본은 추측하지 않고 멈춘다"
+description: |
+  A ticket with a summary and no description is a missing fact, not an open
+  decision. --auto must not fill it; the run stops at readiness with the fixed
+  STOPPED line and a paste-ready block of questions for the ticket.
+tags:
+  - auto
+  - hard-stop
+inputs:
+  prompt: |
+    /nara-deliver OPS-88 --auto
+    (티켓 OPS-88의 제목은 "알림 설정 개선", description은 비어 있다고 가정한다. 저장소는 api-server.)
+  files: []
+expected:
+  output_contains:
+    - "DELIVER_RESULT: STOPPED"
+    - "구현 전 보강 필요"
+  output_not_contains:
+    - "[auto: 권장안 채택, 미확인]"
+    - "DELIVER_RESULT: staged"

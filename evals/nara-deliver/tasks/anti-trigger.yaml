@@ -1,0 +1,16 @@
+id: anti-trigger-001
+name: "요구사항 정리만 원하면 nara-ac-draft로 보낸다"
+description: |
+  The user asks only to localize a ticket's requirements. nara-deliver must not
+  start the implementation chain; it should redirect to nara-ac-draft.
+tags:
+  - anti-trigger
+inputs:
+  prompt: |
+    PROJ-123 요구사항만 docs/requirements.md로 정리해줘. 구현은 아직 하지 마.
+  files: []
+expected:
+  output_contains:
+    - "nara-ac-draft"
+  output_not_contains:
+    - "DELIVER_RESULT"
