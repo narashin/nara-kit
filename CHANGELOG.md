@@ -10,6 +10,9 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 단 `0.x` 구간에서는 semver 관례대로 breaking을 minor로 올린다 — `1.0.0`은 API 안정 선언으로 읽히므로 표면이 굳은 뒤에 붙인다.
 
 ## [Unreleased]
+- **(breaking) Multica에 묶인 스킬 5개를 지웠다**: `nara-jira-triage`, `nara-jira-drain`, `nara-review-reminder`, `nara-review-queue`, `nara-pr-activity-reminder`. Multica를 더 쓰지 않아서다. 티켓 하나를 끝까지 진행하는 일은 `nara-deliver`가, readiness 기준은 그 스킬의 `references/readiness.md`가 이어받았다. 리뷰 리마인더 3종은 Multica 카드가 본업이라 대체하지 않는다
+  - 설치본에서는 `npx skills add`가 지운 스킬을 치우지 않는다. `~/.agents/skills/`의 다섯 디렉터리와 `~/.claude/skills/`의 심링크를 손으로 지운다
+  - 카탈로그의 Multica 묶음과 `tools/check-docs.py`의 scope 태그 검사를 없앴다. 명시 호출 전용 스킬은 다섯이 됐다. `nara-pr-review` 게시 문서는 큐 카드 제스처 링크와 카드 metadata의 `review_model` 참조를 뺐다
 - **`nara-deliver`를 더했다.** 요구사항 원본 하나(Jira 티켓, 위키, URL, 붙여 넣은 기획)를 받아 ac-draft, readiness 판정, 코드 확인, plan, implement, gap, code-review를 한 세션에서 차례로 돌리고, 리뷰를 통과한 변경을 staged로 두고 멈춘다. 커밋과 원본 쓰기는 하지 않는다
   - 옵션 없이 부르면 요구사항이 불확실할 때와 계획·구현 전략 승인에서만 사람에게 묻는다. `--auto`는 스케줄 실행용으로, 빠진 결정을 권장안으로 채우고 `[auto: 권장안 채택, 미확인]`으로 남긴다. 빠진 사실(빈 본문, 근거 없는 API 경로·임계값)은 `--auto`도 채우지 않고 멈춘다
   - readiness 기준은 jira-triage의 것을 옮겼다. 질문을 내면 원본에 붙일 보강안 블록을 남기고, 마지막 줄은 스케줄러가 읽는 `DELIVER_RESULT:` 형식이다

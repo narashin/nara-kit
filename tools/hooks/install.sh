@@ -1,7 +1,7 @@
 #!/bin/sh
 # Link the commit gates into this clone and, when the name list is missing, write it from
 # $NARA_EXAMPLE_PATTERNS (one ERE per line). Run from the repo root in any fresh clone:
-# a cloud agent's setup step, a Multica workspace, or a new laptop. Idempotent.
+# a cloud agent's setup step or a new laptop. Idempotent.
 set -eu
 root=$(git rev-parse --show-toplevel)
 G=$(git rev-parse --git-common-dir)

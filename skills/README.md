@@ -1,12 +1,12 @@
 # nara-kit skills
 
-**63 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
+**58 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
 
 ← Back to [root README](../README.md).
 
 ## Catalog / 카탈로그
 
-묶음은 **하고 싶은 일** 기준이다(라이프사이클 단계가 아니라). 한 스킬은 한 묶음에만 있다. 마지막 묶음 **Multica 연동**은 [Multica](https://github.com/multica-ai/multica) CLI와 데몬 없이는 동작하지 않는 스킬이라 일반 소비자는 건너뛴다. 묶음 ↔ 디렉터리 ↔ 스킬 수의 정합성은 `tools/check-docs.py`가 검사한다.
+묶음은 **하고 싶은 일** 기준이다(라이프사이클 단계가 아니라). 한 스킬은 한 묶음에만 있다. 묶음 ↔ 디렉터리 ↔ 스킬 수의 정합성은 `tools/check-docs.py`가 검사한다.
 
 ### 준비·기획 / Prepare & Plan
 
@@ -112,7 +112,7 @@
 
 ### 연동·자동화 / Trackers & Scheduled
 
-Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron, CronCreate, Multica)는 선택이고 스킬 자체는 호스트 없이도 한 번 실행된다.
+Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron, CronCreate, launchd)는 선택이고 스킬 자체는 호스트 없이도 한 번 실행된다.
 
 | Skill | Description / 설명 |
 |-------|---------------------|
@@ -122,25 +122,13 @@ Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron,
 | `nara-trending-digest` | Crawl GitHub Trending weekly, LLM-filter for AI/LLM + DX tools, post digest to Slack DM + Obsidian / GitHub 트렌딩 주간 크롤 → 필터링 → Slack DM + Obsidian |
 | `nara-release-watch` | Two-stage watchlist follow-up: daily **watch** reports what shipped with machine-filtered highlights (no judgment, silent on quiet days) and queues items; weekly **digest** judges the accumulated queue (`이미 있음`/`의존`/`증류 후보`/`무시`, default `의존`, cross-repo patterns allowed). Pairs with `trending-digest` (unknown-repo discovery) / watch=릴리즈 알림+큐 적재, digest=누적 증류 판정 |
 
-### Multica 연동 / Multica-dependent
-
-`multica` CLI와 데몬이 **필수**다. Jira 티켓과 PR 리뷰를 Multica 보드의 카드로 다루는 개인 운영 흐름이라 일반 소비자에게는 해당 없다. 설치 후 이 다섯 디렉터리를 지우거나 처음부터 `--skill`로 골라 설치한다. 소속 표지는 프론트매터 `metadata.nara.scope: multica`이고 `tools/check-docs.py`가 묶음과 태그의 일치를 검사한다.
-
-| Skill | Description / 설명 |
-|-------|---------------------|
-| `nara-jira-triage` | Poll Jira for tickets assigned to you, classify 구현/버그픽스/기획/기타, emit a Multica issue with a ready-to-run launch kit (never executes code) / 내 Jira 티켓 폴링 → 분류 → 런치킷 Multica 이슈 발급 |
-| `nara-jira-drain` | Launch a chosen jira-triage queue ticket into an aoe session (group + worktree), drive the work to a PR — interactive ($0), human-triggered / 큐 티켓 1건 → aoe 세션 착수 → PR까지 자율 (인터랙티브 $0) |
-| `nara-review-reminder` | Find PRs where you are a requested reviewer but haven't reviewed yet → create Multica reminder issues / 미리뷰 PR 탐지 |
-| `nara-review-queue` | Drain Multica "리뷰 필요" reminder issues → trigger built-in `/review` per PR, write verdict back as issue comment (read-only). Consumer pair of `review-reminder` / 멀티카 리뷰 큐 드레인 |
-| `nara-pr-activity-reminder` | Record PR activity onto the Multica card that already owns that PR — the work card for a PR you opened, the verdict card for someone else's. Creates no cards. Fully deterministic, so the spec here is executed by an out-of-band cron script, not an LLM autopilot / PR 활동을 그 PR의 기존 카드에 기록 (PR 1건 = 카드 1장, 생성 안 함, 실행은 크론 스크립트) |
-
 ## Usage / 사용법
 
 **Slash command (명시 호출)** — 정확히 그 스킬만: `/nara-now`, `/nara-ac-draft PROJ-1234`, `/nara-code-review`.
 
 **자연어 트리거 (라우팅)** — Claude가 `description`의 `USE FOR` 키워드로 자동 매칭: `"어디까지 했지"` → nara-now, `"요구사항 정리해줘"` → nara-ac-draft, `"리뷰해줘"` → nara-code-review.
 
-**명시 호출 전용** — 원격에 쓰는 여섯 스킬은 자연어로 안 불린다: `publish-spec`, `spec-revision`(Confluence), `slack-to-jira`, `worklog`, `jira-triage`(Jira·Multica), `release-finalize`(태그 push, prod 배포). 모델이 "준비됐어 보인다"는 판단으로 게시·배포를 시작하지 못하게 하려는 것이다. 대가로 이 여섯의 description은 컨텍스트에 실리지 않아 USE FOR 매칭이 없다. Claude Code는 `disable-model-invocation: true`, Codex는 `agents/openai.yaml`의 `allow_implicit_invocation: false`로 걸고, 둘이 어긋나면 `tools/check-docs.py`가 실패한다.
+**명시 호출 전용** — 원격에 쓰는 다섯 스킬은 자연어로 안 불린다: `publish-spec`, `spec-revision`(Confluence), `slack-to-jira`, `worklog`, `release-finalize`(태그 push, prod 배포). 모델이 "준비됐어 보인다"는 판단으로 게시·배포를 시작하지 못하게 하려는 것이다. 대가로 이 다섯의 description은 컨텍스트에 실리지 않아 USE FOR 매칭이 없다. Claude Code는 `disable-model-invocation: true`, Codex는 `agents/openai.yaml`의 `allow_implicit_invocation: false`로 걸고, 둘이 어긋나면 `tools/check-docs.py`가 실패한다.
 
 **워크플로우 진입**: **`nara-now`** — 상태를 보고 다음 행동을 명령 형태로 제시한다. 워크플로우 진입용 별도 스킬은 없다.
 

@@ -8,7 +8,7 @@ description: >-
   USE FOR: "이 PR 리뷰해줘" + PR URL/번호, "동료 PR 봐줘", "pr-review",
   reviewing someone else's pull request.
   DO NOT USE FOR: 로컬 diff 리뷰 (→ nara-code-review), 내 PR에 달린 리뷰 대응
-  (→ nara-pr-respond), 리마인더 큐 드레인 (→ nara-review-queue), 리뷰 리포트
+  (→ nara-pr-respond), 리뷰 리포트
   검증 (→ nara-adversarial-review).
 ---
 

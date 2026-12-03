@@ -9,26 +9,22 @@ Checks:
   3. counts         every skill count written in README.md, skills/README.md and
                     CLAUDE.md equals the directory count (the `grep -c '^nara-'`
                     verify line is count minus one because `naranizer` has no prefix).
-  4. scope          a skill whose frontmatter has `metadata.nara.scope: multica` must
-                    sit under the Multica catalog category, and every row under that
-                    category must carry the tag. Keeps the README category and the
-                    frontmatter tag from drifting apart.
-  5. sibling links  every `](../nara-<other>/...)` link inside skills/ resolves.
-  6. skill README   every skill directory ships a README.md.
-  7. user-only      `disable-model-invocation: true` (Claude Code) and
+  4. sibling links  every `](../nara-<other>/...)` link inside skills/ resolves.
+  5. skill README   every skill directory ships a README.md.
+  6. user-only      `disable-model-invocation: true` (Claude Code) and
                     agents/openai.yaml `policy.allow_implicit_invocation: false` (Codex)
                     appear together or not at all. Codex ignores the SKILL.md flag, so a
                     skill with only one of them is user-only on one host and not the other.
-  8. contract       every SKILL.md links the shared output contract
+  7. contract       every SKILL.md links the shared output contract
                     (skills/nara-now/references/output-contract.md) before its first `##`
                     section. Only skills/<name>/ ships, so this pointer is the only way an
                     installed skill sees the contract.
-  9. changelog      a released `## [x.y.z]` section of CHANGELOG.md holds no more entries
+  8. changelog      a released `## [x.y.z]` section of CHANGELOG.md holds no more entries
                     (`- ` and `### ` lines) than it did at tag `vx.y.z`. A rebase over a
                     release lands `[Unreleased]` lines in the just-released section without
                     a conflict; redaction edits keep the count and pass. Untagged versions
                     and a checkout without git are skipped and named in the summary.
- 10. eval task ids  no two files in one evals/<skill>/tasks/ share a top-level `id:`.
+  9. eval task ids  no two files in one evals/<skill>/tasks/ share a top-level `id:`.
                     Graders, validation.yaml and results are keyed by that id, so a
                     duplicate silently drops one task from validation.
 
@@ -45,8 +41,6 @@ ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 CATALOG = SKILLS / "README.md"
 COUNT_FILES = [ROOT / "README.md", CATALOG, ROOT / "CLAUDE.md"]
-MULTICA_HEADING = "multica"
-SCOPE_KEY = ("metadata", "nara", "scope")
 
 CODEX_POLICY = re.compile(r"^\s+allow_implicit_invocation:\s*false\s*$", re.MULTILINE)
 TRUE_VALUES = {"true", "yes", "on", "1"}
@@ -115,15 +109,6 @@ def frontmatter(path: Path) -> tuple[dict, str]:
         else:
             parent[key] = value.strip("'\"")
     return data, body
-
-
-def nested(data: dict, *keys: str):
-    node = data
-    for key in keys:
-        if not isinstance(node, dict) or key not in node:
-            return None
-        node = node[key]
-    return node
 
 
 def skill_dirs() -> list[Path]:
@@ -215,7 +200,6 @@ def main() -> int:
     errors: list[str] = []
     dirs = skill_dirs()
     names = [d.name for d in dirs]
-    scopes: dict[str, str | None] = {}
     user_only: list[str] = []
 
     for d in dirs:
@@ -229,8 +213,6 @@ def main() -> int:
             errors.append(f"{rel}/SKILL.md: frontmatter name {data.get('name')!r} != directory name")
         if "description" not in data:
             errors.append(f"{rel}/SKILL.md: missing description")
-        scope = nested(data, *SCOPE_KEY)
-        scopes[d.name] = scope if isinstance(scope, str) else None
         if not (d / "README.md").is_file():
             errors.append(f"{rel}: missing README.md (thin human guide)")
         flag = data.get("disable-model-invocation")
@@ -261,18 +243,6 @@ def main() -> int:
     for name, hits in rows.items():
         if name not in names:
             errors.append(f"skills/README.md:{hits[0][0]}: catalog row `{name}` has no skills/{name}/ directory")
-
-    for name in names:
-        hits = rows.get(name)
-        if not hits:
-            continue
-        line, category = hits[0]
-        in_multica = MULTICA_HEADING in category.lower()
-        tagged = scopes.get(name) == "multica"
-        if tagged and not in_multica:
-            errors.append(f"skills/README.md:{line}: `{name}` is tagged metadata.nara.scope=multica but sits under '{category}'")
-        if in_multica and not tagged:
-            errors.append(f"skills/{name}/SKILL.md: listed under '{category}' but lacks metadata.nara.scope: multica")
 
     if not CONTRACT.is_file():
         errors.append(f"{CONTRACT.relative_to(ROOT).as_posix()}: shared output contract is missing")
@@ -305,8 +275,7 @@ def main() -> int:
     if errors:
         print("\n".join(errors))
         return 1
-    multica = sum(1 for s in scopes.values() if s == "multica")
-    print(f"Pass: {total} skills, catalog parity ok, counts ok, {multica} multica-scoped, "
+    print(f"Pass: {total} skills, catalog parity ok, counts ok, "
           f"{len(user_only)} user-only (Claude+Codex agree), {link_count} sibling links resolve, "
           f"{released} released changelog sections match their tags"
           + (f" (unchecked: {', '.join(untagged)})" if untagged else "")
