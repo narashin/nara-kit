@@ -24,7 +24,6 @@ point back to it, except `vendor-helper`, which came from a third-party installe
 ---
 name: nara-nightly-report
 description: Post the nightly build digest. Runs from the team scheduler.
-metadata: { nara: { scope: multica } }
 ---
 ```
 

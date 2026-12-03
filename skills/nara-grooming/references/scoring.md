@@ -74,7 +74,7 @@ Batch flagged files (~5-8 per subagent) and run in parallel. Each subagent, per 
 
 1. Extract concrete verifiable claims — names of skills, files, flags, functions, commit hashes, counts, paths.
 2. Verify against the live repo (`ls`/`grep`/`git`/read): skill dir existence, commit existence + message match, count accuracy, referenced-symbol existence.
-3. Classify external-system claims (other repos, Multica/Jira/Confluence runtime, talks) as `UNVERIFIABLE [requires <source>]` — never guess.
+3. Classify external-system claims (other repos, Jira/Confluence runtime, talks) as `UNVERIFIABLE [requires <source>]` — never guess.
 4. Detect intra-memory **contradiction**: does a newer memory assert something this one denies? (The mechanical tier cannot see this; the subagent can.)
 5. Return per file: `verdict ∈ {FRESH, STALE, CONTRADICTION, UNVERIFIABLE}` + evidence + a minimal fix. A pure behavioral principle with no code anchor → `FRESH` (nothing to rot).
 

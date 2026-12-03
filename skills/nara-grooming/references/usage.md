@@ -22,7 +22,7 @@ JSON 한 줄이 나온다. `window.days`는 세션 기록이 남아 있는 기�
 
 스크립트는 이 런타임의 세션 기록만 읽는다. `unused`마다 다음을 확인한 뒤에 처분 표에 올린다.
 
-1. **스케줄러·배정 실행**: frontmatter에 `metadata.nara.scope: multica`가 있거나, 본문이나 README가 예약·autopilot·외부 도구 실행을 말하면 그 실행은 여기 안 남는다. `unverifiable (scheduler)`로 돌린다.
+1. **스케줄러·배정 실행**: description, 본문, README가 예약·autopilot·외부 도구 실행을 말하면 그 실행은 여기 안 남는다. `unverifiable (scheduler)`로 돌린다.
 2. **다른 런타임**: 다른 런타임의 세션 디렉터리가 이 호스트에 있으면 두 형태로 찾는다. 사용자가 직접 부른 흔적(Codex는 `$<name>`)과, 모델이 스스로 골라 스킬 파일을 연 흔적(`skills/<name>/` 경로)이다. 예: `grep -rlE '\$<name>([^A-Za-z0-9_-]|$)|skills/<name>/' ~/.codex/sessions`. 하나라도 맞으면 그쪽에서 쓰인 것이니 후보에서 뺀다. 호출 형태만 찾으면 모델이 고른 사용이 빠진다. 2026-10 실측에서 한 스킬은 `$` 호출 1회에 파일을 연 세션이 16개였다. 맨 이름으로는 찾지 않는다. 세션마다 스킬 목록이 실려서 모든 이름이 걸린다. 세션 디렉터리를 읽을 수 없으면 `unused`가 아니라 `unverifiable (runtime)`이다.
 3. **사용자가 이 대화에서 쓰는 중이라고 한 것**: 뺀다. 저장하지 않는다.
 

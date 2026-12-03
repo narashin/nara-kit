@@ -6,8 +6,7 @@ description: >-
   transitioning a ticket itself.
   USE FOR: "In Progress 정리", "진행 중인데 안 하는 티켓", "wip 쓸어내", "티켓 상태 정리",
   "내 In Progress 몇 개야", "wip-sweep".
-  DO NOT USE FOR: 보드 상태 미러 (→ jira-reconcile 스크립트),
-  요구사항 로컬화 (→ nara-ac-draft), 구현 (→ nara-implement).
+  DO NOT USE FOR: 요구사항 로컬화 (→ nara-ac-draft), 구현 (→ nara-implement).
 ---
 
 # nara-wip-sweep
@@ -20,7 +19,7 @@ description: >-
 
 ## 이 스킬이 하지 않는 것
 
-**티켓을 전이시키지 않는다.** 팀이 보는 Jira이고, 상태를 바꾸는 것은 "이 일을 안 한다"는 선언이다. 이 스킬은 근거와 분류만 내놓고 사람이 판정한다. 자동 전이가 필요하면 그건 별개 결정이며 `jira-reconcile.sh`의 `JIRA_SYNC` 게이트가 그 자리다.
+**티켓을 전이시키지 않는다.** 팀이 보는 Jira이고, 상태를 바꾸는 것은 "이 일을 안 한다"는 선언이다. 이 스킬은 근거와 분류만 내놓고 사람이 판정한다.
 
 ## 입력
 

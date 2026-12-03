@@ -104,7 +104,7 @@ python3 "$SKILL_DIR/assets/watch.py" digest --drain   # 배달 완료 후에만
 | `NARA_WATCH_STATE` | `~/.claude/release-watch-state.json` | **절대경로** 권장 |
 | `NARA_WATCH_QUEUE` | `~/.claude/release-watch-queue.json` | **절대경로** 권장 |
 
-상대경로도 동작하지만 실행 시 cwd 기준으로 해석되므로, cron·Multica처럼 cwd가 불확실한 환경에서는 다른 파일을 읽거나 쓰게 된다.
+상대경로도 동작하지만 실행 시 cwd 기준으로 해석되므로, cron·launchd처럼 cwd가 불확실한 환경에서는 다른 파일을 읽거나 쓰게 된다.
 
 ## 확인
 
@@ -115,31 +115,15 @@ python3 "$SKILL_DIR/assets/watch.py" poll --dry-run
 
 `--dry-run`은 state를 쓰지 않으므로 반복 실행해도 baseline이 굳지 않는다.
 
-## 등록 — Multica agent (권장)
+## 등록
 
-`Trending-Digest`와 같은 자리다. 기존 autopilot이 Claude 풀을 절반쯤 쓰고 있으므로 **런타임은 Codex로** 붙인다 (키는 `custom_env`).
-
-```
-name:     Release-Watch
-schedule: 매일 1회, off-minute (예: 08:47) — :00·:30은 전 세계가 몰리는 시각
-prompt:   /nara-release-watch
-```
+세션 크론 도구가 있는 런타임(Claude Code)이면 CronCreate로, Codex처럼 그런 도구가 없으면 launchd나 cron 같은 외부 스케줄러에 등록한다. 시각은 :00·:30을 피한 off-minute로 잡는다(전 세계가 몰리는 시각이다).
 
 조용한 날엔 이슈도 DM도 만들지 않는다. 즉 **매일 도는데 대개 아무 산출물이 없는 것이 정상**이다.
 
-**digest는 별도 autopilot으로 등록한다.** 같은 MCP 설정을 쓰되 에이전트를 분리한다 — watch 에이전트의 지시문이 "판정하지 말 것"이므로 한 에이전트에 두 단계를 겸하게 하면 그 계약이 흐려진다.
+**digest는 별도 job으로 등록한다.** watch의 지시문이 "판정하지 말 것"이므로 한 job에 두 단계를 겸하게 하면 그 계약이 흐려진다. 주 1회 off-minute(예: 월 09:23 KST, `23 9 * * 1`)에 `/nara-release-watch digest`를 돌린다. 큐는 드레인 전까지 쌓이므로 한 주를 걸러도 잃는 것이 없다. 사람이 중간에 직접 쳐도 되고, 그 경우 다음 주간 실행은 빈 큐를 보고 조용히 끝난다.
 
-```
-name:     Release-Digest
-schedule: 주 1회, off-minute (예: 월 09:23 KST — `23 9 * * 1`)
-prompt:   /nara-release-watch digest
-```
-
-큐는 드레인 전까지 쌓이므로 한 주를 걸러도 잃는 것이 없다. 사람이 중간에 직접 쳐도 되고, 그 경우 다음 주간 실행은 빈 큐를 보고 조용히 끝난다.
-
-## 등록 — CronCreate (대안)
-
-Multica를 안 쓰고 세션 크론 도구가 있는 런타임(Claude Code)일 때. Codex처럼 그런 도구가 없으면 Multica나 launchd 같은 외부 스케줄러에 등록한다. CronCreate 잡은 **7일 후 자동 만료**되므로 self-renew가 필요하다. 일간 스케줄이라 만료 전에 7번은 발화하지만, 갱신하지 않으면 8일째 죽는다.
+CronCreate 잡은 **7일 후 자동 만료**되므로 self-renew가 필요하다. 일간 스케줄이라 만료 전에 7번은 발화하지만, 갱신하지 않으면 8일째 죽는다.
 
 ```
 CronCreate(cron="47 8 * * *", prompt="/nara-release-watch", durable=true, recurring=true)

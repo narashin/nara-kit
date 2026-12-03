@@ -17,13 +17,12 @@
 
 ## DO NOT USE FOR
 
-- 보드 상태 미러 → `jira-reconcile.sh` (git 밖 크론 스크립트)
 - 요구사항 로컬화 → [nara-ac-draft](../nara-ac-draft/SKILL.md)
 - 구현 → [nara-implement](../nara-implement/SKILL.md)
 
 ## 왜 전이하지 않나
 
-팀이 보는 Jira에서 상태를 바꾸는 것은 "이 일을 안 한다"는 선언이다. 이 스킬은 증거와 분류만 내놓고 판정은 사람이 한다. 자동 전이가 필요하면 그건 별개 결정이고 `jira-reconcile.sh`의 `JIRA_SYNC` 게이트가 그 자리다.
+팀이 보는 Jira에서 상태를 바꾸는 것은 "이 일을 안 한다"는 선언이다. 이 스킬은 증거와 분류만 내놓고 판정은 사람이 한다.
 
 ## 산출물
 

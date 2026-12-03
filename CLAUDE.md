@@ -108,9 +108,11 @@ Reference suite: `evals/nara-gap/validation.yaml` — 8/8 discriminate. Run arti
 
 ## Workflow Architecture
 
-**There is no workflow skill.** Skills are invoked directly (`/nara-<name>`); `nara-now` reads the session state and names the next command. The four meta-skills that used to own the flow (`workflow-orchestrator`, `workflow-dev-mode`, `workflow-doc-mode`, `workflow-viz`) were removed on 2026-08-14 after measurement showed **1 invocation in 60 days combined** (three of them zero) against `nara-now` at 74 — packaging a flow as a skill means nobody calls it.
+**There is no router skill.** Skills are invoked directly (`/nara-<name>`); `nara-now` reads the session state and names the next command. The four meta-skills that used to own the flow (`workflow-orchestrator`, `workflow-dev-mode`, `workflow-doc-mode`, `workflow-viz`) were removed on 2026-08-14 after measurement showed **1 invocation in 60 days combined** (three of them zero) against `nara-now` at 74. They took no input and only said what to run next, and nobody called them.
 
-Recommended order, not an executed pipeline:
+The one exception is `nara-deliver` (2026-12-03): it takes one requirement source and runs the development order below in one session, stopping at staged. It is an executor with a concrete input, meant for scheduled `--auto` runs, not a router. Do not add another skill that only routes.
+
+Recommended order:
 
 - **개발**: ac-draft → plan → implement → verify → code-review → retro (handoff whenever a session stops mid-work). Verify is 2-track — code AC via `nara-gap`, `browser-visible: yes` AC via `nara-browser-verify` (see `docs/adr/0001-verify-browser-ac-at-runtime.md`). What either track cannot judge (gap's `Needs Confirm`, browser-verify's `Unverifiable`) goes to a human through `nara-qa-sheet` — a handoff, not a third verdict. Conditional: grill (large/greenfield), gap up front (brownfield handover), adr (structural decision).
 - **기획**: ac-draft → grill → spec → claim-audit → publish-spec → retro
@@ -148,7 +150,7 @@ nara-kit ships as plain Agent Skills — no version manifest, no marketplace, no
 
 **Sibling-skill links:** a skill may reference another skill's file with a relative path (`../nara-<other>/references/<file>.md`) instead of duplicating it — the owner skill keeps the knowledge (see `docs/adr/0002-link-sibling-skill-references.md`). This assumes the default `--skill '*'` bulk install, so every such reference MUST state what happens when the file is absent (skip and proceed, or return `Unverifiable`). `waza check` reports these as `link escapes skill directory` **whether or not the target exists** — it is not a breakage detector.
 
-**Commit gates (git hooks, installed once per clone; worktrees share them):** `tools/hooks/pre-commit` runs the catalog check and the identifier scan below on every staged addition (all paths except `results/`), and `tools/hooks/commit-msg` runs the same scan on the message. A rule in this file that a hook can check belongs in the hook, not here. A fresh clone has neither the hooks nor the name list. Every clone that commits, cloud agents and Multica workspaces included, runs the installer from the repo root; it links both hooks and, when the list is missing, writes it from `NARA_EXAMPLE_PATTERNS` (set that as an environment secret wherever an agent clones this repo). With the hooks linked and the list missing, every commit blocks:
+**Commit gates (git hooks, installed once per clone; worktrees share them):** `tools/hooks/pre-commit` runs the catalog check and the identifier scan below on every staged addition (all paths except `results/`), and `tools/hooks/commit-msg` runs the same scan on the message. A rule in this file that a hook can check belongs in the hook, not here. A fresh clone has neither the hooks nor the name list. Every clone that commits, cloud agents included, runs the installer from the repo root; it links both hooks and, when the list is missing, writes it from `NARA_EXAMPLE_PATTERNS` (set that as an environment secret wherever an agent clones this repo). With the hooks linked and the list missing, every commit blocks:
 
 ```bash
 sh tools/hooks/install.sh

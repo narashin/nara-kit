@@ -40,7 +40,7 @@ LEDGER_DIR = os.environ.get(
 EVENT_MAP = {"UserPromptSubmit": "prompt", "Stop": "turn_end"}
 VALID_EVENTS = frozenset(EVENT_MAP.values())
 
-# Dispatched workers run under this root (see multica-dispatch.py). The env var
+# Dispatched workers run under this root. The env var
 # is the primary signal because the dispatcher sets it explicitly; the path is a
 # backstop for a worker started by hand in the same tree.
 AGENT_WORKSPACE_ROOT = os.path.expanduser("~/orca/workspaces")
