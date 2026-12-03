@@ -19,6 +19,17 @@ npx skills add narashin/nara-kit --global --agent claude-code --agent codex --sk
 - **Update**: 위 `add` 명령에 `-y`를 붙여 다시 실행한다. `npx skills update`는 `--global` 설치를 갱신하지 않는다("No project skills to update"). **제거된 스킬은 어느 명령으로도 지워지지 않아** 직접 삭제해야 한다
 - 검증: `ls ~/.claude/skills | grep -c '^nara-'` → 57 (+ `naranizer` = 58)
 
+### v0.29.0 업그레이드 (breaking)
+
+Multica에 묶인 스킬 5개(`jira-triage`, `jira-drain`, `review-reminder`, `review-queue`, `pr-activity-reminder`)가 제거됐다. 티켓 하나를 끝까지 진행하는 일은 새 스킬 `nara-deliver`가 맡는다. 설치 명령은 삭제를 반영하지 않으므로 먼저 지운다.
+
+```bash
+for s in jira-triage jira-drain review-reminder review-queue pr-activity-reminder; do
+  rm -rf ~/.agents/skills/nara-$s ~/.claude/skills/nara-$s
+done
+npx skills add narashin/nara-kit --global --agent claude-code --agent codex --skill '*' -y
+```
+
 ### v0.21.0 업그레이드 (breaking)
 
 워크플로 메타 스킬 4종이 제거됐다. `npx skills update`는 삭제를 반영하지 않으므로 **수동 정리가 필요하다** — 남겨두면 존재하지 않는 흐름을 가리키는 지침이 계속 로드된다.
