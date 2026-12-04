@@ -139,16 +139,19 @@
     if (txt) return txt.length > 40 ? txt.slice(0, 40) + "…" : txt;
     return el.tagName.toLowerCase() + (el.className && typeof el.className === "string" ? "." + el.className.split(" ")[0] : "");
   }
+  /* Inside a quoted attribute value only these need escaping; CSS.escape would also escape spaces
+     and the agent could no longer find "item table" in the source. */
+  function quotedAttr(v) { return String(v).replace(/["\\]/g, "\\$&").replace(/\n/g, "\\a "); }
   /* A precise CSS selector scoped to the candidate — so Claude can target the exact element. */
   function selectorFor(el) {
     var root = el.closest ? el.closest(".studio-candidate") : null;
     if (!root) return el.tagName ? el.tagName.toLowerCase() : "";
-    var base = '[data-id="' + root.getAttribute("data-id") + '"]';
+    var base = '[data-id="' + quotedAttr(root.getAttribute("data-id")) + '"]';
     if (el === root) return base;
     var parts = [], cur = el;
     while (cur && cur !== root) {
-      if (cur.getAttribute && cur.getAttribute("data-studio-label")) { parts.unshift('[data-studio-label="' + cur.getAttribute("data-studio-label") + '"]'); break; }
-      if (cur.id) { parts.unshift("#" + cur.id); break; }
+      if (cur.getAttribute && cur.getAttribute("data-studio-label")) { parts.unshift('[data-studio-label="' + quotedAttr(cur.getAttribute("data-studio-label")) + '"]'); break; }
+      if (cur.id) { parts.unshift("#" + CSS.escape(cur.id)); break; }
       var sel = cur.tagName.toLowerCase(), p = cur.parentElement;
       if (p) {
         var same = Array.prototype.filter.call(p.children, function (c) { return c.tagName === cur.tagName; });
@@ -200,7 +203,8 @@
   /* Live pin position from the target element's current box (resize/reflow-safe); falls back to
      the stored click coords when the element can't be found. */
   function pinPos(c) {
-    var el = c.selector ? stage.querySelector(c.selector) : null;
+    var el = null;
+    try { el = c.selector ? stage.querySelector(c.selector) : null; } catch (e) { el = null; }
     if (el) {
       var er = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
       if (er.width || er.height) {
@@ -254,7 +258,7 @@
   /* The element an interaction points at, or null when no [data-studio-label] in the candidate matches. */
   function targetEl(cand, target) {
     if (!target) return null;
-    try { return cand.querySelector('[data-studio-label="' + target + '"]'); } catch (e) { return null; }
+    try { return cand.querySelector('[data-studio-label="' + quotedAttr(target) + '"]'); } catch (e) { return null; }
   }
 
   function renderLegends() {
