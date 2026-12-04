@@ -152,7 +152,7 @@
       var sel = cur.tagName.toLowerCase(), p = cur.parentElement;
       if (p) {
         var same = Array.prototype.filter.call(p.children, function (c) { return c.tagName === cur.tagName; });
-        if (same.length > 1) sel += ":nth-of-type(" + (Array.prototype.indexOf.call(p.children, cur) + 1) + ")";
+        if (same.length > 1) sel += ":nth-of-type(" + (same.indexOf(cur) + 1) + ")";
       }
       parts.unshift(sel);
       cur = cur.parentElement;
