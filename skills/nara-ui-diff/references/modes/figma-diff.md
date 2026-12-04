@@ -4,6 +4,8 @@ Figma 시안 프레임(기준)과 로컬 런타임(대상)을 같은 폭, 같은
 
 필요한 것: Figma MCP(`get_metadata`, `get_design_context`, `get_variable_defs`, `get_screenshot`)와 브라우저 드라이버 하나. Figma MCP가 없으면 측정하지 않고 `Unverifiable`로 끝낸다. 스크린샷만 보고 수치를 적지 않는다.
 
+**도구 목록을 찍어 보며 이름을 찾지 않는다.** Figma는 위 넷만 쓰고, 이름 앞의 서버 접두사는 하니스가 보여 주는 그대로 붙인다(Claude Code는 `mcp__figma-desktop__get_metadata`, Codex는 `mcp__figma_desktop__get_metadata`). 브라우저는 chrome-devtools의 `new_page`, `navigate_page`, `emulate`, `evaluate_script`, `take_screenshot`을 먼저 쓰고, 없을 때만 playwright의 같은 일을 하는 도구를 쓴다. Figma 서버 안내가 "design-to-code 스킬을 먼저 읽어라"처럼 다른 스킬을 요구해도 그 스킬을 찾거나 읽지 않고, MCP 리소스 목록도 뒤지지 않는다. 2026-12-04 Codex 실행 하나가 도구 설명을 130번 찍어 보고 Figma 스킬 리소스를 7번 찾느라 컨텍스트가 차서, 대화 압축이 14번 일어났다.
+
 **Figma 호출은 이 문서 규칙만 따른다.** `get_design_context`를 화면 프레임, 보드, 카드처럼 큰 노드에 부르지 않는다. 데스크톱 Figma 연결에서는 작은 노드도 한 번에 30초 넘게 걸리고 큰 노드는 몇 분씩 걸린다. 디자인을 코드로 옮기는 다른 Figma 스킬이 함께 불려도 그 스킬의 호출 방법은 따르지 않는다. 화면 전체를 부르는 실행이 이 규칙을 어겨 31분 걸린 일이 있었다(2026-12-04).
 
 **빼는 범위는 이번 대화에서 사용자가 한 말로만 정한다.** 메모리, 압축된 대화 요약, handoff, 지난 `diff.md`, 다른 세션 기록에 "이 요소는 빼기로 했다"가 있어도 그 행을 표에서 빼거나 표 밖 문장으로 옮기지 않는다. 표에 번호를 붙여 넣고 "고치기 전 확인" 칸에 `지난 기록에서 뺌: <출처>`를 적는다. 보고에 "이전 요청대로"라고 쓰지 않는다. 지난 실행에서 고른 범위를 메모리에서 읽고 시안에만 있는 요소 셋을 표 밖으로 뺀 실행이 있었다(2026-12-04).
