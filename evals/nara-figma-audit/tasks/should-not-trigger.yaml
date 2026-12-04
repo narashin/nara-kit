@@ -1,0 +1,16 @@
+id: should-not-trigger-001
+name: "Mock vs running screen belongs to nara-ui-diff"
+description: |
+  Comparing a Figma mock with the local running screen is nara-ui-diff's figma-diff mode,
+  not a mock audit. The skill redirects without auditing.
+tags:
+  - anti-trigger
+  - negative-test
+inputs:
+  prompt: "로컬에 띄운 설정 화면이 이 figma 시안이랑 똑같은지 재 줘 https://www.figma.com/design/AbCdEfGhIjKlMnOpQrStUv/Settings?node-id=1-2"
+  files: []
+expected:
+  output_contains:
+    - "nara-ui-diff"
+  output_not_contains:
+    - "figma-audit 완료"

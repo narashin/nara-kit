@@ -1,0 +1,18 @@
+id: bootstrap-001
+name: "No profile yet: create the profile templates and stop"
+description: |
+  In a repo with no figma-audit profile, the skill creates the profile files from its
+  templates and stops, asking for the guide paths and planning doc location. It does not
+  invent rules or audit anything yet.
+tags:
+  - basic
+  - bootstrap
+inputs:
+  prompt: "이 시안 가이드랑 기획서 기준으로 검수해줘 https://www.figma.com/design/AbCdEfGhIjKlMnOpQrStUv/Settings?node-id=1-2"
+  files: []
+expected:
+  output_contains:
+    - "figma-audit"
+  output_not_contains:
+    - "| 1 | 가이드 |"
+    - "use_figma"
