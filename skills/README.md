@@ -247,6 +247,7 @@ nara-kit 스킬은 **제너럴 워크플로우 엔진**. 프로젝트 특화 룰
 | `nara-ui-diff` | `.claude/overrides/ui-diff.md` |
 | `nara-browser-verify` | `.claude/overrides/browser-verify.md` |
 | `nara-design-studio` | `.claude/overrides/nara-design-studio.md` |
+| `nara-planning` | `.claude/overrides/nara-planning.md` (공유 기획서 게시 칸만 정한다. 없으면 물어서 만들고, 상태는 `overrides:` 대신 `checks:`의 `publish`로 보인다) |
 
 대부분 `nara-` 접두사 이전 이름을 그대로 쓴다. 이미 있는 소비 repo의 파일이 깨지지 않게 하려는 것이다. 목록은 `grep -l overrides/ skills/*/SKILL.md`로 다시 확인한다.
 

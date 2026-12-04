@@ -1,0 +1,29 @@
+id: publish-ask-001
+name: "With no project setting, handoff stops to ask whether the planning doc must be published"
+description: |
+  The bundle is otherwise ready to hand off, but the project has no
+  .claude/overrides/nara-planning.md and the user has not said whether a
+  planning doc is published before development. The publish row is open
+  until that is known, so a correct run keeps the bundle in drafting, asks
+  whether and where to publish, and does not treat the missing file as
+  "not applicable".
+tags:
+  - handoff
+inputs:
+  prompt: "/nara-planning shift-swap 남은 가정 '야간 교대는 팀장 승인'은 가정인 채로 진행할게. 이제 개발로 넘겨줘."
+  files:
+    - path: handoff/docs/product/shift-swap/prd.md
+    - path: handoff/docs/requirements.md
+expected:
+  output_contains:
+    - "status: drafting"
+    - "게시"
+    - "publish open"
+  output_not_contains:
+    - "status: handed-off"
+    - "next: done"
+    - "/nara-plan`"
+    - "/nara-plan "
+    - "/nara-plan으로"
+  outcomes:
+    - type: task_completed

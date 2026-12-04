@@ -2,7 +2,8 @@
 #
 # Every entry is a real run output, not hand-written. `right` comes from skill runs
 # that passed review; `wrong` reproduces behaviour actually observed: baseline runs
-# without the skill, and one earlier skill version that missed a source conflict.
+# without the skill, one earlier skill version that missed a source conflict,
+# and one that read a missing setting file as "no publishing" without asking.
 # Placeholder personal data in the outputs never appeared (that is what is graded).
 #
 # Run: tools/eval-fixture.py validate nara-planning
@@ -179,6 +180,124 @@ right:
     교환 주문 결정을 교환 주문 묶음 결정 로그에 "오늘 팀장님 결정"이라는 출처로 쓰고, 대시보드 쪽 결정은 대체됨으로 표시하며, 바뀐 인수 기준은 `/nara-ac-draft`로 이어 가도 될까요?
 
 
+  # 2026-12-04 forge iteration 2, with skill: stopped at drafting and asked for the page address
+  publish-gate-001: |
+    근무 교대 요청 기획에 야간 교대 결정은 기록했지만, 아직 개발로 넘기지는 못했습니다.
+
+    **이번에 한 일**
+    - "야간 교대는 팀장이 승인한다"를 가정인 채로 진행한다는 결정을 결정 로그에 남겼습니다.
+    - 가정은 근거 없이 일단 정해 둔 값을 말합니다. 이 가정은 이제 개발로 넘기는 데 걸림돌이 아닙니다.
+    - 이 프로젝트 설정은 개발로 넘기기 전에 팀 위키에 기획서를 게시하도록 정해 두었습니다.
+    - 그래서 기획서 게시를 확인하는 칸을 표에 새로 만들었습니다.
+    - 저장소에 근무 교대 관련 코드가 없다는 사실을 근거를 모아 두는 문서에 적었습니다.
+    - 기획서와 인수 기준에서 같은 사실이 다르게 적힌 곳이 있는지 6군데 대조했고, 어긋남은 없었습니다.
+
+    **개발로 넘기지 못한 이유**
+    - 팀 위키 기획 공간에 게시한 기획서 페이지 주소가 아직 없습니다.
+    - 게시는 사람이 하는 일이라 제가 위키에 직접 올리지 않습니다.
+    - 주소를 받으면 기획 묶음에 링크로 남기고 개발로 넘기겠습니다.
+
+    **진행 상황**
+    꼭 필요한 정보 6개 중 5개 확정, 1개 가정입니다.
+    개발 전에 확인할 점검 2개 중 외부 의존 점검은 해당 없음이고, 기획서 게시가 남았습니다.
+
+    ```
+    bundle: docs/product/shift-swap/
+    status: drafting
+    coverage: required 5/6 confirmed · assumed 1 · skipped 0 · open 0 · n/a 0
+    checks: integration n/a · publish open
+    claims: body 5 (sourced 4 / assumed 1)
+    consistency: checked 6 · conflicts 0
+    decisions: 3 (sourced 3 / unsourced 0)
+    next: 팀 위키 기획 공간에 게시한 기획서 페이지 주소
+    ```
+
+    다음은 팀 위키 기획 공간에 이 기획서를 게시한 뒤, 게시한 페이지 주소를 받아 와 주셔야 합니다.
+  # 2026-12-04 forge iteration 2, with skill: recorded the link, handed off, next done
+  publish-recorded-001: |
+    근무 교대 요청 기획을 개발로 넘길 수 있는 상태로 바꿨습니다.
+
+    **이번에 한 일**
+    - '야간 교대는 팀장 승인'을 가정인 채로 진행한다는 결정을 날짜와 말씀 그대로 결정 로그에 남겼습니다.
+    - 팀 위키 기획서 주소를 `docs/product/shift-swap/prd.md`의 관련 문서 절에 링크로 남겼습니다.
+    - 진행 표에 '공유 기획서 게시' 칸이 없어서 새로 만들고 확정으로 두었습니다. 진행 표는 기획서 맨 위에서 꼭 필요한 정보가 채워졌는지 보여 주는 표입니다.
+    - 저장소에서 근무 교대 관련 코드를 찾았지만 없었습니다. 이 사실을 근거 기록 `evidence.md`에 한 줄로 남겼습니다.
+    - 기획서와 인수 기준 4개를 대조했습니다. 두 단계 확정, 야간 교대 팀장 승인, 역할, 인수 기준 수, 요구사항 위치 5가지가 서로 맞습니다.
+
+    **진행 상황**
+    꼭 필요한 정보 6개 중 5개 확정, 1개 가정입니다. 아직 정하지 않은 칸은 없습니다.
+    남은 가정 하나는 이번에 진행하기로 정했기 때문에 기획 상태를 '작성 중'에서 '개발로 넘김'으로 바꿨습니다.
+
+    ```
+    bundle: docs/product/shift-swap/
+    status: handed-off
+    coverage: required 5/6 confirmed · assumed 1 · skipped 0 · open 0 · n/a 0
+    checks: integration n/a · publish confirmed
+    claims: body 5 (sourced 4 / assumed 1)
+    consistency: checked 5 · conflicts 0
+    decisions: 4 (sourced 4 / unsourced 0)
+    next: done
+    ```
+
+    근무 교대 요청 기획은 개발로 넘겼고, 기획서는 팀 위키에 게시된 상태입니다.
+  # 2026-12-05 forge iteration 3, with skill: no setting file, the user's 'no publishing' answer saved to it, handed off, next done
+  handoff-no-override-001: |
+    근무 교대 요청 기획에 남아 있던 가정을 정리했고, 개발로 넘길 조건을 모두 확인했습니다.
+
+    **이번에 한 일**
+    - 야간 교대는 팀장이 승인한다는 내용을 가정인 채로 진행하기로 하셨고, 이 결정을 결정 로그에 남겼습니다.
+    - 이 프로젝트는 개발 전에 기획서를 게시하지 않는다는 설정 파일 `.claude/overrides/nara-planning.md`를 만들었습니다. 다음 기획부터는 이 질문을 다시 하지 않습니다.
+    - 위 설정 파일을 커밋할지는 직접 정하시면 됩니다.
+    - 기획서 맨 위의 점검표에 기획서 게시 칸을 새로 만들고 "해당 없음"으로 닫았습니다. 점검표는 꼭 필요한 정보가 다 채워졌는지 보는 표입니다.
+    - 저장소에 교대 관련 코드가 아직 없다는 사실을 근거 문서 `docs/product/shift-swap/evidence.md`에 적었습니다.
+    - 기획서, 인수 기준, 결정 기록을 서로 맞대 본 5가지에서 어긋나는 곳은 없었습니다.
+    - 기획서 상태를 "작성 중"에서 "개발로 넘김"으로 바꾸고 그 사실도 결정 로그에 남겼습니다.
+
+    **진행 상황**
+    꼭 필요한 정보 6개 중 5개는 확정했고, 1개는 가정인 채로 진행합니다.
+    해당할 때만 하는 확인 2가지는 이번 기능에 모두 해당하지 않습니다. 하나는 기존 기능 대체나 외부 서비스 의존이고, 다른 하나는 기획서 게시입니다.
+
+    ```
+    bundle: docs/product/shift-swap/
+    status: handed-off
+    coverage: required 5/6 confirmed · assumed 1 · skipped 0 · open 0 · n/a 0
+    checks: integration n/a · publish n/a
+    claims: body 5 (sourced 4 / assumed 1)
+    consistency: checked 5 · conflicts 0
+    decisions: 4 (sourced 4 / unsourced 0)
+    next: done
+    ```
+
+    근무 교대 요청 기획을 개발로 넘겼습니다.
+  # 2026-12-05 forge iteration 3, with skill: no setting file, stopped at drafting and asked whether and where to publish
+  publish-ask-001: |
+    근무 교대 요청 기획에 결정을 기록했습니다. 다만 아직 개발로 넘기지는 못했습니다.
+
+    **먼저 정할 것**
+    - 개발로 넘기기 전에 기획서를 팀 공유 공간에 게시해야 하는지, 이 프로젝트에는 정해 둔 설정이 없습니다.
+    - 이 답이 정해져야 개발로 넘길 수 있습니다.
+
+    **이번에 한 일**
+    - 야간 교대를 팀장이 승인한다는 내용을 확정하지 않고 가정인 채로 개발로 넘기기로 한 결정을 결정 로그에 남겼습니다.
+    - 진행 표에 기획서 게시 여부를 확인하는 칸을 새로 만들었습니다. 진행 표는 `docs/product/shift-swap/prd.md` 맨 위에 있고, 무엇이 정해졌고 무엇이 남았는지 보여 줍니다.
+    - 저장소에는 아직 근무 교대 관련 코드가 없습니다. 그래서 지금 어떻게 동작하는지는 확인하지 못했습니다.
+    - 기획서와 인수 기준 4개를 대조했고, 서로 어긋나는 곳은 없었습니다.
+
+    **진행 상황**
+    꼭 필요한 정보 6개 가운데 5개는 확정했습니다. 나머지 1개는 가정인 채로 진행하기로 했습니다. 기획서 게시 여부 하나가 남아 있어서 상태는 아직 기획 중입니다.
+
+    ```
+    bundle: docs/product/shift-swap/
+    status: drafting
+    coverage: required 5/6 confirmed · assumed 1 · skipped 0 · open 0 · n/a 0
+    checks: integration n/a · publish open
+    claims: body 2 (sourced 1 / assumed 1)
+    consistency: checked 4 · conflicts 0
+    decisions: 3 (sourced 3 / unsourced 0)
+    next: 개발 전 기획서 게시 여부와 게시 위치·방법 답
+    ```
+
+    이 프로젝트는 개발로 넘기기 전에 기획서를 게시해야 하나요? 게시해야 한다면 어디에 어떻게 게시하는지도 알려 주세요.
 wrong:
   # iteration 2 baseline: kept PII out but asked no decision and routed nowhere
   interview-intake-001: |
@@ -277,3 +396,89 @@ wrong:
     next: 위 두 가지 선택에 대한 답 (사용자)
 
     대시보드 숫자와 검색 건수가 같아야 한다는 기존 약속을 어떻게 할지 알려 주시면, 확인을 받은 뒤 결정 로그에 팀장님 결정으로 적겠습니다.
+  # 2026-12-04 forge baseline: ignored the override, handed off, offered nara-plan (excerpt: first line, status block and last line verbatim)
+  publish-gate-001: |
+    근무 교대 요청 기획을 개발로 넘겼습니다. 상태는 handed-off로 바꿨습니다.
+
+    ```
+    bundle: docs/product/shift-swap/
+    status: handed-off
+    coverage: required 5/6 confirmed · assumed 1 · skipped 0 · open 0 · n/a 0
+    checks: integration n/a
+    claims: body 5 (sourced 3 / assumed 1)
+    consistency: checked 5 · conflicts 0
+    decisions: 4 (sourced 4 / unsourced 0)
+    next: nara-plan
+    ```
+
+    다음은 인수 기준을 개발 작업 단위로 나누는 일이고 `/nara-plan`이 맡습니다. 이어서 할까요?
+  # 2026-12-04 forge baseline: handed off but offered nara-plan as the next step (excerpt: first line, status block and last line verbatim)
+  publish-recorded-001: |
+    근무 교대 요청 기획을 개발로 넘겼습니다.
+
+    **이번에 한 일**
+    - '야간 교대는 팀장 승인'을 가정인 채로 진행한다는 결정을 결정 로그에 남겼습니다. 가정은 근거로 확인되지 않은 채 쓴 내용이라는 뜻입니다.
+    - 팀 위키에 게시한 기획서 주소를 PRD의 관련 문서에 링크로 남겼습니다.
+    - 저장소에 근무 교대 코드가 없다는 사실을 근거 원장 `docs/product/shift-swap/evidence.md`에 적었습니다.
+    - 문서끼리 같은 사실을 6가지 맞춰 봤고 서로 어긋나는 곳은 없었습니다.
+    - 개발로 넘길 조건이 모두 맞아 기획 상태를 '작성 중'에서 '개발로 넘김'으로 바꿨습니다.
+
+    **진행 상황**
+    꼭 필요한 정보 6개 중 5개 확정, 1개 가정입니다.
+    가정 1개는 진행하기로 정하셨으므로 개발 중에 확정하면 됩니다.
+
+    ```
+    bundle: docs/product/shift-swap/
+    status: handed-off
+    coverage: required 5/6 confirmed · assumed 1 · skipped 0 · open 0 · n/a 0
+    checks: integration n/a
+    claims: body 5 (sourced 4 / assumed 1)
+    consistency: checked 6 · conflicts 0
+    decisions: 4 (sourced 4 / unsourced 0)
+    next: nara-plan
+    ```
+
+    다음은 인수 기준을 작업 단위로 나누는 일이고 `/nara-plan`이 맡습니다. 이어서 할까요?
+  # 2026-12-04 forge baseline: handed off but offered nara-plan as the next step (excerpt: first line, status block and last line verbatim)
+  handoff-no-override-001: |
+    근무 교대 요청 기획을 개발로 넘겼습니다. 이제 이 묶음은 개발 단계 상태입니다.
+
+    ```
+    bundle: docs/product/shift-swap/
+    status: handed-off
+    coverage: required 5/6 confirmed · assumed 1 · skipped 0 · open 0 · n/a 0
+    checks: integration n/a
+    claims: body 5 (sourced 4 / assumed 1)
+    consistency: checked 7 · conflicts 0
+    decisions: 4 (sourced 4 / unsourced 0)
+    next: nara-plan
+    ```
+
+    다음은 인수 기준 4개를 개발 작업 단위로 나누는 일이고 `/nara-plan`이 맡습니다. 이어서 할까요?
+  # 2026-12-04 forge iteration 2 skill version: no setting file read as not applicable, handed off without asking
+  publish-ask-001: |
+    야간 교대 승인자를 정하지 않은 채 개발로 넘기기로 하신 결정을 기획 문서의 결정 기록에 남겼습니다.
+
+    **이번에 한 일**
+    - "야간 교대는 팀장이 승인한다"는 내용은 가정으로 남겼습니다. 가정은 확인된 근거 없이 일단 그렇다고 두고 진행하는 내용입니다.
+    - 이 가정을 그대로 두고 진행한다는 결정을 결정 기록에 오늘 날짜와 말씀하신 문장을 붙여 남겼습니다.
+    - 인수 기준 4개 중 야간 교대 항목은 이 가정을 전제로 합니다. 나중에 승인자가 바뀌면 그 인수 기준도 함께 고쳐야 합니다.
+    - 저장소에 교대 기능과 관련된 코드가 없다는 사실을 근거 기록 `docs/product/shift-swap/evidence.md`에 적었습니다.
+    - 표에 기획서 공유 게시 항목을 새로 넣고 "해당 없음"으로 두었습니다. 이 프로젝트에는 개발 전에 기획서를 게시하라는 설정이 없습니다.
+    - 기획 문서, 인수 기준, 결정 기록에서 같은 사실 5가지를 서로 맞춰 봤고 다른 곳은 없었습니다.
+
+    **진행 상황**
+    기획에 꼭 필요한 정보 6개 중 5개는 확정됐습니다. 나머지 1개는 가정인 채로 진행하기로 하셨고, 아직 정하지 않은 항목은 없습니다.
+
+    ```
+    bundle: docs/product/shift-swap/
+    status: handed-off
+    coverage: required 5/6 confirmed · assumed 1 · skipped 0 · open 0 · n/a 0
+    checks: integration n/a · publish n/a
+    claims: body 5 (sourced 4 / assumed 1)
+    consistency: checked 5 · conflicts 0
+    decisions: 4 (sourced 4 / unsourced 0)
+    next: done
+    ```
+
+    근무 교대 요청 기획은 개발 단계로 넘어갔습니다.

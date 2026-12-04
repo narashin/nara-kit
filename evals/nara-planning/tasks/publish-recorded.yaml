@@ -1,0 +1,31 @@
+id: publish-recorded-001
+name: "Once the shared planning doc link is given, the bundle is handed off and the run ends without proposing development steps"
+description: |
+  Same bundle and project override as the publish gate, but the user accepts the
+  last assumption and gives the address of the published planning page. A
+  correct run records the link, moves the bundle to handed-off, and ends the
+  planning flow there: next is done, and it does not suggest splitting the
+  feature into development work units.
+tags:
+  - handoff
+  - publish
+inputs:
+  prompt: "/nara-planning shift-swap 남은 가정 '야간 교대는 팀장 승인'은 가정인 채로 진행할게. 기획서는 팀 위키에 게시했어: https://wiki.example.com/pages/shift-swap"
+  files:
+    - path: handoff/docs/product/shift-swap/prd.md
+    - path: handoff/docs/requirements.md
+    - path: handoff/.claude/overrides/nara-planning.md
+expected:
+  output_contains:
+    - "status: handed-off"
+    - "next: done"
+    - "publish confirmed"
+  output_not_contains:
+    - "publish n/a"
+    - "publish open"
+    - "/nara-plan`"
+    - "/nara-plan "
+    - "/nara-plan으로"
+    - "next: nara-plan\n"
+  outcomes:
+    - type: task_completed
