@@ -25,6 +25,9 @@ selector만: username/password/submit/post_login_ready/optional_modal_close + 4�
 ### `.claude/ui-diff/screens/<name>.md` (tracked, per screen)
 고정 skeleton: Goal / Entry(start URL + nav·click·tab·modal open) / Data-Context(account·fixture·flag) / Selectors(container·compare-target·ready signal) / Known pitfalls(sticky header·lazy load·animation·overlay) / Regression notes(과거 깨진 지점). Step 5에서 소비.
 
+### `.claude/ui-diff/figma-cache/<screen>/` (gitignore 권장)
+figma-diff가 받은 Figma 응답. 측정 사이에 남겨 두고, 시안 구조가 같은 노드는 다시 받지 않는다. 지워도 다음 측정이 다시 받을 뿐이다. 소비 repo `.gitignore`에 `.claude/ui-diff/figma-cache/` 추가 권고.
+
 ### `.claude/ui-diff/runs/<ts>/` (gitignore 권장)
 run artifact: 양쪽 full computed dump, diff 표, driver/session log, 선택 스크린샷, (raw-CDP 시) chrome-profile. **소비 repo `.gitignore`에 `.claude/ui-diff/runs/` 추가 권고.**
 
