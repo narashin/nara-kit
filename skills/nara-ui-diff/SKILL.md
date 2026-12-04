@@ -1,9 +1,10 @@
 ---
 name: nara-ui-diff
 description: >-
-  Env-diff visual regression check: drive a QA/Prod baseline and a local target through the SAME screen at the SAME viewport/auth/context, measure computed-style + getBoundingClientRect on both, report ONLY the differing values as drift candidates (human decides regression vs intended). Depends on chrome-devtools/playwright MCP.
+  Env-diff visual regression check: drive a QA/Prod baseline and a local target through the SAME screen at the SAME viewport/auth/context, measure computed-style + getBoundingClientRect on both, report ONLY the differing values as drift candidates. Human decides regression vs intended. Needs chrome-devtools/playwright MCP.
   USE FOR: "ui-diff", "env diff", "환경 비교", "QA랑 로컬 비교해줘", "마이그레이션 후 디자인 안 깨졌나", "리팩터 전후 스타일 비교", "visual regression check", "computed style diff", "prod vs local UI".
-  DO NOT USE FOR: figma-diff / design-node vs runtime (OUT OF SCOPE — future ui-diff mode, not built), golden-path E2E scenario authoring (→ nara-golden-path-discover), running/writing Playwright test code (→ nara-test-implement), code diff review (→ nara-code-review), pixel-screenshot-only "looks similar" checks (screenshots are supporting evidence only here).
+  Figma-diff mode: with a Figma frame URL, compare a Figma frame against the local runtime, then fix only user-picked rows in code and re-measure (needs Figma MCP): "figma랑 똑같은지", "figma랑 똑같이 맞춰줘", "figma diff".
+  DO NOT USE FOR: building a new screen from Figma (figma-diff only closes measured gaps on an existing screen), golden-path E2E scenario authoring (→ nara-golden-path-discover), running/writing Playwright test code (→ nara-test-implement), code diff review (→ nara-code-review), pixel-screenshot-only "looks similar" checks.
 ---
 
 # ui-diff — 환경 간 UI 회귀 비교 (env-diff)
@@ -14,14 +15,15 @@ UI 회귀 조사관. **배포된 QA/Prod 런타임(baseline)** 과 **로컬 dev 
 
 용도: 마이그레이션/리팩터 후 디자인이 그대로 유지됐는지 검증.
 
-> **Scope = env-diff only.** figma-diff(design-node ↔ runtime)는 같은 `ui-diff` 우산 아래 **미구현 미래 모드** — `references/modes/`가 확장 seam. 여기서 figma 비교 시도 금지.
+> **모드 둘.** 기준이 배포 환경이면 env-diff(아래 본문), 기준이 Figma 시안이면 figma-diff다. Figma 주소나 `--figma`가 오면 [references/modes/figma-diff.md](references/modes/figma-diff.md)를 읽고 그 절차를 따른다. 아래 Core Rules와 Step 0은 두 모드에 같이 적용되고, figma-diff는 `baseline_url` 없이 돈다. 고치는 단계는 figma-diff에만 있다. 측정 영수증 뒤 사용자가 행을 고르면 그 행만 코드에서 고친다. env-diff는 측정만 한다.
 
 ## 인자 ($ARGUMENTS)
 
-`nara-ui-diff [--screen <name>] [--driver <auto|chrome-devtools|playwright>] [--props <csv>] [--screenshot] [--dry-run]`
+`nara-ui-diff [--screen <name>] [--figma <url>] [--driver <auto|chrome-devtools|playwright>] [--props <csv>] [--screenshot] [--dry-run]`
 
 | 인자 | 기본값 | 설명 |
 |------|--------|------|
+| `--figma <url>` | 없음 | 있으면 figma-diff 모드. 화면 프레임 노드가 든 Figma 주소 |
 | `--screen <name>` | auto | `.claude/ui-diff/screens/<name>.md`. 1개뿐이면 자동 선택 |
 | `--driver` | `auto` | MCP-first 사다리 (chrome-devtools → playwright). [drivers](references/drivers.md) |
 | `--props <csv>` | 표준 후보셋 | 측정할 computed-style prop. [measure](references/modes/env-diff.md) |
@@ -30,7 +32,7 @@ UI 회귀 조사관. **배포된 QA/Prod 런타임(baseline)** 과 **로컬 dev 
 
 ## Core Rules
 
-1. **측정 delta = 후보, 판정 아님** — AI는 의심 생성기, regression-vs-intended는 사람이 판단. 자동 수정·"버그/정상" 단정 금지.
+1. **측정 delta = 후보, 판정 아님** — AI는 의심 생성기, regression-vs-intended는 사람이 판단. 자동 수정·"버그/정상" 단정 금지. figma-diff의 고치기는 사용자가 다음 차례에 행을 고른 뒤에만 한다.
 2. **computed 증거가 판정 근거** — 스크린샷은 위치/시각 **보조 증거만** (`--screenshot`), primary 신호 아님.
 3. **차이나는 prop만 인라인 보고** — 양쪽 full computed dump는 디스크 artifact, 채팅 인라인 금지.
 4. **Parity 필수** — 같은 화면·viewport(width/height/**DPR**)·auth/role/flag/locale를 양쪽에 맞춘다. DPR은 `emulate`로만 설정 가능(`resize_page`는 크기만). parity 불가면 diff 무의미 — honesty note 남기고 clean regression으로 제시 금지.
@@ -90,7 +92,8 @@ MCP 강화 optional + 수동 fallback. MCP driver 미연결 시 raw CDP(`--remot
 
 ## References
 
-- [modes/env-diff.md](references/modes/env-diff.md) — 7단계 절차 + 측정 spec + figma seam
+- [modes/env-diff.md](references/modes/env-diff.md) — 7단계 절차 + 측정 spec
+- [modes/figma-diff.md](references/modes/figma-diff.md) — Figma 시안 기준 측정 + 사용자가 고른 행 고치기
 - [drivers.md](references/drivers.md) — MCP-first 사다리 + raw-CDP 탈출구 + nara-golden-path-discover 대비 우선순위 근거
 - [profile.md](references/profile.md) — `.claude/ui-diff/` 스키마 + bootstrap + 크레덴셜 모델
 - `references/templates/` — 소비 repo로 bootstrap되는 env/login/screens 템플릿

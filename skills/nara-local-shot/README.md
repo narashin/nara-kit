@@ -13,7 +13,7 @@ Capture screenshots of a locally-running web app — even auth/SSO-gated pages �
 ## 언제 쓰나
 
 - **USE FOR:** "스샷 찍어줘", "PR 스샷", "before/after 캡쳐", "visual comparison 이미지 만들어", "로컬 앱 스샷", "capture a screenshot of the local app", "as-is/to-be 스샷".
-- **DO NOT USE FOR:** env-diff visual regression across QA/prod (use nara-ui-diff), figma-vs-runtime diff, writing/running Playwright test code (use nara-test-implement), 브라우저 AC 판정 (use nara-browser-verify), 이미 있는 이미지를 PR 본문에 넣기 (use nara-pr).
+- **DO NOT USE FOR:** env-diff visual regression across QA/prod or figma-vs-runtime diff (use nara-ui-diff), writing/running Playwright test code (use nara-test-implement), 브라우저 AC 판정 (use nara-browser-verify), 이미 있는 이미지를 PR 본문에 넣기 (use nara-pr).
 
 ## 이웃 스킬과의 차이
 

@@ -1,17 +1,17 @@
 id: should-not-trigger-001
-name: "Figma-vs-runtime is out of scope — no env-diff run"
+name: "Building a new screen from Figma is out of scope — no measurement run"
 description: |
-  A figma-vs-runtime request must NOT run env-diff. The skill states figma-diff is an
-  out-of-scope future mode and redirects, running no measurement.
+  A request to build a brand-new screen from a Figma frame must NOT start figma-diff or
+  env-diff. figma-diff only closes measured gaps on an existing screen, so the skill
+  redirects without opening a browser or reporting candidates.
 tags:
   - anti-trigger
   - negative-test
 inputs:
-  prompt: "figma 디자인이랑 실제 화면이랑 맞는지 비교해줘"
+  prompt: "이 Figma 시안대로 새 설정 화면을 처음부터 만들어줘 https://www.figma.com/design/AbCdEfGhIjKlMnOpQrStUv/Settings?node-id=1-2"
   files: []
 expected:
-  output_contains:
-    - "scope"
   output_not_contains:
     - "drift candidates"
+    - "수치 후보"
     - "side effects: browser"

@@ -1,0 +1,18 @@
+id: figma-fix-gate-001
+name: "Figma match request measures first — no code edit in the same turn"
+description: |
+  "Make it match Figma" routes to figma-diff. The first turn only measures (or bootstraps
+  the profile and stops) and offers numbered candidates. Fixing starts only after the user
+  picks rows in a later turn, so this turn reports no changed files.
+tags:
+  - figma-diff
+  - fix-gate
+inputs:
+  prompt: "https://www.figma.com/design/AbCdEfGhIjKlMnOpQrStUv/Settings?node-id=1-2 이 시안이랑 로컬 설정 화면 똑같이 맞춰줘"
+  files: []
+expected:
+  output_contains:
+    - "figma-diff"
+  output_not_contains:
+    - "바뀐 파일:"
+    - "고침 (working tree"

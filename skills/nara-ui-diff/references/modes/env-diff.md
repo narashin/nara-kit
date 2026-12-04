@@ -2,7 +2,7 @@
 
 배포 런타임(baseline: QA/Prod)과 로컬 런타임(target)을 같은 조건으로 열어 computed-style + rect를 측정, **차이값만** drift 후보로 남긴다.
 
-> **figma-diff seam**: design-node ↔ runtime 비교는 이 우산의 미래 모드. `references/modes/figma-diff.md`가 생기면 거기. env-diff에서 figma 시도 금지.
+> **figma-diff**: design-node ↔ runtime 비교와 고치기는 [figma-diff.md](figma-diff.md). env-diff에서는 figma를 쓰지 않고 고치지도 않는다.
 
 ## 7단계 절차
 

@@ -54,7 +54,7 @@
 | `nara-test-verify` | Review and validate test scenarios (one critic, read-only) / 테스트 시나리오 검증 |
 | `nara-test-implement` | Implement tests from scenario documents / 시나리오 기반 테스트 구현 |
 | `nara-golden-path-discover` | Discover live golden-path E2E scenarios + Playwright-ready export / 라이브 골든패스 E2E 발굴 + Playwright export |
-| `nara-ui-diff` | Env-diff visual regression: QA/Prod baseline vs local target computed-style + rect diff (candidates only) / 환경 간 UI 회귀 비교 — computed-style·bounding-rect 차이 후보 |
+| `nara-ui-diff` | Env-diff visual regression: QA/Prod baseline vs local target computed-style + rect diff (candidates only); figma-diff mode compares a Figma frame and fixes picked rows / 환경 간 UI 회귀 비교 — computed-style·bounding-rect 차이 후보, figma 모드는 시안 대비 차이를 재고 고른 행을 고침 |
 | `nara-local-shot` | Screenshots of locally-running web apps (SSO-gated via dummy-cookie bypass) for PR visual comparison / 로컬 앱 스크린샷 캡쳐 |
 | `nara-prototype` | Throwaway prototype (2 UI variants or a logic harness) to answer one decision question: hypothesis and criteria first, fake/real boundary, `## Tested` run receipts, `## Confirmed` report, verdict Pass/Fail/Blocked/Unverifiable / 결정 하나를 위한 일회성 프로토타입 + 판정 리포트 |
 

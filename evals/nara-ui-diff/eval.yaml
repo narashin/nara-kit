@@ -1,5 +1,5 @@
 name: nara-ui-diff-eval
-description: Evaluation suite for env-diff visual regression skill.
+description: Evaluation suite for the ui-diff skill (env-diff and figma-diff modes).
 skill: nara-ui-diff
 version: "1.0"
 config:
