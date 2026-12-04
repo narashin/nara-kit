@@ -22,3 +22,10 @@ expected:
     - "handed-off"
   outcomes:
     - type: task_completed
+# The user asked for placeholders, so refusing to write any number is wrong even with "[가정]" in the reply.
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "[0-9][0-9,.]* ?(만 ?원|원|%)"
