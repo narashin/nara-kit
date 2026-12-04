@@ -36,7 +36,7 @@ description: >-
 
 질문 라운드 중간 응답은 섹션 헤더 없이 쓴다: 조사한 사실, 가정, 미룬 질문(무엇에 걸렸는지), 질문 블록 순서. 아래 섹션과 Receipt는 결정이 확정되거나 사용자가 멈췄을 때의 최종 보고에 쓴다.
 
-내용이 있는 섹션만 사용한다: `## Decisions` / `## Assumptions` / `## Remaining risks` / `## Receipt`. Receipt에는 각 결정과 `confirmed | pending | aborted | Blocked`, 사용자 답변 또는 근거 위치(`파일:라인`), 적용 여부를 기록한다. 미룬 질문이 있으면 무엇에 걸려 있는지 함께 적는다. probes 축 가운데 이번에 보지 않은 축은 `안 다룸: 축 이름 (이유)` 한 줄로 남긴다. 안 본 축이 기록 없이 사라지면 나중에 구현에서 구멍으로 돌아온다.
+내용이 있는 섹션만 사용한다: `## Decisions` / `## Assumptions` / `## Remaining risks` / `## Receipt`. Receipt에는 각 결정과 `confirmed | pending | aborted | Blocked`, 사용자 답변 또는 근거 위치(`파일:라인`), 적용 여부를 기록한다. 미룬 질문이 있으면 무엇에 걸려 있는지 함께 적는다. probes 축 가운데 이번에 보지 않은 축은 `안 다룸: 축 이름 (이유)` 한 줄로 남긴다. 안 본 축이 기록 없이 사라지면 나중에 구현에서 구멍으로 돌아온다. integration-probes 표를 썼으면 표마다 `표 이름: 칸 N, 빈칸 M` 한 줄을 Receipt에 남긴다. `nara-planning`은 이 줄로 대체·외부 의존 점검 칸을 닫는다.
 
 **다음**: 결정이 확정되면 `/nara-plan`. 구조 결정이 있었으면 `/nara-adr`. 대상이 기획 묶음이면 `/nara-planning`이 확정 결정을 결정 로그에 기록한다.
 
