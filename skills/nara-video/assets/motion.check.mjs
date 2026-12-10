@@ -1,5 +1,5 @@
 // Checks for motion.js figure() against a recorded fake canvas: `node motion.check.mjs` (exit 1 on failure).
-import { ambience, figure } from './motion.js';
+import { ambience, figure, gauge, phone, stack } from './motion.js';
 
 const arcs = [];
 const ctx = new Proxy({}, {
@@ -39,5 +39,24 @@ let paint;
 ambience({ t: 1, W: 1920, H: 1080, rand: () => 0.5, draw: (_o, f) => { paint = f; } }, { count: 0, wash: '248, 113, 113', grid: true });
 paint(actx);
 check(fills.length === 2, 'wash paints two drifting pools over the whole frame', fills.length);
+const said = [];
+let rects = 0;
+const tctx = new Proxy({}, {
+  get: (o, k) => (k in o ? o[k] : k === 'fillText' ? (txt) => said.push(txt) : k === 'roundRect' ? () => {} : (...a) => { if (k === 'arcTo') rects++; }),
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+const render = (helper, args, t) => {
+  let f; said.length = 0; rects = 0;
+  helper({ t, rand: () => 0.5, draw: (_o, fn) => { f = fn; } }, ...args);
+  f(tctx);
+};
+render(gauge, [[0, 0], { at: 1, from: 97, to: 99.9, dur: 1, decimals: 1, suffix: '%' }], 5);
+check(said.at(-1) === '99.9%', 'gauge settles on its target value', said.at(-1));
+render(phone, [[0, 0], { button: '결제하기', press: 1, result: 'fail' }], 1.2);
+check(said.at(-1) === '결제하기', 'phone button keeps its label right after the press', said.at(-1));
+render(phone, [[0, 0], { button: '결제하기', press: 1, result: 'fail' }], 1.7);
+check(said.at(-1) === '결제 실패', 'phone button shows the result after the press', said.at(-1));
+render(stack, [[0, 0], { count: 29, every: 0.1 }], 0.55);
+check(rects / 4 === 6, 'stack has dropped one receipt per interval so far', rects / 4);
 console.log(failed ? `${failed} failed` : 'motion checks passed');
 process.exitCode = failed ? 1 : 0;

@@ -1,6 +1,6 @@
 // Continuous motion for explainer scenes (Explainroo 0.6.2 scenes.js).
 // Copy this file next to scenes.js and import what you use, e.g.
-// `import { ambience, glow, flow, pulse, timer, figure, wave } from './motion.js';`.
+// `import { ambience, glow, flow, pulse, timer, figure, wave, phone, gauge, stack } from './motion.js';`.
 // Each helper draws with s.draw and makes no entrance sound. Explainroo 0.6.2 ignores camera: false on s.draw,
 // so flow, pulse and wave may draw the automatic camera toward them; place them on the scene's hero.
 // Alpha is multiplied, never assigned, so Explainroo's own fade in and out still applies.
@@ -186,6 +186,85 @@ export function wave(s, center, { at = 0, out, w = 600, h = 80, bars = 48, color
       const e = Math.abs(Math.sin(life.local * 6 + i * 0.6) * Math.sin(life.local * 2.3 + i * 0.27));
       const bh = 6 + h * e * (0.4 + 0.6 * Math.sin((Math.PI * i) / bars));
       ctx.fillRect(center[0] - w / 2 + i * bw + bw * 0.2, center[1] - bh / 2, bw * 0.6, bh);
+    }
+  });
+}
+
+const ease = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
+const font = (s, px, weight = 700) => `${weight} ${Math.round(px)}px "${s.theme?.fonts?.body?.family ?? 'sans-serif'}", sans-serif`;
+function rounded(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+
+// A phone whose screen shows a title, shimmering rows and a button; at press the button sinks, then shows result ('fail' | 'ok').
+export function phone(s, center, { at = 0, out, h = 420, color = '#818cf8', title = '', button = '', press, result } = {}) {
+  s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx) => {
+    const w = h * 0.5, x = center[0] - w / 2, y = center[1] - h / 2, t = s.t - at;
+    ctx.shadowColor = color; ctx.shadowBlur = h * 0.06;
+    ctx.strokeStyle = color; ctx.lineWidth = h * 0.014;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    rounded(ctx, x, y, w, h, w * 0.14); ctx.fill(); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = color; rounded(ctx, center[0] - w * 0.15, y + h * 0.03, w * 0.3, h * 0.025, h * 0.012); ctx.fill();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e2e8f0'; ctx.font = font(s, h * 0.055); ctx.fillText(title, center[0], y + h * 0.14);
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = `rgba(148, 163, 184, ${0.18 + 0.12 * Math.sin(t * 3 - i * 0.8)})`;
+      rounded(ctx, x + w * 0.12, y + h * (0.24 + i * 0.09), w * (i % 2 ? 0.56 : 0.76), h * 0.045, h * 0.02); ctx.fill();
+    }
+    if (!button) return;
+    const pt = press == null ? -1 : s.t - press, sink = pt >= 0 && pt < 0.3 ? 0.92 : 1;
+    const bw = w * 0.76 * sink, bh = h * 0.1 * sink, by = y + h * 0.78;
+    const state = pt >= 0.6 ? result : null;
+    const fill = state === 'fail' ? '#f87171' : state === 'ok' ? '#4ade80' : color;
+    ctx.shadowColor = fill; ctx.shadowBlur = h * 0.04; ctx.fillStyle = fill;
+    rounded(ctx, center[0] - bw / 2, by - bh / 2, bw, bh, bh * 0.3); ctx.fill(); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#0f172a'; ctx.font = font(s, h * 0.05);
+    ctx.fillText(state === 'fail' ? '결제 실패' : state === 'ok' ? '결제 완료' : button, center[0], by);
+  });
+}
+
+// A half-dial whose needle sweeps from `from` to `to` over dur seconds, with the value written under it.
+export function gauge(s, center, { at = 0, out, r = 160, from = 0, to = 100, min = 0, max = 100, dur = 1.6, color = '#4ade80', suffix = '', decimals = 0 } = {}) {
+  s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx) => {
+    const v = from + (to - from) * ease((s.t - at) / dur), k = (v - min) / (max - min);
+    const a0 = Math.PI, a = a0 + Math.PI * Math.min(1, Math.max(0, k));
+    ctx.lineCap = 'round'; ctx.lineWidth = r * 0.12;
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.beginPath(); ctx.arc(center[0], center[1], r, a0, 2 * Math.PI); ctx.stroke();
+    ctx.strokeStyle = color; ctx.shadowColor = color; ctx.shadowBlur = r * 0.15;
+    ctx.beginPath(); ctx.arc(center[0], center[1], r, a0, a); ctx.stroke();
+    ctx.lineWidth = r * 0.03;
+    for (let i = 0; i <= 10; i++) {
+      const ta = a0 + Math.PI * i / 10;
+      ctx.beginPath(); ctx.moveTo(center[0] + Math.cos(ta) * r * 0.78, center[1] + Math.sin(ta) * r * 0.78);
+      ctx.lineTo(center[0] + Math.cos(ta) * r * 0.7, center[1] + Math.sin(ta) * r * 0.7); ctx.stroke();
+    }
+    ctx.lineWidth = r * 0.05; ctx.strokeStyle = '#e2e8f0'; ctx.shadowColor = '#e2e8f0';
+    ctx.beginPath(); ctx.moveTo(center[0], center[1]); ctx.lineTo(center[0] + Math.cos(a) * r * 0.85, center[1] + Math.sin(a) * r * 0.85); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.font = font(s, r * 0.42); ctx.fillText(`${v.toFixed(decimals)}${suffix}`, center[0], center[1] + r * 0.12);
+  });
+}
+
+// Receipts that drop one by one onto a pile; count of them, one every `every` seconds.
+export function stack(s, base, { at = 0, out, count = 10, every = 0.12, w = 120, color = '#4ade80' } = {}) {
+  s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx) => {
+    const h = w * 0.32, t = s.t - at;
+    for (let i = 0; i < count; i++) {
+      const k = ease((t - i * every) / 0.35);
+      if (k <= 0) break;
+      const y = base[1] - i * h * 0.38 - (1 - k) * w * 1.2, tilt = (s.rand(i + 900) - 0.5) * 0.12;
+      ctx.save(); ctx.translate(base[0] + (s.rand(i + 950) - 0.5) * w * 0.08, y); ctx.rotate(tilt);
+      ctx.globalAlpha *= k;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)'; ctx.strokeStyle = color; ctx.lineWidth = w * 0.025;
+      ctx.shadowColor = color; ctx.shadowBlur = w * 0.08;
+      rounded(ctx, -w / 2, -h / 2, w, h, h * 0.2); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
+      ctx.fillStyle = color;
+      ctx.fillRect(-w * 0.38, -h * 0.12, w * 0.45, h * 0.12); ctx.fillRect(-w * 0.38, h * 0.1, w * 0.3, h * 0.1);
+      ctx.fillRect(w * 0.2, -h * 0.12, w * 0.18, h * 0.32);
+      ctx.restore();
     }
   });
 }
