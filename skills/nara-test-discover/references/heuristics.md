@@ -12,6 +12,7 @@
 - Large input / timeout (payload size limits, pagination boundaries)
 - **Acceptance invariant (positive direction)**: a fully-valid input combination MUST be accepted/processed — not just "invalid input is rejected". For every "invalid -> rejected" candidate, pair a "valid -> accepted + completes". Systems that silently refuse valid input (stuck submit, unsatisfiable conditional rule) are invisible to rejection-only tests.
 - **Cross-field / stateful validation corruption**: mutating one field/param must not corrupt another field's validity. After each state-mutating op, re-supply a valid combination and assert it is still accepted. Applies to UI forms (re-register/reset), conditional cross-field rules (field A flips an unsatisfiable required on field B), and multi-step state machines.
+- **Context change x display variant**: when a context setting changes what is shown (timezone, locale, currency, role), cross it with every display or shape variant the spec defines for the same entity (single-day vs multi-day, collapsed vs expanded, list vs detail). A context case checked on one variant passes while another variant stays broken.
 - **Value-parametrized acceptance**: for enum/option fields, iterate ALL values -> combine with otherwise-valid input -> assert accepted for each. The specific corrupting value is emergent (surfaces at runtime); discovery emits the parametrization, execution is the detector.
 
 ## Frontend (React/TS/Next.js)

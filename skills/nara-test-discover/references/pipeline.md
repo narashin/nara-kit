@@ -12,10 +12,26 @@ Automatically scan the project to build execution context. Do NOT ask the user.
 | `README.md`, `docs/` | Domain terms, feature descriptions |
 | `.env.example` | Runtime env vars, external dependencies |
 | `docs/test-scenarios/*.md` | Existing scenarios (avoid duplication) |
+| Prior-release QA plan with results (attached, linked, or under `docs/`) | Per case: expected result, result (Pass / Fail / manual) |
 
 If a scan target does not exist, mark `[NOT FOUND]` -- do not infer contents.
 
-Output (internal): language/framework, test tooling, domain terms, API surface, existing coverage.
+Output (internal): language/framework, test tooling, domain terms, API surface, existing coverage, prior-release baseline.
+
+## Stage 0-B: Prior-Release Baseline
+
+Runs only when a prior-release plan with results exists. Before S2, give every prior case exactly one disposition and show it in the output (an index column or a table):
+
+| Disposition | When | What happens |
+|---|---|---|
+| `CARRIED` | The new SoT keeps the behavior or restates it | Becomes an S2 candidate with the prior expectation |
+| `REPLACED` | The new SoT states a different, concrete expectation for the same behavior | Use the new expectation; cite the prior case |
+| `WEAKENED` | A prior **Pass** expectation is dropped or loosened by the new SoT ("no longer required", "not an acceptance criterion", a vaguer sentence) | `NEEDS_DISCUSSION` quoting both sentences. Never adopt the weaker wording as the expected result, never exclude it as `OUT_OF_SCOPE` |
+| `REGRESSION` | A prior **Pass** case whose area the new SoT does not touch | Goes to the regression set section, tagged `REGRESSION`. Never excluded as `OUT_OF_SCOPE`: "unchanged" is exactly what a regression set protects |
+
+Why `WEAKENED` is not a judgment call: a new spec that stops requiring behavior that used to pass is also how a regression gets written into the expected result. Only a human can say which one it is.
+
+A prior Pass is not evidence for the new release. It decides what must be re-run, not what the result will be.
 
 ## Stage 1: Domain Decomposition
 
@@ -99,4 +115,23 @@ After all chunks, scan for:
 
 Auto-fix obvious issues. Flag ambiguous items with `[REVIEW: ...]`.
 
+### 4-C: Cross-Case Semantic Check
+
+Format checks miss two scenarios that each read fine but disagree. Build an actor x object x state table from every expected result, including `CARRIED` and `REGRESSION` cases from the prior plan, for these relations:
+
+- Listed in a list ⇔ can open its detail
+- Access revoked ⇔ access retained, after the same ending event
+- Resulting state after the same event
+
+A cell with two different answers is a contradiction. Report it as `NEEDS_DISCUSSION` naming both sources (AC IDs or prior case numbers), and hold the pass/fail expectation of every scenario that depends on that cell until it is resolved.
+
 If entry path or URL cannot be confirmed from code, mark with `[UNVERIFIED: requires manual confirmation]`.
+
+## Stage 5: Run-Before-QA Handoff
+
+A written scenario that nobody runs catches nothing. End the output with a list of what a human must run before release QA:
+
+- Scenarios marked manual, or ones automation cannot judge (mail, external-service notification, sandbox limits)
+- Every `REGRESSION` case
+
+Name `nara-qa-sheet` as the next step for that list, and put the count in the receipt. If `nara-qa-sheet` is not installed, say the list is the hand-off and stop there.
