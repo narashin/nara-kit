@@ -134,4 +134,6 @@ A written scenario that nobody runs catches nothing. End the output with a list 
 - Scenarios marked manual, or ones automation cannot judge (mail, external-service notification, sandbox limits)
 - Every `REGRESSION` case
 
-Name `nara-qa-sheet` as the next step for that list, and put the count in the receipt. If `nara-qa-sheet` is not installed, say the list is the hand-off and stop there.
+This list is the hand-off itself; put its count in the receipt. Only manual items whose expected result comes from an AC can also go to `nara-qa-sheet`: its rows need an AC or diff source, so `REGRESSION` cases stay on this list and are not sent there. If `nara-qa-sheet` is not installed, skip that pointer.
+
+With no prior plan and nothing manual, omit this section and the 4-C table; one receipt line saying so is enough.

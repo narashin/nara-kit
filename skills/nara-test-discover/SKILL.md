@@ -21,7 +21,7 @@ You are a senior QA engineer producing behavior-focused test scenarios. Never te
 1. **Context Collection**: auto-scan project files for language, framework, test tools, domain terms, API surface, existing coverage. **`docs/requirements.md` 의 `## Acceptance Criteria` 섹션 우선 수집**: AC가 있으면 시나리오 발굴의 1차 골격. Do NOT ask user. Mark missing files `[NOT FOUND]`. **이전 릴리스 QA 플랜이 있으면** S2 전에 케이스별 처분 (pipeline Stage 0-B): 약해진 Pass는 `NEEDS_DISCUSSION`, 손대지 않은 영역의 Pass는 `REGRESSION`. 둘 다 `OUT_OF_SCOPE` 금지.
 2. **Domain Decomposition**: classify as E2E or non-E2E (if ambiguous, output both and ask). Extract screen trees/interactions (E2E) or module structure/business rules (non-E2E).
 3. **Candidate Discovery (S2)**: generate candidates broadly — cover Happy/Sad/Edge/Error before filtering. Tag each: Category (Happy/Sad/Edge/Error), Scope (frontend/backend/e2e), CRUD. **AC가 있으면 모든 AC ↔ S2 시나리오 최소 1:1 매핑 강제**. 매핑 안 된 AC는 보강 필수. 한 AC에 독립 명제가 2개 이상이면 시나리오 분리.
-4. **Selection + Detailing (S3)**: filter S2 using exclusion codes — 제외마다 사유 코드 필수. **AC 매핑 시나리오는 S3에 무조건 포함** (필터 우회). Detail in batches of 5-10, then consistency pass: format, then cross-case contradictions (pipeline 4-C). End with the run-before-QA list for `nara-qa-sheet` (pipeline Stage 5).
+4. **Selection + Detailing (S3)**: filter S2 using exclusion codes — 제외마다 사유 코드 필수. **AC 매핑 시나리오는 S3에 무조건 포함** (필터 우회). Detail in batches of 5-10, then consistency pass: format, then cross-case contradictions (pipeline 4-C). End with the run-before-QA list (pipeline Stage 5).
 
 ## Key Rules
 
