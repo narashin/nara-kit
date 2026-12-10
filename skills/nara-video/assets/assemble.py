@@ -22,6 +22,7 @@ FONT_CANDIDATES = [
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Medium.ttc",
     "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
 ]
+SHEET_MAX = 12
 
 
 class CheckError(Exception):
@@ -32,31 +33,56 @@ class Missing(Exception):
     pass
 
 
-def run(cmd):
-    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+def run(cmd, timeout=300):
+    try:
+        return subprocess.run(cmd, check=True, capture_output=True, text=True, timeout=timeout).stdout
+    except subprocess.CalledProcessError as e:
+        raise CheckError(f"{cmd[0]} 실패: {(e.stderr or '').strip()[-600:]}")
+    except subprocess.TimeoutExpired:
+        raise CheckError(f"{cmd[0]}가 {timeout}초 안에 끝나지 않았습니다. 입력 파일이 손상됐을 수 있습니다.")
 
 
 def probe(path):
-    out = run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height,r_frame_rate:format=duration",
-               "-of", "json", str(path)])
-    data = json.loads(out)
-    info = {"duration": float(data["format"]["duration"]), "audio": False}
-    for s in data["streams"]:
+    data = json.loads(run(["ffprobe", "-v", "error", "-show_entries",
+                           "stream=codec_type,width,height,r_frame_rate,duration:format=duration",
+                           "-of", "json", str(path)]))
+    info = {"audio": False}
+    durations = [data.get("format", {}).get("duration")] + [s.get("duration") for s in data.get("streams", [])]
+    durations = [float(d) for d in durations if d not in (None, "N/A")]
+    for s in data.get("streams", []):
         if s["codec_type"] == "video" and "width" not in info:
             num, den = s["r_frame_rate"].split("/")
             info.update(width=s["width"], height=s["height"], fps=float(num) / float(den))
         elif s["codec_type"] == "audio":
             info["audio"] = True
+    if not durations:
+        raise CheckError(f"길이 정보가 없는 파일입니다: {path}. `ffmpeg -i <입력> -c copy <새이름>.mkv`로 다시 싸서 넣으세요.")
+    info["duration"] = max(durations) if data.get("format", {}).get("duration") in (None, "N/A") else float(data["format"]["duration"])
     return info
 
 
-def load_font(manifest_font, size):
+def require_pillow():
     try:
-        from PIL import ImageFont
+        import PIL  # noqa: F401
     except ImportError:
         raise Missing("Pillow가 없습니다. 설치: python3 -m pip install --user pillow")
-    paths = [manifest_font, os.environ.get("NARA_VIDEO_FONT")] + FONT_CANDIDATES
-    for p in filter(None, paths):
+
+
+def has_hangul(font):
+    # A missing glyph still has a box (.notdef) with width, so compare against an unassigned code point.
+    from PIL import Image, ImageDraw
+
+    def glyph(ch):
+        img = Image.new("L", (font.size * 2, font.size * 2))
+        ImageDraw.Draw(img).text((0, 0), ch, font=font, fill=255)
+        return img.tobytes()
+    return font.getbbox("가")[2] > 0 and glyph("가") != glyph("￿")
+
+
+def load_font(manifest_font, size):
+    from PIL import ImageFont
+    chosen = [p for p in (manifest_font, os.environ.get("NARA_VIDEO_FONT")) if p]
+    for p in chosen + FONT_CANDIDATES:
         p = os.path.expanduser(p)
         if not os.path.isfile(p):
             continue
@@ -66,8 +92,10 @@ def load_font(manifest_font, size):
             except OSError:
                 break
             # prefer a medium-to-bold face inside a collection; any face with Hangul is acceptable
-            if font.getbbox("가")[2] > 0 and (index == 0 or "Bold" in font.getname()[1] or "Medium" in font.getname()[1]):
+            if has_hangul(font) and (index == 0 or "Bold" in font.getname()[1] or "Medium" in font.getname()[1]):
                 return font, p, index
+        if p in [os.path.expanduser(c) for c in chosen]:
+            raise Missing(f"지정한 글꼴에 한글이 없습니다: {p}. 한글 글꼴 경로를 manifest의 \"font\"나 NARA_VIDEO_FONT에 주세요.")
     raise Missing("한글 글꼴을 찾지 못했습니다. manifest의 \"font\" 또는 환경 변수 NARA_VIDEO_FONT에 .otf/.ttf/.ttc 경로를 주세요.")
 
 
@@ -98,7 +126,9 @@ def caption_png(path, text, font, width, height):
     d.rounded_rectangle((0, 0, w - 1, h - 1), radius=pad, fill=(0, 0, 0, 150))
     d.multiline_text((pad - l, pad - t), text, font=font, fill=(255, 255, 255, 255), align="center", spacing=pad // 2)
     img.save(path)
-    x, y = (width - w) // 2, int(height * 0.92) - h
+    # Shorts/Reels draw their own buttons over the bottom of a tall frame, so captions sit higher there.
+    bottom = 0.80 if height > width else 0.92
+    x, y = (width - w) // 2, int(height * bottom) - h
     return (x, y, x + w, y + h)
 
 
@@ -141,8 +171,11 @@ def check_captions(captions, duration, fps):
 
 
 def wav_seconds(path):
-    with wave.open(str(path)) as w:
-        return w.getnframes() / w.getframerate()
+    try:
+        with wave.open(str(path)) as w:
+            return w.getnframes() / w.getframerate()
+    except (OSError, wave.Error) as e:
+        raise CheckError(f"음성 파일을 WAV로 읽을 수 없습니다: {path} ({e})")
 
 
 def srt_time(sec):
@@ -159,19 +192,51 @@ def sentence_table(captions):
     return rows
 
 
+def sheet_times(duration, captions, fps):
+    """First frame, caption midpoints (evenly thinned past the tile limit), last frame."""
+    first, last = 0.0, max(0.0, duration - 2.0 / fps)
+    mids = [(c["start"] + c["end"]) / 2 for c in captions]
+    room = SHEET_MAX - 2
+    if len(mids) > room:
+        mids = [mids[round(k * (len(mids) - 1) / (room - 1))] for k in range(room)]
+    if len(mids) < 4:  # few or no captions: sample evenly so the sheet still shows the middle
+        mids += [duration * k / 6 for k in range(1, 6)]
+    middle = sorted(set(round(t, 3) for t in mids if first < t < last))[:room]
+    return [first] + middle + [last]
+
+
+def contact_sheet(video, times, sheet, stage):
+    for i, t in enumerate(times):
+        run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1",
+             "-vf", "scale=480:-2", str(stage / f"sheet{i:02d}.png")])
+    cols = min(4, len(times))
+    run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "1", "-i", str(stage / "sheet%02d.png"),
+         "-vf", f"tile={cols}x{math.ceil(len(times) / cols)}:padding=4:color=black", "-frames:v", "1", str(sheet)])
+
+
+def check_name(name):
+    if not name or "/" in name or "\\" in name or name.startswith("."):
+        raise CheckError(f"결과 이름에는 경로 구분자나 앞 점을 쓸 수 없습니다: {name!r}")
+
+
 def build(manifest_path, out_dir, name=None):
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         raise Missing("ffmpeg/ffprobe가 없습니다. 설치: brew install ffmpeg")
+    require_pillow()
+    from PIL import Image, ImageFont
     m = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
-    base = Path(manifest_path).parent
+    base = Path(manifest_path).resolve().parent
     resolve = lambda p: (base / os.path.expanduser(p)).resolve()
-    out_dir = Path(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(out_dir).resolve()
     name = name or m.get("name") or "video"
-    mp4 = out_dir / f"{name}.mp4"
-    if mp4.exists():
-        raise CheckError(f"이미 있는 결과를 덮어쓰지 않습니다: {mp4}")
+    check_name(name)
+    targets = {k: out_dir / f"{name}{ext}" for k, ext in
+               (("mp4", ".mp4"), ("srt", ".srt"), ("sheet", ".sheet.jpg"), ("gif", ".gif"), ("receipt", ".receipt.json"))}
+    taken = [str(p) for p in targets.values() if p.exists()]
+    if taken:
+        raise CheckError(f"이미 있는 결과를 덮어쓰지 않습니다: {', '.join(taken)}")
     captions = m.get("captions", [])
+    burned = bool(m.get("captions_burned"))
     narration = m.get("narration")
     fps = float(m.get("fps", 30))
     stage = Path(tempfile.mkdtemp(prefix="nara-video-"))
@@ -181,18 +246,25 @@ def build(manifest_path, out_dir, name=None):
             frames = m["frames"]
             if not frames:
                 raise CheckError("frames가 비어 있습니다")
-            from PIL import Image
             for f in frames:
-                if not resolve(f["path"]).is_file() or float(f["seconds"]) <= 0:
+                p = resolve(f["path"])
+                if not p.is_file() or float(f["seconds"]) <= 0:
                     raise CheckError(f"프레임 입력이 잘못됐습니다: {f}")
+                try:
+                    with Image.open(p) as img:
+                        img.verify()
+                except Exception as e:
+                    raise CheckError(f"이미지로 읽을 수 없는 프레임입니다: {p} ({e})")
             width, height = m.get("size") or Image.open(resolve(frames[0]["path"])).size
             width, height = width // 2 * 2, height // 2 * 2
-            duration = sum(math.ceil(float(f["seconds"]) * fps) / fps for f in frames)
-            for i, f in enumerate(frames):
-                inputs += ["-loop", "1", "-framerate", str(fps), "-t", f"{math.ceil(float(f['seconds']) * fps) / fps:.6f}",
-                           "-i", str(resolve(f["path"]))]
+            counts = [math.ceil(float(f["seconds"]) * fps - 1e-9) for f in frames]
+            duration = sum(counts) / fps
+            for i, (f, n) in enumerate(zip(frames, counts)):
+                # One decode per still; `-loop 1` would re-read and re-decode it for every output frame.
+                inputs += ["-i", str(resolve(f["path"]))]
                 chain.append(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
-                             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,fps={fps}[f{i}]")
+                             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,format=yuv420p,"
+                             f"loop=loop={n - 1}:size=1:start=0,setpts=N/({fps}*TB)[f{i}]")
             chain.append("".join(f"[f{i}]" for i in range(len(frames))) + f"concat=n={len(frames)}:v=1:a=0[base]")
             source_audio = False
             if narration and narration.get("embedded"):
@@ -202,6 +274,8 @@ def build(manifest_path, out_dir, name=None):
             if not src.is_file():
                 raise CheckError(f"영상 입력이 없습니다: {src}")
             info = probe(src)
+            if "width" not in info:
+                raise CheckError(f"영상 스트림이 없습니다: {src}")
             width, height, duration, fps = info["width"] // 2 * 2, info["height"] // 2 * 2, info["duration"], info["fps"]
             inputs += ["-i", str(src)]
             chain.append(f"[0:v]crop={width}:{height}:0:0,setsar=1[base]")
@@ -225,9 +299,9 @@ def build(manifest_path, out_dir, name=None):
         synthetic = bool(narration and narration.get("synthetic", True))
         font, font_path, font_index = (None, None, None)
         caption_rects, last = [], "base"
-        if captions or synthetic:
-            font, font_path, font_index = load_font(m.get("font"), round(height * 0.045))
-        for i, c in enumerate(captions):
+        if (captions and not burned) or synthetic:
+            font, font_path, font_index = load_font(m.get("font"), round(min(width, height) * 0.045))
+        for i, c in enumerate([] if burned else captions):
             text = wrap(c["text"], font, width * 0.86)
             png = stage / f"cap{i}.png"
             rect = caption_png(png, text, font, width, height)
@@ -236,9 +310,8 @@ def build(manifest_path, out_dir, name=None):
             idx = sum(1 for x in inputs if x == "-i") - 1
             chain.append(f"[{last}][{idx}:v]overlay={rect[0]}:{rect[1]}:enable='between(t,{c['start']:.3f},{c['end']:.3f})'[c{i}]")
             last = f"c{i}"
-        disclosure = None
+        disclosure, drect = None, None
         if synthetic:
-            from PIL import ImageFont
             dsize = max(18, round(min(width, height) * 0.032))
             dfont = ImageFont.truetype(font_path, dsize, index=font_index)
             png = stage / "disclosure.png"
@@ -248,6 +321,7 @@ def build(manifest_path, out_dir, name=None):
             chain.append(f"[{last}][{idx}:v]overlay={drect[0]}:{drect[1]}[d]")
             last, disclosure = "d", corner
 
+        mp4 = stage / "out.mp4"
         cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chain), "-map", f"[{last}]"]
         if audio_index is not None:
             cmd += ["-map", f"{audio_index}:a", "-c:a", "aac", "-b:a", "96k", "-ac", "1", "-af", "apad"]
@@ -255,97 +329,164 @@ def build(manifest_path, out_dir, name=None):
             cmd += ["-map", "0:a", "-c:a", "aac", "-b:a", "128k"]
         cmd += ["-c:v", "libx264", "-crf", str(m.get("crf", 20)), "-pix_fmt", "yuv420p", "-r", f"{fps}",
                 "-t", f"{duration:.6f}", "-movflags", "+faststart", str(mp4)]
-        try:
-            subprocess.run(cmd, check=True, capture_output=True, text=True)
-        except subprocess.CalledProcessError as e:
-            raise CheckError(f"ffmpeg 실패: {e.stderr.strip()[-600:]}")
+        run(cmd, timeout=max(600, int(duration * 30)))
 
         out = probe(mp4)
         checks = [{"name": "영상 길이", "ok": abs(out["duration"] - duration) <= 1.0 / fps,
                    "detail": f"기대 {duration:.3f}초, 결과 {out['duration']:.3f}초"}]
         if narration:
             checks.append({"name": "음성 트랙", "ok": out["audio"], "detail": "있음" if out["audio"] else "없음"})
-        files = {"mp4": str(mp4)}
+        made = {"mp4": mp4}
         if captions:
-            srt = out_dir / f"{name}.srt"
-            srt.write_text("".join(f"{i}\n{srt_time(c['start'])} --> {srt_time(c['end'])}\n{c['text']}\n\n"
-                                   for i, c in enumerate(captions, 1)), encoding="utf-8")
-            files["srt"] = str(srt)
-        times = [0.0] + [(c["start"] + c["end"]) / 2 for c in captions] + [max(0.0, out["duration"] - 2.0 / fps)]
-        if len(times) < 6:  # no or few captions: sample evenly so the sheet still shows the middle
-            times += [out["duration"] * k / 6 for k in range(1, 6)]
-        times = sorted(set(round(t, 3) for t in times))[:12]
-        sheet = out_dir / f"{name}.sheet.jpg"
-        cols = min(4, len(times))
-        for i, t in enumerate(times):
-            run(["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{t}", "-i", str(mp4), "-frames:v", "1",
-                 "-vf", "scale=480:-2", str(stage / f"s{i:02d}.png")])
-        run(["ffmpeg", "-y", "-loglevel", "error", "-framerate", "1", "-i", str(stage / "s%02d.png"),
-             "-vf", f"tile={cols}x{math.ceil(len(times) / cols)}:padding=4:color=black", "-frames:v", "1", str(sheet)])
-        files["sheet"] = str(sheet)
+            made["srt"] = stage / "out.srt"
+            made["srt"].write_text("".join(f"{i}\n{srt_time(c['start'])} --> {srt_time(c['end'])}\n{c['text']}\n\n"
+                                           for i, c in enumerate(captions, 1)), encoding="utf-8")
+        made["sheet"] = stage / "out.sheet.jpg"
+        contact_sheet(mp4, sheet_times(out["duration"], captions, fps), made["sheet"], stage)
         if m.get("gif"):
-            gif = out_dir / f"{name}.gif"
-            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-vf",
-                 "fps=10,scale='min(960,iw)':-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer",
-                 str(gif)])
-            files["gif"] = str(gif)
-            checks.append({"name": "GIF 크기", "ok": gif.stat().st_size <= 10 * 1024 * 1024,
-                           "detail": f"{gif.stat().st_size / 1048576:.1f}MB (GitHub 이미지 첨부 한도 10MB)"})
+            made["gif"], palette = stage / "out.gif", stage / "palette.png"
+            # Two passes: a one-pass split/palettegen holds every frame in memory until the palette exists.
+            # Cap the long side: a 960-wide portrait GIF is 1.8x the pixels of a landscape one.
+            fit = "'min(960,iw)':-2" if width >= height else "-2:'min(960,ih)'"
+            scale = f"fps=10,scale={fit}:flags=lanczos"
+            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-vf", f"{scale},palettegen=max_colors=128",
+                 str(palette)], timeout=max(600, int(duration * 30)))
+            run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(mp4), "-i", str(palette), "-lavfi",
+                 f"{scale}[x];[x][1:v]paletteuse=dither=bayer", str(made["gif"])], timeout=max(600, int(duration * 30)))
+            size = made["gif"].stat().st_size
+            checks.append({"name": "GIF 크기", "ok": size <= 10 * 1024 * 1024,
+                           "detail": f"{size / 1048576:.1f}MB (GitHub 이미지 첨부 한도 10MB)"})
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for key, src in made.items():
+            shutil.move(str(src), str(targets[key]))
         receipt = {
-            "files": files, "duration": round(out["duration"], 3), "size": [out["width"], out["height"]],
-            "fps": round(out["fps"], 3), "captions": sentence_table(captions), "disclosure": disclosure,
+            "files": {k: str(targets[k]) for k in made}, "duration": round(out["duration"], 3),
+            "size": [out["width"], out["height"]], "fps": round(out["fps"], 3),
+            "captions": sentence_table(captions), "captions_burned": burned,
+            "disclosure": disclosure, "disclosure_rect": list(drect) if drect else None,
             "font": f"{font_path}#{font_index}" if font_path else None, "checks": checks,
             "human_action": (["listen"] if narration else []) + ["look"],
             "status": "ready" if all(c["ok"] for c in checks) else "failed",
         }
         if narration:
             receipt["narration"] = dict(narration) | ({"wav": str(resolve(narration["wav"]))} if narration.get("wav") else {})
-        (out_dir / f"{name}.receipt.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=1), encoding="utf-8")
+        targets["receipt"].write_text(json.dumps(receipt, ensure_ascii=False, indent=1), encoding="utf-8")
         return receipt
     finally:
         shutil.rmtree(stage, ignore_errors=True)
+
+
+def pixels(video, t, rect):
+    x0, y0, x1, y1 = rect
+    return subprocess.run(["ffmpeg", "-loglevel", "error", "-ss", f"{t}", "-i", str(video), "-frames:v", "1",
+                           "-vf", f"crop={x1 - x0}:{y1 - y0}:{x0}:{y0}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                          check=True, capture_output=True).stdout
 
 
 def self_test():
     from PIL import Image
     tmp = Path(tempfile.mkdtemp(prefix="nara-video-selftest-"))
     try:
-        for i, color in enumerate(["#e8f0ff", "#fff0e0", "#e8ffe8"]):
+        colors = [(232, 240, 255), (255, 240, 224), (232, 255, 232)]
+        for i, color in enumerate(colors):
             Image.new("RGB", (1280, 720), color).save(tmp / f"f{i}.png")
         rate = 16000
         with wave.open(str(tmp / "n.wav"), "wb") as w:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
             w.writeframes(b"\x00\x10" * int(rate * 5.5))
+        caps = [{"start": 0.2, "end": 0.8, "text": "첫 화면입니다."},
+                {"start": 1.2, "end": 2.8, "text": "응답 시간은 250ms입니다."},
+                {"start": 3.2, "end": 5.8, "text": "끝입니다."}]
         manifest = {"mode": "frames", "fps": 30, "gif": True,
-                    "frames": [{"path": f"f{i}.png", "seconds": 2} for i in range(3)],
-                    "narration": {"wav": "n.wav", "synthetic": True, "engine": "test"},
-                    "captions": [{"start": 0.2, "end": 1.8, "text": "첫 화면입니다."},
-                                 {"start": 2.2, "end": 3.8, "text": "응답 시간은 250ms입니다."},
-                                 {"start": 4.2, "end": 5.8, "text": "끝입니다."}]}
+                    "frames": [{"path": f"f{i}.png", "seconds": s} for i, s in enumerate([1, 2, 3])],
+                    "narration": {"wav": "n.wav", "engine": "test"}, "captions": caps}
         (tmp / "m.json").write_text(json.dumps(manifest, ensure_ascii=False), encoding="utf-8")
         r = build(tmp / "m.json", tmp / "out", "t")
+        mp4 = Path(r["files"]["mp4"])
         assert r["status"] == "ready", r["checks"]
         assert abs(r["duration"] - 6.0) <= 1 / 30, r["duration"]
-        assert r["size"] == [1280, 720] and r["disclosure"] and "listen" in r["human_action"]
+        assert r["size"] == [1280, 720] and "listen" in r["human_action"]
+        assert r["disclosure"], "synthetic must default to true and draw the notice"
         assert "250ms" in Path(r["files"]["srt"]).read_text(encoding="utf-8")
-        assert all(Path(p).is_file() for p in r["files"].values())
         assert r["captions"][0]["gap_to_next"] == 0.4 and r["captions"][-1]["gap_to_next"] is None
-        (tmp / "e.json").write_text(json.dumps({"mode": "video", "video": "out/t.mp4",
-                                                 "narration": {"embedded": True, "synthetic": True}}), encoding="utf-8")
+        # each still shows for its own seconds (1, 2, 3)
+        for t, color in ((0.5, colors[0]), (1.5, colors[1]), (2.9, colors[1]), (3.1, colors[2]), (5.5, colors[2])):
+            px = pixels(mp4, t, (10, 360, 12, 362))[:3]
+            assert all(abs(a - b) <= 6 for a, b in zip(px, color)), (t, tuple(px), color)
+        # captions only inside their window
+        cap_box = (600, 600, 680, 640)
+        assert pixels(mp4, 1.5, cap_box) != pixels(mp4, 3.0, cap_box), "caption 2 must show at 1.5s and not at 3.0s"
+        # the notice is actually drawn, and absent when the voice is a human recording
+        manifest_h = manifest | {"narration": {"wav": "n.wav", "synthetic": False}}
+        (tmp / "h.json").write_text(json.dumps(manifest_h, ensure_ascii=False), encoding="utf-8")
+        h = build(tmp / "h.json", tmp / "out", "human")
+        assert h["disclosure"] is None and h["human_action"] == ["listen", "look"]
+        drect = r["disclosure_rect"]
+        assert pixels(mp4, 1.0, drect) != pixels(Path(h["files"]["mp4"]), 1.0, drect), "notice must be visible"
+        # GIF has the same length and the 960px cap
+        g = json.loads(run(["ffprobe", "-v", "error", "-show_entries", "stream=width:format=duration", "-of", "json",
+                            r["files"]["gif"]]))
+        assert abs(float(g["format"]["duration"]) - 6.0) < 0.2 and g["streams"][0]["width"] <= 960, g
+        # sheet keeps first and last frames when captions exceed the tile limit
+        many = [{"start": round(0.1 + k * 0.4, 2), "end": round(0.3 + k * 0.4, 2), "text": f"{k}"} for k in range(14)]
+        times = sheet_times(6.0, many, 30)
+        assert len(times) == SHEET_MAX and times[0] == 0.0 and times[-1] > 5.9, times
+        # embedded narration keeps the source audio and still adds the notice
+        # burned captions are not drawn again: a window where the source has no caption stays caption-free
+        caps_e = [{"start": 0.9, "end": 1.1, "text": "다시 그리면 보임"}] + caps[1:]
+        (tmp / "e.json").write_text(json.dumps({"mode": "video", "video": str(mp4),
+                                                 "narration": {"embedded": True, "synthetic": True},
+                                                 "captions": caps_e, "captions_burned": True},
+                                                ensure_ascii=False), encoding="utf-8")
         e = build(tmp / "e.json", tmp / "out", "embedded")
         assert e["status"] == "ready" and e["disclosure"] and abs(e["duration"] - 6.0) <= 1 / 30, e
-        for bad, expect in [({"captions": [{"start": 0, "end": 1, "text": "아주 긴 자막 " * 30}]}, "두 줄"),
-                            ({"captions": [{"start": 0, "end": 9, "text": "넘침"}]}, "영상 길이"),
-                            ({"narration": {"wav": "long.wav"}}, "보다 깁니다")]:
-            if "narration" in bad:
-                with wave.open(str(tmp / "long.wav"), "wb") as w:
-                    w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(b"\x00\x10" * rate * 7)
+        assert len(e["captions"]) == 3 and "srt" in e["files"] and e["captions_burned"], e
+        a, b = pixels(mp4, 1.0, cap_box), pixels(Path(e["files"]["mp4"]), 1.0, cap_box)
+        assert max(abs(x - y) for x, y in zip(a, b)) <= 16, "burned captions must not be drawn again"
+        # portrait (Shorts/Reels): a 26-character caption fits and sits above the bottom fifth
+        Image.new("RGB", (720, 1280), colors[0]).save(tmp / "p.png")
+        (tmp / "p.json").write_text(json.dumps({"mode": "frames", "frames": [{"path": "p.png", "seconds": 2}],
+                                                 "captions": [{"start": 0.2, "end": 1.8,
+                                                               "text": "세로 영상에서도 자막이 두 줄 안에 들어가야 합니다."}],
+                                                 "gif": True},
+                                                ensure_ascii=False), encoding="utf-8")
+        p = build(tmp / "p.json", tmp / "out", "portrait")
+        assert p["status"] == "ready" and p["size"] == [720, 1280], p
+        pg = probe(Path(p["files"]["gif"]))
+        assert max(pg["width"], pg["height"]) <= 960, pg
+        # refusals: overwrite, path in name, broken frame, long caption, caption past the end, long voice
+        (tmp / "out" / "onlysrt.srt").write_text("left from an earlier run", encoding="utf-8")
+        for args, expect in [((tmp / "m.json", tmp / "out", "t"), "덮어쓰지"),
+                             ((tmp / "m.json", tmp / "out", "onlysrt"), "덮어쓰지"),
+                             ((tmp / "m.json", tmp / "out", "../escape"), "경로 구분자"),
+                             ((tmp / "m.json", tmp / "out", "sub/name"), "경로 구분자")]:
+            try:
+                build(*args)
+                raise AssertionError(f"expected failure: {expect}")
+            except CheckError as err:
+                assert expect in str(err), str(err)
+        (tmp / "broken.png").write_text("not an image")
+        with wave.open(str(tmp / "long.wav"), "wb") as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate); w.writeframes(b"\x00\x10" * rate * 7)
+        for n, (bad, expect) in enumerate([({"frames": [{"path": "broken.png", "seconds": 1}]}, "읽을 수 없는 프레임"),
+                                           ({"captions": [{"start": 0, "end": 1, "text": "아주 긴 자막 " * 30}]}, "두 줄"),
+                                           ({"captions": [{"start": 0, "end": 9, "text": "넘침"}]}, "영상 길이"),
+                                           ({"narration": {"wav": "long.wav"}}, "보다 깁니다"),
+                                           ({"narration": {"wav": "nope.wav"}}, "WAV로 읽을 수 없습니다")]):
             (tmp / "bad.json").write_text(json.dumps(manifest | bad, ensure_ascii=False), encoding="utf-8")
             try:
-                build(tmp / "bad.json", tmp / "out", f"bad{len(expect)}")
+                build(tmp / "bad.json", tmp / "out", f"bad{n}")
                 raise AssertionError(f"expected failure: {expect}")
-            except CheckError as e:
-                assert expect in str(e), str(e)
+            except CheckError as err:
+                assert expect in str(err), str(err)
+        latin = "/System/Library/Fonts/Supplemental/Arial.ttf"
+        if os.path.isfile(latin):
+            (tmp / "f.json").write_text(json.dumps(manifest | {"font": latin}, ensure_ascii=False), encoding="utf-8")
+            try:
+                build(tmp / "f.json", tmp / "out", "latin")
+                raise AssertionError("expected Missing for a font without Hangul")
+            except Missing as err:
+                assert "한글이 없습니다" in str(err), str(err)
         print("self-test ok")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -363,7 +504,7 @@ def main(argv):
     except Missing as e:
         print(f"❌ 준비 안 됨: {e}", file=sys.stderr)
         return 3
-    except (CheckError, KeyError, ValueError) as e:
+    except (CheckError, KeyError, ValueError, OSError) as e:
         print(f"❌ 실패: {e}", file=sys.stderr)
         return 1
     print(json.dumps(receipt, ensure_ascii=False, indent=1))

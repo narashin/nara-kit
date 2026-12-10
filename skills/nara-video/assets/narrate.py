@@ -8,6 +8,7 @@ Exit: 0 ok, 1 check failed (input, overflow), 2 bad arguments, 3 missing prerequ
 import array
 import json
 import math
+import os
 import shutil
 import subprocess
 import sys
@@ -43,14 +44,24 @@ def synthesize(line, voice, dst, stage):
     if engine == "say":
         if not shutil.which("say"):
             raise Missing("macOS `say`가 없습니다. 녹음 파일을 쓰려면 voice.engine을 \"recording\"으로 두세요.")
+        name = voice.get("voice", "Yuna")
+        installed = subprocess.run(["say", "-v", "?"], check=True, capture_output=True, text=True).stdout
+        # `say -v <unknown>` silently falls back to the default voice, so check the list first.
+        names = [l.split("  ")[0].strip() for l in installed.splitlines()]
+        if not any(n == name or n.startswith(name + " (") for n in names):
+            raise Missing(f"macOS 음성 \"{name}\"이 없습니다. 시스템 설정 > 손쉬운 사용 > 읽기 및 말하기에서 받거나 voice.engine을 \"recording\"으로 두세요.")
         aiff = stage / (dst.stem + ".aiff")
-        subprocess.run(["say", "-v", voice.get("voice", "Yuna"), "-o", str(aiff), line["spoken"]], check=True)
+        # `--` keeps a line that starts with "-" (e.g. "-3%로", "--dry-run") from being read as a say option.
+        subprocess.run(["say", "-v", name, "-o", str(aiff), "--", line["spoken"]], check=True)
         to_wav(aiff, dst)
     elif engine == "recording":
         folder = Path(voice["dir"])
-        found = [p for p in sorted(folder.glob(dst.stem + ".*")) if p.suffix.lower() in (".wav", ".m4a", ".mp3", ".aiff", ".flac")]
+        found = [folder / f"{dst.stem}{ext}" for ext in (".wav", ".m4a", ".mp3", ".aiff", ".flac")]
+        found = [p for p in found if p.is_file()]
         if not found:
             raise CheckError(f"녹음 파일이 없습니다: {folder / dst.stem}.(wav|m4a|mp3|aiff|flac)")
+        if len(found) > 1:
+            raise CheckError(f"같은 줄의 녹음 파일이 여러 개입니다. 하나만 남기세요: {', '.join(p.name for p in found)}")
         to_wav(found[0], dst)
     else:
         raise CheckError(f"voice.engine은 \"say\" 또는 \"recording\"이어야 합니다: {engine}")
@@ -68,7 +79,11 @@ def plan(script, out_dir):
     scenes = script.get("scenes") or []
     if not scenes:
         raise CheckError("scenes가 비어 있습니다")
-    out_dir = Path(out_dir)
+    ids = [sc.get("id") for sc in scenes]
+    dup = sorted({i for i in ids if ids.count(i) > 1 and i})
+    if dup:
+        raise CheckError(f"장면 id가 겹칩니다: {', '.join(dup)}")
+    out_dir = Path(out_dir).resolve()
     (out_dir / "lines").mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix="nara-narrate-"))
     try:
@@ -98,7 +113,8 @@ def plan(script, out_dir):
             length = math.ceil(need * fps - 1e-9) / fps
             for l in lines:
                 captions.append({"start": round(t + l["at"], 3), "end": round(t + l["at"] + l["seconds"], 3), "text": l["caption"]})
-            timeline.append({"id": sc["id"], "start": round(t, 6), "seconds": round(length, 6), "lines": lines})
+            timeline.append({"id": sc["id"], "start": round(t, 6), "seconds": round(length, 6), "lines": lines,
+                             "picture": sc.get("picture", "")})
             t += length
         total = int(round(t * RATE))
         pcm = array.array("h", bytes(2 * total))
@@ -114,7 +130,7 @@ def plan(script, out_dir):
                   "voice": voice, "synthetic": synthetic}
         (out_dir / "timeline.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         (out_dir / "explainroo-script.md").write_text(
-            f"# {script.get('title', 'video')}\n\n" + "".join(
+            f"# {' '.join(str(script.get('title', 'video')).split())}\n\n" + "".join(
                 f"## {sc['id']} {{min={sc['seconds']:.6f}, transition=cut}}\n\n" for sc in timeline), encoding="utf-8")
         manifest = {"mode": "video", "video": "RENDER.mp4", "captions": captions,
                     "narration": {"wav": str(out_dir / "narration.wav"), "synthetic": synthetic,
@@ -127,32 +143,69 @@ def plan(script, out_dir):
 
 def self_test():
     tmp = Path(tempfile.mkdtemp(prefix="nara-narrate-selftest-"))
+    cwd = os.getcwd()
     try:
         (tmp / "rec").mkdir()
         for name, secs in (("intro-1", 1.5), ("intro-2", 1.0), ("end-1", 2.0)):
             with wave.open(str(tmp / "rec" / f"{name}.wav"), "wb") as w:
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(b"\x00\x20" * int(22050 * secs))
         script = {"_base": str(tmp), "voice": {"engine": "recording", "dir": "rec"}, "fps": 30,
-                  "scenes": [{"id": "intro", "lines": [{"caption": "250ms", "spoken": "이백오십 밀리초"}, {"caption": "둘"}]},
+                  "scenes": [{"id": "intro", "picture": "요청과 캐시 상자",
+                              "lines": [{"caption": "250ms", "spoken": "이백오십 밀리초"}, {"caption": "둘"}]},
                              {"id": "end", "lines": [{"caption": "끝"}]}]}
-        r = plan(script, tmp / "out")
+        os.chdir(tmp)  # a relative out-dir must still give the assembler an absolute narration path
+        r = plan(script, "out")
+        os.chdir(cwd)
         intro, end = r["scenes"]
+        assert intro["picture"] == "요청과 캐시 상자"
         assert intro["lines"][1]["at"] == round(0.3 + 1.5 + 0.25, 3), intro["lines"][1]
         assert abs(intro["seconds"] - math.ceil((0.3 + 1.5 + 0.25 + 1.0 + 0.6) * 30) / 30) < 1e-6, intro["seconds"]
         assert abs(end["start"] - intro["seconds"]) < 1e-6 and not r["synthetic"]
         m = json.loads((tmp / "out" / "manifest.json").read_text(encoding="utf-8"))
         assert m["captions"][0]["text"] == "250ms" and m["narration"]["synthetic"] is False
-        with wave.open(str(tmp / "out" / "narration.wav")) as w:
-            assert abs(w.getnframes() / RATE - r["total"]) < 1 / RATE * 2
+        assert Path(m["narration"]["wav"]).is_absolute() and Path(m["narration"]["wav"]).is_file()
+        # each line's audio sits exactly at scene start + at, silence elsewhere
+        pcm = read_pcm(tmp / "out" / "narration.wav")
+        assert abs(len(pcm) / RATE - r["total"]) < 2 / RATE
+        for sc in r["scenes"]:
+            for l in sc["lines"]:
+                s0 = int(round((sc["start"] + l["at"]) * RATE))
+                assert pcm[s0 - 10] == 0 and pcm[s0 + 10] != 0, (sc["id"], l["caption"])
+        gap0 = int(round((intro["lines"][0]["at"] + intro["lines"][0]["seconds"] + 0.1) * RATE))
+        assert pcm[gap0] == 0, "the gap between lines must stay silent"
         assert "{min=" in (tmp / "out" / "explainroo-script.md").read_text(encoding="utf-8")
-        script["scenes"][1]["seconds"] = 1.0
+        # overflow names the last line and the exact excess
+        over = dict(script, scenes=[{"id": "intro", "seconds": 2.0, "lines": script["scenes"][0]["lines"]}])
         try:
-            plan(script, tmp / "out2")
+            plan(over, tmp / "out2")
             raise AssertionError("expected overflow failure")
         except CheckError as e:
-            assert "넘습니다" in str(e) and "끝" in str(e), str(e)
+            assert "넘습니다" in str(e) and "둘" in str(e) and "1.05초" in str(e), str(e)
+        for bad, expect in [(dict(script, scenes=[script["scenes"][1], script["scenes"][1]]), "겹칩니다")]:
+            try:
+                plan(bad, tmp / "out3")
+                raise AssertionError(f"expected failure: {expect}")
+            except CheckError as e:
+                assert expect in str(e), str(e)
+        (tmp / "rec" / "end-1.m4a").write_bytes(b"old take")
+        try:
+            plan(script, tmp / "out4")
+            raise AssertionError("expected failure for two takes of one line")
+        except CheckError as e:
+            assert "여러 개" in str(e), str(e)
+        if shutil.which("say"):
+            say = {"_base": str(tmp), "voice": {"engine": "say", "voice": "Yuna"},
+                   "scenes": [{"id": "dash", "lines": [{"caption": "-3%로 줄었습니다."}]}]}
+            s = plan(say, tmp / "out5")
+            assert s["synthetic"] and s["scenes"][0]["lines"][0]["seconds"] > 0.5, s
+            try:
+                plan(dict(say, voice={"engine": "say", "voice": "NoSuchVoice"}), tmp / "out6")
+                raise AssertionError("expected Missing for an unknown voice")
+            except Missing as e:
+                assert "NoSuchVoice" in str(e), str(e)
         print("self-test ok")
     finally:
+        os.chdir(cwd)
         shutil.rmtree(tmp, ignore_errors=True)
 
 
@@ -170,7 +223,7 @@ def main(argv):
     except Missing as e:
         print(f"❌ 준비 안 됨: {e}", file=sys.stderr)
         return 3
-    except (CheckError, KeyError, ValueError, subprocess.CalledProcessError) as e:
+    except (CheckError, KeyError, ValueError, OSError, subprocess.CalledProcessError) as e:
         print(f"❌ 실패: {e}", file=sys.stderr)
         return 1
     print(json.dumps({"total": r["total"], "scenes": [{"id": s["id"], "start": s["start"], "seconds": s["seconds"],

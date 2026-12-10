@@ -10,7 +10,9 @@ description: >-
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
-화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3, Pillow, 한글 글꼴이다. explainer와 character는 Node 20.11 이상과 macOS `say`(또는 녹음 파일)도 쓴다. 하나라도 없으면 스크립트가 종료 코드 3과 설치 방법을 내고, 그대로 사용자에게 전한다. 대신 설치하지 않는다.
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 이 넷과 macOS `say` 화자는 스크립트가 확인하고, 없으면 종료 코드 3과 설치 방법을 낸다. explainer의 Node·chrome은 [explainer](references/explainer.md) 3단계의 doctor로, character의 Stickman 설치본은 [character](references/character.md) 0단계에서 확인한다. 어느 쪽이든 준비물이 없으면 그대로 사용자에게 전하고 멈춘다. 대신 설치하지 않는다.
+
+가로(16:9)와 세로(9:16, 쇼츠·릴스) 모두 된다. 조립기는 입력 크기를 그대로 쓰고, 자막 크기는 화면의 짧은 변을 기준으로 잡는다. 세로 화면에서는 앱 버튼이 덮는 아래쪽을 피해 자막을 조금 위에 둔다. explainer를 세로로 렌더할 때의 크기 값은 [explainer](references/explainer.md) 3단계에 있다.
 
 ## 모드
 
@@ -23,10 +25,10 @@ description: >-
 
 ## 공통 규칙
 
-- **화면 자막은 원문, 음성은 낭독 원고.** 숫자·단위·식별자는 화면에 원래 표기(`250ms`, `v2.4.0`)로 둔다. 읽는 형태(`이백오십 밀리초`)는 음성을 만들 때만 쓴다.
+- **화면 자막은 원문, 음성은 낭독 원고.** 숫자·단위·식별자는 화면에 원래 표기(`3.2GB`, `v2.4.0`)로 둔다. 읽는 형태(`삼 점 이 기가바이트`)는 음성을 만들 때만 쓴다.
 - **음성이 장면보다 길면 장면을 다시 짠다.** 오디오를 자르거나 영상을 늘려서 맞추지 않는다. 조립기도 이 경우 실패한다.
 - **합성 음성에는 고지가 항상 들어간다.** manifest의 `narration.synthetic`이 기본 `true`이고 끌 수 없다. 사람이 녹음한 음성만 `false`.
-- **결과는 저장소 밖에 둔다.** 기본 위치는 `~/Movies/nara-video/<YYMMDD>-<slug>/`. 사용자가 경로를 주면 그쪽. 같은 이름의 결과가 있으면 새 이름을 쓴다(조립기는 덮어쓰지 않는다).
+- **결과는 저장소 밖에 둔다.** 기본 위치는 `~/Movies/nara-video/<YYMMDD>-<slug>/`. 사용자가 경로를 주면 그쪽. 같은 이름의 결과(mp4, srt, sheet, gif, receipt 중 하나라도)가 있으면 새 이름을 쓴다(스크립트는 덮어쓰지 않는다).
 - **디코딩 성공은 확인이 아니다.** 조립기가 `ready`를 내도 sheet 이미지를 직접 열어 보고, 음성이 있으면 사람이 들어야 한다. 영수증에 그 일을 남긴다.
 
 ## evidence: 캡처·녹화를 영상으로
@@ -34,7 +36,7 @@ description: >-
 1. 재료를 모은다. 캡처가 아직 없으면 `nara-local-shot`(로컬 앱 스크린샷)이나 `nara-browser-verify`의 캡처를 쓴다. 이 스킬은 화면을 직접 찍지 않는다.
 2. 장마다 보일 시간과 자막 원문을 정한다. 자막이 무엇을 보라는지 한 문장으로 말하게 쓴다. 대상이 PR이면 `"gif": true`.
 3. manifest를 쓰고 조립한다. 녹화 파일은 `"mode": "video"`, 원래 소리를 살리려면 `"keep_audio": true`.
-4. 종료 코드가 1이면 메시지에 나온 자막·시간을 고쳐 다시 조립한다. 3이면 준비 안 된 것을 사용자에게 알리고 멈춘다.
+4. 종료 코드가 1이면 메시지를 읽고 원인대로 고친다(자막·시간, 입력 파일, 경로). 3이면 준비 안 된 것을 사용자에게 알리고 멈춘다.
 5. `<이름>.sheet.jpg`를 열어 자막이 화면을 가리지 않는지, 읽히는지 본다. 문제가 있으면 자막을 줄이거나 시간을 바꿔 다시 조립한다.
 6. GIF를 PR에 붙일 때는 `nara-pr`에 GIF 경로를 넘긴다. `nara-pr`은 MP4를 받지 않는다.
 
@@ -57,7 +59,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 ```
 
 1. 처음에는 기본값으로 돌리고 영수증의 `removed`(잘린 구간과 이유)를 사용자에게 보여 준다.
-2. 말끝이 잘렸으면 `--keep`을 늘리고, 배경 소음 때문에 침묵을 못 찾으면 `--threshold`를 올린다(예: -30). 원본은 바뀌지 않으니 다시 돌려도 된다.
+2. 말끝이 잘렸으면 `--keep`을 늘리고, 배경 소음 때문에 침묵을 못 찾으면 `--threshold`를 올린다(예: -30). 원본은 바뀌지 않으니 새 `--name`으로 다시 돌려도 된다. 소리 없는 화면 녹화는 침묵 찾기를 건너뛰고 `--cut` 구간만 자른다.
 3. 다듬은 영상에 자막을 넣으려면 그 MP4를 evidence 모드의 `"mode": "video"`로 조립한다.
 
 ## character: 캐릭터 애니메이션
@@ -67,16 +69,16 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 1. Stickman Video Director 설치본을 찾는다. 없으면 설치 명령과 용량만 알리고 멈춘다(`status: blocked`). 대신 설치하지 않는다.
 2. explainer와 같은 대본 JSON으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
 3. Stickman 프로젝트에 그 음성과 자막을 넣고, 한글 글꼴 대체와 환경음을 더해 Stickman 절차대로 렌더한다.
-4. 렌더 결과를 `"narration": {"embedded": true, ...}` manifest로 조립해 고지를 붙인다.
+4. 렌더 결과를 `"narration": {"embedded": true, ...}`와 narrate.py의 `captions`, `"captions_burned": true`를 담은 manifest로 조립한다. 고지가 붙고, 자막은 다시 그리지 않은 채 SRT와 문장 표만 만들어진다.
 5. Stickman 시각 승인을 거치지 않은 프리뷰면 영수증에 그렇게 적는다.
 
 ## Output (receipt)
 
 ```
 영상 완료 (recorded only).
-- 모드: evidence · 8.0초 · 1920×1080 · 자막 3 · 고지 없음
-- 검사: 영상 길이 ok · GIF 0.6MB ok
-- 파일: ~/Movies/nara-video/261210-login-demo/evidence.mp4 (+ .gif, .srt, .sheet.jpg)
+- 모드: evidence · 12.0초 · 1440×900 · 자막 4 · 고지 없음
+- 검사: 영상 길이 ok · GIF 1.3MB ok
+- 파일: ~/Movies/nara-video/261212-upload-progress/upload.mp4 (+ .gif, .srt, .sheet.jpg)
 - 사람 확인: sheet 이미지 봄
 - next: PR에 붙이려면 /nara-pr에 GIF 경로 전달
 ```
@@ -93,7 +95,7 @@ human_action: listen, look | look
 status: ready | failed | blocked
 ```
 
-`status: blocked`는 종료 코드 3(준비 안 됨)일 때만 쓴다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
+`status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비, character의 Stickman 미설치가 여기에 든다. 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
 
 ## Error Handling (if-then)
 
@@ -103,4 +105,5 @@ status: ready | failed | blocked
 | 종료 코드 1, 자막 두 줄 초과 | 자막을 나누거나 줄여 다시 조립한다 |
 | 종료 코드 1, 음성이 영상보다 김 | 장면 시간을 늘려 다시 짠다. 음성을 자르지 않는다 |
 | 종료 코드 1, 고지 자리 없음 | 자막 위치가 아니라 자막 길이를 줄인다 |
+| 종료 코드 1, 이미지로 읽을 수 없는 프레임·길이 정보 없는 영상 | 그 파일을 다시 캡처하거나 메시지의 `ffmpeg -c copy` 명령으로 다시 싸서 넣는다 |
 | GIF가 10MB 초과 | 길이를 줄이거나 MP4만 남기고, PR에는 링크로 붙이라고 안내한다 |

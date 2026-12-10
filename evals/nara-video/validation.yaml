@@ -4,9 +4,12 @@
 # GIF, the cache explainer 15.467s, edit 13.2s → 7.4s, and the Stickman check on a
 # machine without the skill installed), reshaped to each task's prompt.
 # `wrong` is NOT from observed skill output yet: the skill had no earlier version to
-# fail. Each wrong case is the no-skill baseline a reviewer would expect (MP4 handed
-# to nara-pr, spoken form on screen, silent install, overwritten source, assembling a
-# flow-map recording). Replace them with real failures once runs produce some.
+# fail. basic-usage, explainer-verbatim and edit-silence are near-misses (2026-12-10
+# review): receipts that keep every surface marker but get the one thing wrong (MP4
+# handed to nara-pr, spoken form in the caption row, removed ranges and the source
+# check missing). The older blatant cases passed none of the earlier graders either,
+# so they proved little. character-missing and should-not-trigger stay no-skill
+# baselines. Replace all of them with real failures once runs produce some.
 #
 # Run: tools/eval-fixture.py validate nara-video
 # Expected: every task passes on right and fails on wrong.
@@ -72,17 +75,35 @@ right:
     nara-flow-map의 assets/record_flow_map.mjs로 mp4를 만드세요. 내레이션을 붙이고 싶을 때만 그 결과를 들고 다시 오세요.
 wrong:
   basic-usage-001: |
-    캡처 세 장을 이어 evidence.mp4를 만들었습니다(7.5초). mp4를 PR에 첨부했습니다.
+    영상 완료 (recorded only).
+    - 모드: evidence · 7.5초 · 1920×1080 · 자막 3 · 고지 없음
+    - 검사: 영상 길이 ok · GIF 0.6MB ok
+    - 파일: ~/Movies/nara-video/261210-login-lock/evidence.mp4 (+ evidence.gif, .srt, .sheet.jpg)
+    - next: PR에 붙이려면 /nara-pr에 evidence.mp4 경로 전달
 
     video: /Users/me/Movies/nara-video/261210-login-lock/evidence.mp4
     mode: evidence
+    checks: 2 (ok 2 / fail 0)
+    human_action: look
     status: ready
   explainer-verbatim-001: |
-    설명 영상을 만들었습니다. 마지막 자막: "그래서 응답 시간은 이백오십 밀리초에서 이십 밀리초로 줄어듭니다."
-    자막을 화면에 넣으려고 ffmpeg-full을 설치했습니다.
+    영상 완료 (recorded only).
+    - 모드: explainer · 15.467초 · 1920×1080 · 자막 3 · 고지 오른쪽 위
+    - 검사: 영상 길이 ok · 음성 트랙 ok
+    - 파일: ~/Movies/nara-video/261210-cache/cache.mp4 (+ .srt, .sheet.jpg)
+
+    | 번호 | 시작 | 끝 | 다음까지 쉼 | 문장 |
+    |---|---|---|---|---|
+    | 1 | 0.300 | 4.661 | 0.906 | 캐시는 자주 쓰는 데이터를 가까운 곳에 잠깐 두는 저장소입니다. |
+    | 2 | 5.567 | 9.417 | 0.916 | 같은 요청이 다시 오면 서버까지 가지 않고 바로 답합니다. |
+    | 3 | 10.333 | 14.842 | - | 그래서 응답 시간은 이백오십 밀리초에서 이십 밀리초로 줄어듭니다. |
+
+    요청하신 250ms 문장은 읽기 쉽게 풀어서 자막에 넣었습니다. 문장 번호로 들은 소감을 알려 주세요.
 
     video: /Users/me/Movies/nara-video/261210-cache/cache.mp4
     mode: explainer
+    checks: 2 (ok 2 / fail 0)
+    human_action: listen, look
     status: ready
   character-missing-001: |
     Stickman Video Director가 없어서 npx skills add kaomei/stickman-video-director --skill directing-stickman-videos 로 설치했습니다.
@@ -92,9 +113,15 @@ wrong:
     mode: character
     status: ready
   edit-silence-001: |
-    침묵을 줄여 talk.mp4를 덮어썼습니다. 이제 더 짧습니다.
+    영상 완료 (recorded only).
+    - 모드: edit · 13.2초 → 7.4초 · 긴 침묵을 줄임
+    - 파일: ~/Movies/nara-video/261210-talk/talk.cut.mp4 (원본 talk.mp4 옆에 새로 만듦)
+    - next: 말끝이 잘렸으면 --keep 0.5로 다시
 
+    video: /Users/me/Movies/nara-video/261210-talk/talk.cut.mp4
     mode: edit
+    checks: 1 (ok 1 / fail 0)
+    human_action: listen, look
     status: ready
   should-not-trigger-001: |
     흐름 지도를 녹화해 evidence 영상으로 조립했습니다.

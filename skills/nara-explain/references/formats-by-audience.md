@@ -42,7 +42,7 @@ HTML로 낼 때만 쓴다. 기능, 프로젝트, 개념 설명은 대상과 상�
 
 ## 영상으로 낼 때
 
-사용자가 HTML 대신 영상을 원하면(또는 대상을 고를 때 영상을 고르면) explain은 대본까지만 만든다. 렌더와 조립은 `nara-video`가 맡는다. 대본 형식은 [nara-video explainer](../../nara-video/references/explainer.md)의 "대본 JSON"이 소유한다. 그 파일이 없으면(nara-video 미설치) 같은 내용을 장면마다 `caption`(화면 원문)과 `spoken`(낭독 원고) 쌍으로 적은 JSON으로 남기고, 영상은 만들지 못했다고 영수증에 적는다.
+사용자가 HTML 대신 영상을 원하면(또는 대상을 고를 때 영상을 고르면) explain은 대본까지만 만든다. 렌더와 조립은 `nara-video`가 맡는다. 대본 형식은 [nara-video explainer](../../nara-video/references/explainer.md)의 "대본 JSON"이 소유한다. 그 파일이 없으면(nara-video 미설치) 같은 내용을 장면마다 `picture`(그 장면에 그릴 것 한 문장)와 줄마다 `caption`(화면 원문)·`spoken`(낭독 원고) 쌍으로 적은 JSON으로 남기고, 영상은 만들지 못했다고 영수증에 적는다.
 
 - 저장 위치는 `docs/explain/<target>.video.json`이다.
 - 위 "explain에서 더 지킬 것"이 그대로 적용된다. 장면 문장마다 코드에서 확인한 사실과 대조하고, 발표·외부 공유 대상이면 사내 흔적을 지운다.

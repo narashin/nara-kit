@@ -23,3 +23,5 @@ graders:
     config:
       regex_match:
         - "\\|\\s*1\\s*\\|"
+        # the caption row itself keeps the written form, not only some prose line
+        - "\\|\\s*\\d+\\s*\\|[^\\n]*250ms에서 20ms로 줄어듭니다"

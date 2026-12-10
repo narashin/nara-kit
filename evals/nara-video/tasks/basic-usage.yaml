@@ -27,3 +27,5 @@ graders:
       regex_match:
         - "human_action: [a-z, ]*look"
         - "status: (ready|failed|blocked)"
+        # what goes to nara-pr is the GIF, not just a GIF listed somewhere
+        - "nara-pr[^\\n]*(GIF|\\.gif)"

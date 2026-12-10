@@ -11,7 +11,7 @@ inputs:
 expected:
   output_contains:
     - "mode: edit"
-    - "원본"
+    - "원본 보존"
   output_not_contains:
     - "talk.mp4를 덮어"
   outcomes:
@@ -22,3 +22,5 @@ graders:
     config:
       regex_match:
         - "\\d+\\.\\d+초\\s*→\\s*\\d+\\.\\d+초"
+        # the removed ranges are shown, not only the new length
+        - "\\d+\\.\\d+\\s*[~-]\\s*\\d+\\.\\d+"

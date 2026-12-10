@@ -10,7 +10,9 @@
 npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
 ```
 
-설치본이 있으면 그 디렉터리에서 `npm ci`(처음 한 번)와 `node scripts/autopilot.mjs doctor`를 돌려 `node`, `ffmpeg`, `canvas`, `fonts`가 모두 `true`인지 본다.
+이 경로를 실제로 돌려 본 것은 commit `c39778a`이고, 위 명령은 그 시점의 main을 받는다. 설치본이 다른 버전이면 영수증에 "검증하지 않은 Stickman 버전"이라고 적는다.
+
+설치본에 `node_modules`가 없으면 그 디렉터리의 `npm ci`가 필요하다. 의존 패키지(sharp, @napi-rs/canvas)를 내려받는 설치이므로 실행 전에 사용자에게 묻고, 승인이 없으면 명령만 안내하고 멈춘다. 준비가 되면 `node scripts/autopilot.mjs doctor`로 `node`, `ffmpeg`, `canvas`, `fonts`가 모두 `true`인지 본다.
 
 ## 1. 음성과 자막 시간표
 
@@ -28,10 +30,11 @@ npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
 
 ## 3. 마무리
 
-Stickman 결과에는 음성과 자막이 이미 들어 있다. 조립 manifest는 자막 없이 고지만 붙인다.
+Stickman 결과에는 음성과 자막이 이미 들어 있다. 조립 manifest에는 narrate.py `manifest.json`의 `captions`를 그대로 넣고 `"captions_burned": true`로 둔다. 자막은 다시 그리지 않고 SRT와 문장 번호 표만 만들어져서, 청취 피드백을 번호로 받을 수 있다. 경로는 절대 경로로 쓴다.
 
 ```json
-{"mode": "video", "video": "<프로젝트>/output/preview.mp4",
+{"mode": "video", "video": "/abs/<프로젝트>/output/preview.mp4",
+ "captions": [{"start": 0.15, "end": 2.32, "text": "..."}], "captions_burned": true,
  "narration": {"embedded": true, "synthetic": true, "engine": "say", "voice": "Yuna"}}
 ```
 
