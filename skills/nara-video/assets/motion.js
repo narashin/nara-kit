@@ -76,18 +76,21 @@ export function timer(s, center, { at = 0, out, seconds = 1, r = 60, color = '#2
 // A glowing stick figure, for the person the story is about. One figure, one call: change its pose with steps,
 // never with a second figure, or both show while one fades. steps: [{ at, pose, dx, dur, face }] in scene seconds;
 // pose is stand | walk | cheer | sad | point | think, dx moves it over dur seconds (walk), face is 1 (right) or -1 (left).
-export function figure(s, pos, { at = 0, out, size = 160, color = '#e2e8f0', steps = [{ at: 0, pose: 'stand' }] } = {}) {
+// pos is where the feet touch the ground; size is the whole height, head to feet.
+export function figure(s, pos, { at = 0, out, size = 220, color = '#e2e8f0', steps = [] } = {}) {
+  const plan = steps.length ? [...steps].sort((a, b) => a.at - b.at) : [{ at: 0, pose: 'stand' }];
   s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx) => {
-    const now = s.t, u = size / 100;
-    let x = pos[0], step = steps[0];
-    for (const st of steps) {
+    const now = s.t, u = size / 143;
+    let x = pos[0], step = { ...plan[0], dx: 0 };
+    for (const st of plan) {
       if (st.at > now) break;
       step = st;
-      x += (st.dx || 0) * Math.min(1, (now - st.at) / (st.dur || 1));
+      const dur = st.dur ?? 1;
+      x += (st.dx || 0) * (dur > 0 ? Math.min(1, (now - st.at) / dur) : 1);
     }
     const pose = step.pose || 'stand', face = step.face || 1, t = now - step.at;
-    const moving = pose === 'walk' && t < (step.dur || 1);
-    const y = pos[1] - (pose === 'cheer' ? Math.abs(Math.sin(t * 6)) * 10 * u : 0);
+    const moving = pose === 'walk' && t >= 0 && t < (step.dur ?? 1);
+    const y = pos[1] - 45 * u - (pose === 'cheer' ? Math.abs(Math.sin(t * 6)) * 10 * u : 0);
     const swing = moving ? Math.sin(t * 9) * 0.5 : 0;
     ctx.strokeStyle = color;
     ctx.lineWidth = 7 * u;
@@ -113,7 +116,7 @@ export function figure(s, pos, { at = 0, out, size = 160, color = '#e2e8f0', ste
       ctx.shadowBlur = 0;
       ctx.fillStyle = color;
       for (let k = 0; k < 3; k++) {
-        if ((t * 2 - k) % 3 <= 0) continue;
+        if ((t * 2) % 3 < k) continue;
         ctx.beginPath();
         ctx.arc(x + (30 + k * 18) * u * face, y - (100 + k * 16) * u, (4 + k * 2) * u, 0, Math.PI * 2);
         ctx.fill();
