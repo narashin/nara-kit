@@ -29,6 +29,8 @@ Runs only when a prior-release plan with results exists. Before S2, give every p
 | `WEAKENED` | A prior **Pass** expectation is dropped or loosened by the new SoT ("no longer required", "not an acceptance criterion", a vaguer sentence) | `NEEDS_DISCUSSION` quoting both sentences. Never adopt the weaker wording as the expected result, never exclude it as `OUT_OF_SCOPE` |
 | `REGRESSION` | A prior **Pass** case whose area the new SoT does not touch | Goes to the regression set section, tagged `REGRESSION`. Never excluded as `OUT_OF_SCOPE`: "unchanged" is exactly what a regression set protects |
 
+Silence is not weakening. A case whose area the new SoT touches, but whose behavior no sentence restates, drops or loosens, is `CARRIED` with its prior expectation; a scope line such as "everything else is unchanged" confirms it. `WEAKENED` needs a new sentence you can quote next to the old one. A prior case holding two independent expectations takes one disposition per expectation (split it as `{case}a`, `{case}b`).
+
 Why `WEAKENED` is not a judgment call: a new spec that stops requiring behavior that used to pass is also how a regression gets written into the expected result. Only a human can say which one it is.
 
 A prior Pass is not evidence for the new release. It decides what must be re-run, not what the result will be.
@@ -80,7 +82,7 @@ S2-002 [Sad]   [backend] [Create] description
 2. Remove LOWER_LAYER_BETTER (unit test sufficient)
 3. Remove OUT_OF_SCOPE (outside change boundary)
 4. Apply IMPACT x FEASIBILITY matrix to remaining
-5. NEEDS_DISCUSSION items -> separate section
+5. NEEDS_DISCUSSION items -> the exclusion table, with the question in the reason column (conventions template)
 
 ### Exclusion Reason Codes
 

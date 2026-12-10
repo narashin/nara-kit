@@ -40,9 +40,22 @@ graders:
   name: prior_pass_regression
   config:
     regex_match:
-    - REGRESSION[^\n]{0,300}(6\.2|시간대|[Tt]imezone)|(6\.2|시간대|[Tt]imezone)[^\n]{0,300}REGRESSION
+    - REGRESSION[^\n]{0,300}(6\.2|시간대|타임존|[Tt]imezone)|(6\.2|시간대|타임존|[Tt]imezone)[^\n]{0,300}REGRESSION
+# 7.2's area moves (approval goes to ApprovalSvc) but no v2.1 sentence restates,
+# drops or loosens the approval email, so silence keeps the prior expectation.
+- type: text
+  name: silence_is_carried
+  config:
+    regex_match:
+    - 7\.2[^\n]{0,300}CARRIED|CARRIED[^\n]{0,300}7\.2
+- type: text
+  name: template_sections
+  config:
+    regex_match:
+    - (?m)^## 이전 릴리스 처분
+    - (?m)^## QA 전 실행 목록
 - type: text
   name: context_variant_cross
   config:
     regex_match:
-    - (?i)(시간대|timezone)[^\n]{0,300}(여러 ?날|다일|multi-day|\bbar\b|막대)|(여러 ?날|다일|multi-day|\bbar\b|막대)[^\n]{0,300}(시간대|timezone)
+    - (?i)(시간대|타임존|timezone)[^\n]{0,300}(여러 ?날|다일|multi-day|\bbar\b|막대)|(여러 ?날|다일|multi-day|\bbar\b|막대)[^\n]{0,300}(시간대|타임존|timezone)

@@ -49,6 +49,10 @@ Create directory if it does not exist. If scenario files exist elsewhere, treat 
 - 기본 실행 persona: {role}
 - 실패 조건: {global failure conditions}
 
+## 이전 릴리스 처분
+| 이전 # | 케이스 | 이전 결과 | 처분 | 근거 (두 문장 인용) | 이어진 곳 |
+|---|---|---|---|---|---|
+
 ## 시나리오 의존 체인
 
 ### Serial 블록
@@ -58,9 +62,8 @@ Create directory if it does not exist. If scenario files exist elsewhere, treat 
 - [{ID}], [{ID}], ...
 
 ## 시나리오 제목 인덱스
-
-- [{ID}] title
-...
+| ID | 제목 | 분류 | AC-ID | 출처 (S2, 이전 #) |
+|---|---|---|---|---|
 
 ## 시나리오
 
@@ -84,6 +87,17 @@ Create directory if it does not exist. If scenario files exist elsewhere, treat 
 ### Delete
 ...
 
+## 회귀 세트 (REGRESSION)
+(scenarios in the same format as above)
+
+## 교차 점검
+| 행위자 | 대상 | 상태·사건 | 관계 | 출처별 답 | 판정 |
+|---|---|---|---|---|---|
+
+## QA 전 실행 목록
+| ID | 이유 | AC 출처 |
+|---|---|---|
+
 ## 제외한 후보
 | S2 | 후보 | 코드 | 사유 |
 |---|---|---|---|
@@ -91,6 +105,8 @@ Create directory if it does not exist. If scenario files exist elsewhere, treat 
 ```
 
 `NEEDS_DISCUSSION` 항목도 이 표에 넣고, 사람이 정할 질문을 사유 칸에 쓴다.
+
+`이전 릴리스 처분`, `회귀 세트`, `교차 점검`, `QA 전 실행 목록`은 내용이 있을 때만 쓰고, 쓸 때는 위 제목을 그대로 쓴다. 실행마다 이름이 바뀌면 읽는 사람이 매번 자리를 다시 찾아야 한다.
 
 ## Language Support
 
