@@ -58,5 +58,15 @@ render(phone, [[0, 0], { button: '결제하기', press: 1, result: 'fail' }], 1.
 check(said.at(-1) === '결제 실패', 'phone button shows the result after the press', said.at(-1));
 render(stack, [[0, 0], { count: 29, every: 0.1 }], 0.55);
 check(rects / 4 === 6, 'stack has dropped one receipt per interval so far', rects / 4);
+render(gauge, [[0, 0], { at: 1, to: 5, dur: 0 }], 1);
+check(said.at(-1) === '5', 'gauge with dur 0 shows the target at once', said.at(-1));
+let alphas = [];
+const gctx = new Proxy({ globalAlpha: 0.5 }, {
+  get: (o, k) => (k in o ? o[k] : k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}),
+  set: (o, k, v) => { if (k === 'globalAlpha') alphas.push(v); o[k] = v; return true; },
+});
+ambience({ t: 1, W: 1920, H: 1080, rand: () => 0.5, draw: (_o, f) => { paint = f; } }, { count: 0, grid: true });
+paint(gctx);
+check(alphas.every((a) => a <= 0.5) && alphas.at(-1) === 0.5, 'grid multiplies the inherited alpha and restores it', alphas.join());
 console.log(failed ? `${failed} failed` : 'motion checks passed');
 process.exitCode = failed ? 1 : 0;

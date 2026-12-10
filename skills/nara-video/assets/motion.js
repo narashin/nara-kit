@@ -22,7 +22,7 @@ export function ambience(s, { count = 130, rgb = '125, 211, 252', size = 1.3, wa
       }
     }
     if (grid) {
-      const horizon = s.H * 0.62, vx = s.W / 2;
+      const horizon = s.H * 0.62, vx = s.W / 2, base = ctx.globalAlpha;
       ctx.strokeStyle = `rgba(${wash || rgb}, 0.18)`;
       ctx.lineWidth = 1.5;
       for (let k = -12; k <= 12; k++) {
@@ -30,10 +30,10 @@ export function ambience(s, { count = 130, rgb = '125, 211, 252', size = 1.3, wa
       }
       for (let j = 0; j < 8; j++) {
         const z = ((j + (s.t * 0.5) % 1) / 8) ** 2, y = horizon + (s.H - horizon) * z;
-        ctx.globalAlpha = Math.min(1, z * 4);
+        ctx.globalAlpha = base * Math.min(1, z * 4);
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(s.W, y); ctx.stroke();
       }
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = base;
     }
     for (let i = 0; i < count; i++) {
       const speed = 10 + 25 * s.rand(i + 300);
@@ -146,7 +146,7 @@ export function figure(s, pos, { at = 0, out, size = 220, color = '#e2e8f0', ste
       ctx.font = `700 ${Math.round(tag)}px "${s.theme?.fonts?.body?.family ?? 'sans-serif'}", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(label, x, head[1] - 24 * u);
+      ctx.fillText(label, x, head[1] - (pose === 'think' ? 64 : 24) * u);
     }
     if (pose === 'think') {
       ctx.shadowBlur = 0;
@@ -229,7 +229,7 @@ export function phone(s, center, { at = 0, out, h = 420, color = '#818cf8', titl
 // A half-dial whose needle sweeps from `from` to `to` over dur seconds, with the value written under it.
 export function gauge(s, center, { at = 0, out, r = 160, from = 0, to = 100, min = 0, max = 100, dur = 1.6, color = '#4ade80', suffix = '', decimals = 0 } = {}) {
   s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx) => {
-    const v = from + (to - from) * ease((s.t - at) / dur), k = (v - min) / (max - min);
+    const v = from + (to - from) * (dur > 0 ? ease((s.t - at) / dur) : 1), k = max > min ? (v - min) / (max - min) : 1;
     const a0 = Math.PI, a = a0 + Math.PI * Math.min(1, Math.max(0, k));
     ctx.lineCap = 'round'; ctx.lineWidth = r * 0.12;
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)'; ctx.beginPath(); ctx.arc(center[0], center[1], r, a0, 2 * Math.PI); ctx.stroke();
