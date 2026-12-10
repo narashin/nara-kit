@@ -244,7 +244,8 @@ def self_test():
     if state != "ready":
         print(f"self-test ok (synthesis skipped: {state})")
         return
-    out = Path(tempfile.mkdtemp(prefix="nara-st-selftest-"))
+    base = Path(tempfile.mkdtemp(prefix="nara-st-selftest-"))
+    out = base / "out"  # its own parent, so the "../b" check never sees another run's leftovers
     try:
         r = run_synth([{"name": "a", "text": "안녕하세요. 짧은 시험 문장입니다."}], out)
         assert r[0]["name"] == "a" and 1.0 < r[0]["seconds"] < 8.0, r
@@ -263,10 +264,10 @@ def self_test():
                 raise AssertionError(f"expected failure: {expect}")
             except RuntimeError as e:
                 assert expect in str(e), str(e)
-        assert not (out.parent / "b.wav").exists()
+        assert not (base / "b.wav").exists()
         print("self-test ok")
     finally:
-        shutil.rmtree(out, ignore_errors=True)
+        shutil.rmtree(base, ignore_errors=True)
 
 
 def main(argv):
