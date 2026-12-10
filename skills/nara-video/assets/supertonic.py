@@ -206,7 +206,9 @@ def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
             raise ValueError(f"no speech for {item['name']}")
         wav = np.concatenate(pieces)
         loud = np.flatnonzero(np.abs(wav) > 0.01)
-        wav = wav[max(0, loud[0] - round(0.02 * RATE)):] if loud.size else wav
+        # The model leaves ~0.6 s of silence after each line; keep a 0.15 s decay so lead/hold/gap set the pauses.
+        if loud.size:
+            wav = wav[max(0, loud[0] - round(0.02 * RATE)):loud[-1] + round(0.15 * RATE)]
         soundfile.write(str(out_dir / f"{item['name']}.wav"), wav, RATE, subtype="PCM_16")
         results.append({"name": item["name"], "seconds": round(len(wav) / RATE, 3)})
     return results
