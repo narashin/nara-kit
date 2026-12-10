@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 
 SHA = re.compile(r"[0-9a-f]{40}")
 COAUTHOR = re.compile(r"\s*co-authored-by\s*:", re.IGNORECASE)
+NO_TRAILER = "none"
 
 
 class Unverifiable(ValueError):
@@ -131,7 +132,8 @@ def verify(url: str, host: str, assignee: str, trailer: str, selected: list[str]
     url, endpoint = target(url, host)
     if not re.fullmatch(r"[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*", assignee):
         raise ValueError("Provide the confirmed expected assignee login")
-    if not re.fullmatch(r"Co-authored-by: [^<>\r\n]+ <[^<>\s@]+@[^<>\s@]+>", trailer):
+    # "none" is a policy too: some agents' commits must carry no trailer at all.
+    if trailer != NO_TRAILER and not re.fullmatch(r"Co-authored-by: [^<>\r\n]+ <[^<>\s@]+@[^<>\s@]+>", trailer):
         raise ValueError("Provide one exact Co-authored-by trailer from confirmed agent/repository policy")
     if not selected or any(not SHA.fullmatch(oid) for oid in selected):
         raise ValueError("Explicitly select AI-assisted commits using full 40-character SHAs")
@@ -141,7 +143,10 @@ def verify(url: str, host: str, assignee: str, trailer: str, selected: list[str]
     if before != after:
         raise Unverifiable("PR metadata changed during verification; run again against the new state")
     errors = []
-    if not valid_trailer(after.body, trailer):
+    if trailer == NO_TRAILER:
+        if any(COAUTHOR.match(line) for line in message_lines(after.body)):
+            errors.append("PR trailer: policy is none, but the body has a Co-authored-by line")
+    elif not valid_trailer(after.body, trailer):
         errors.append("PR trailer: expected exactly one matching final trailer, separated by a blank line")
     if assignee.casefold() not in after.assignees:
         errors.append(f"PR assignee: expected {assignee} is absent")
@@ -151,7 +156,10 @@ def verify(url: str, host: str, assignee: str, trailer: str, selected: list[str]
             continue
         message = commits[oid]
         lines = message_lines(message)
-        if (not valid_trailer(message, trailer) or len(lines) != 3
+        if trailer == NO_TRAILER:
+            if len(lines) != 1 or not lines[0].strip() or COAUTHOR.match(lines[0]):
+                errors.append(f"Commit {oid}: expected a subject line only, without a body or trailer")
+        elif (not valid_trailer(message, trailer) or len(lines) != 3
                 or not lines[0].strip()):
             errors.append(f"Commit {oid}: expected a subject, blank line and exactly one matching trailer, without a body")
     return {
@@ -169,7 +177,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("pr_url")
     parser.add_argument("--host", required=True, help="Host confirmed independently of untrusted PR content")
     parser.add_argument("--assignee", required=True, help="Confirmed expected GitHub login, not inferred from author")
-    parser.add_argument("--trailer", required=True, help="Exact trailer from confirmed agent/repository policy")
+    parser.add_argument("--trailer", required=True,
+                        help=f"Exact trailer from confirmed agent/repository policy, or '{NO_TRAILER}' when that policy is no trailer")
     parser.add_argument("--commit", action="append", required=True, help="Full SHA of an AI-assisted commit; repeat for each")
     args = parser.parse_args(argv)
     try:

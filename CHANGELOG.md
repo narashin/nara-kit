@@ -30,6 +30,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - `nara-explain`: 사용자가 영상을 원하면 대본(장면마다 그릴 것 한 문장, 줄마다 화면 원문과 낭독 원고 쌍)만 `docs/explain/<target>.video.json`에 쓰고 `nara-video`로 넘긴다. 렌더와 조립은 하지 않는다. `nara-flow-map`의 "지도 없이 영상 파일만" 요청도 `nara-video`를 가리킨다. 이 인계를 확인하는 평가 task를 `nara-explain`에 더했다.
 
 ### Fixed
+- `nara-publish-verify`: 트레일러를 달지 않는 커밋 정책을 `--trailer none`으로 검증한다. 전에는 `Co-authored-by` 한 줄만 받아서, 커밋에 트레일러를 달지 않는 에이전트의 PR은 언제나 `unverifiable`로 끝났다.
 
 - **`nara-planning` 응답이 문서끼리 어긋남을 늘 "먼저 정할 것"이라는 같은 제목 아래 맨 앞에 둔다.** 다른 묶음이 기대는 뜻을 바꾸는 결정의 영향받는 곳도 이 묶음 안에 넣는다. 전에는 실행에 따라 "영향받는 곳", "먼저 확인이 필요한 어긋남"처럼 제목이 바뀌어, 사용자가 무엇부터 정할지 찾기 어려웠다
 - **대체·외부 의존 점검 칸이 없던 옛 묶음을 이어 갈 때 그 칸을 먼저 만든다.** 현재 동작 조사에서 대체 여부를 판단해 칸을 만들고 receipt에 알린다. 전에는 칸이 없는데도 trailing status에 점검 상태를 실행마다 다르게 지어 적었다

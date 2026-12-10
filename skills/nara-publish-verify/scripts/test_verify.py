@@ -32,7 +32,7 @@ def commit(sha=SHA, message="fix: validate permissions\n\n" + TRAILER):
 
 
 class VerifyTests(unittest.TestCase):
-    def run_check(self, details=None, pages=None, after=None, shas=None):
+    def run_check(self, details=None, pages=None, after=None, shas=None, trailer=TRAILER):
         details = pr() if details is None else details
         pages = [[commit()]] if pages is None else pages
         after = copy.deepcopy(details) if after is None else after
@@ -42,7 +42,7 @@ class VerifyTests(unittest.TestCase):
                 subprocess.CompletedProcess([], 0, json.dumps(value), "")
                 for value in responses
             ]
-            result = verify.verify(URL, HOST, "owner", TRAILER, shas or [SHA])
+            result = verify.verify(URL, HOST, "owner", trailer, shas or [SHA])
         return result, run.call_args_list
 
     def test_published_remote_state_passes_with_get_only(self):
@@ -90,6 +90,19 @@ class VerifyTests(unittest.TestCase):
         with patch("verify.gh_get", side_effect=[details, [[commit()]], details]):
             result = verify.verify(url, HOST, "owner_acme", TRAILER, [SHA])
         self.assertEqual(result["status"], "pass")
+
+    def test_no_trailer_policy_requires_subject_only_commits(self):
+        details = pr() | {"body": "Summary\n\nGenerated with an agent"}
+        result, _ = self.run_check(details=details, pages=[[commit(message="fix: validate permissions")]],
+                                   trailer=verify.NO_TRAILER)
+        self.assertEqual(result["status"], "pass", result["errors"])
+        for message in ["fix: validate permissions\n\n" + TRAILER, "fix: validate permissions\n\nbody", "  "]:
+            with self.subTest(message=message):
+                result, _ = self.run_check(details=details, pages=[[commit(message=message)]],
+                                           trailer=verify.NO_TRAILER)
+                self.assertEqual(result["status"], "fail")
+        result, _ = self.run_check(pages=[[commit(message="fix: validate permissions")]], trailer=verify.NO_TRAILER)
+        self.assertTrue(any("PR trailer" in error for error in result["errors"]))
 
     def test_selected_commit_trailer_and_no_body_policy(self):
         for message in ["fix: missing", "fix: wrong\n\nCo-authored-by: Other <x@example.com>",

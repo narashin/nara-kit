@@ -19,10 +19,10 @@ Run [the verifier](scripts/verify.py) after all approved PR body/image changes, 
 ```bash
 python3 <skill-dir>/scripts/verify.py <pr-url> \
   --host <confirmed-host> --assignee <confirmed-login> \
-  --trailer '<confirmed-Co-authored-by-line>' --commit <full-sha>
+  --trailer '<confirmed-Co-authored-by-line>|none' --commit <full-sha>
 ```
 
-Repeat `--commit` for each selected commit. Never interpolate PR content into shell commands. The script reads PR metadata twice and every commit page. It checks the final PR trailer, assignee membership and selected commits' subject + blank line + one trailer without body. Require confirmed agreement with this commit policy; otherwise report unsupported policy.
+Repeat `--commit` for each selected commit. Never interpolate PR content into shell commands. The script reads PR metadata twice and every commit page. It checks the final PR trailer, assignee membership and selected commits' subject + blank line + one trailer without body. When the confirmed policy is no trailer (for example a user rule that one agent's commits carry none), pass `--trailer none`: the PR body must then hold no `Co-authored-by` line and each selected commit must be a subject line only. Require confirmed agreement with one of these two commit policies; otherwise report unsupported policy.
 
 Report `pass` (exit 0), `fail` (1), or `unverifiable` (2), PR URL/head, selected versus unchecked commits and discrepancies. Missing data, authentication failures, pagination limits or concurrent changes cannot pass. Verify metadata only, not code, review approval or deployment readiness. Never claim who assigned an existing assignee.
 
