@@ -12,6 +12,25 @@
 - 한 화면 요소는 여섯 개 이하. 더 많으면 장면을 나눈다. 같은 종류를 묶은 그림(트리, 점 격자, 막대 묶음)은 하나로 센다.
 - 글자 크기는 `u * 8` 이상(`captions: true`라 `s.safe`가 줄어든 만큼 작아 보인다). 이름표는 `u * 5` 이상.
 
+## 멈추지 않는 화면
+
+tiger-kit으로 만든 설명 영상을 재 보니 0.25초 단위 구간의 76%에서 화면이 움직였고, 가장 길게 멈춘 구간이 2초였다. 요소가 등장할 때만 움직이는 장면은 35~45%에 그쳐 정지 화면처럼 보인다. 등장 사이에도 무언가 계속 움직여야 한다. [assets/motion.js](../assets/motion.js)를 `scenes.js` 옆에 복사해 쓴다.
+
+```js
+import { ambience, flow, pulse, wave } from './motion.js';
+```
+
+| 함수 | 쓰는 곳 |
+|---|---|
+| `ambience(s)` | 모든 장면의 첫 줄. 떠다니며 반짝이는 입자 |
+| `flow(s, [x1, y1], [x2, y2], { at, out })` | 화살표를 따라 빛나는 점이 계속 흐름. 요청, 데이터, 돈이 오가는 곳 |
+| `pulse(s, [x, y], { at, color, r })` | 그 장면 주인공 뒤에서 퍼지는 고리. 실패, 성공, 결과 숫자 |
+| `wave(s, [x, y], { at, w, h })` | 계속 출렁이는 음파 막대. 목소리, 신호, 실시간 |
+
+- 요소에 `float: 6~10`을 주면 제자리에서 천천히 떠다닌다.
+- 자동 카메라를 끄지 않는다(`s.camera([])`는 요소가 화면 밖으로 밀릴 때만). 장면을 한 요소에서 시작해 키워 가면 카메라가 스스로 다가가고 물러난다.
+- 조립기가 `motion_check`로 잰다(narrate가 만든 manifest에 켜져 있음). 움직이는 구간 60% 이상, 가장 긴 정지 3초 이하가 기준이고, 못 넘으면 `status: failed`다.
+
 ## 무엇을 무엇으로 그리나
 
 | 말하는 것 | 도구 | 예 |
@@ -42,10 +61,12 @@
 ```js
 result(s) {
   const { left, top, w, h } = s.safe; const u = Math.min(w, h) / 100;
+  ambience(s);
   s.text('결제 *성공률*', { y: top + h * 0.1, size: u * 9, mark: 'accent', at: 0.3 });
   s.bars([{ label: '재시도 전', value: 97, color: 'muted', at: 2.0 },
           { label: '재시도 후', value: 99.9, color: 'green', at: 3.2 }],
          { x: left + w * 0.3, y: top + h * 0.58, w: w * 0.4, h: h * 0.6, max: 100, suffix: '%' });
+  pulse(s, [left + w * 0.75, top + h * 0.5], { at: 3.4, color: '#4ade80', r: u * 22, period: 1.8 });
   s.number(99.9, { from: 97, decimals: 1, suffix: '%', x: left + w * 0.75, y: top + h * 0.5,
                    size: u * 18, color: 'green', at: 3.2, dur: 1.6 });
   s.burst({ x: left + w * 0.75, y: top + h * 0.5, at: 4.9 });

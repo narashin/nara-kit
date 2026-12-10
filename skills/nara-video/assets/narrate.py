@@ -166,7 +166,7 @@ def plan(script, out_dir):
                 f"## {sc['id']} {{min={sc['seconds']:.6f}"
                 + (f", transition={sc['transition']}" if sc["transition"] else "") + "}\n\n" for sc in timeline), encoding="utf-8")
         # keep_audio: the render's music and effects play under the voice (the assembler ducks them).
-        manifest = {"mode": "video", "video": "RENDER.mp4", "captions": captions, "keep_audio": True,
+        manifest = {"mode": "video", "video": "RENDER.mp4", "captions": captions, "keep_audio": True, "motion_check": True,
                     "narration": {"wav": str(out_dir / "narration.wav"), "synthetic": synthetic,
                                   "engine": voice.get("engine"), "voice": voice.get("voice")}}
         (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -210,7 +210,7 @@ def self_test():
         assert pcm[gap0] == 0, "the gap between lines must stay silent"
         heads = (tmp / "out" / "explainroo-script.md").read_text(encoding="utf-8")
         assert "## intro {min=" in heads and "transition" not in heads, heads
-        assert m["keep_audio"] is True
+        assert m["keep_audio"] is True and m["motion_check"] is True
         # bad input is refused before synthesis: with Supertonic absent, a missing caption is a CheckError, not Missing
         saved = os.environ.get("XDG_CACHE_HOME")
         os.environ["XDG_CACHE_HOME"] = str(tmp / "no-cache")

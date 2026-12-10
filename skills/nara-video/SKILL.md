@@ -46,7 +46,7 @@ description: >-
 
 1. 대본 JSON을 쓴다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`)를 따로 둔다. 대본이 `nara-explain`에서 왔으면 그대로 쓴다.
 2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다(기본 Supertonic 3, 화자 `F2`). 장면 길이는 실측 음성 길이에서 나온다.
-3. Explainroo `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. `check` 경고 0, `sheet`를 직접 본 뒤 렌더한다.
+3. Explainroo `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. 모든 장면에 `assets/motion.js`의 움직임(배경 입자, 흐르는 점, 퍼지는 고리)을 깐다. `check` 경고 0, `sheet`를 직접 본 뒤 렌더한다.
 4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다. 렌더의 음악과 효과음은 음성 밑에 깔리고 음성이 나오는 동안 낮아진다. 최종 음량은 -16 LUFS.
 5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다. Supertonic은 같은 문장을 늘 같은 소리·길이로 만들어서, 고치지 않은 줄의 시각은 그대로다. 고친 줄이 든 장면과 그 뒤 장면의 시작만 밀리므로 `scenes.js`는 그 장면들의 `at`만 다시 본다.
 
@@ -109,4 +109,5 @@ status: ready | failed | blocked
 | 종료 코드 1, 음성이 영상보다 김 | 장면 시간을 늘려 다시 짠다. 음성을 자르지 않는다 |
 | 종료 코드 1, 고지 자리 없음 | 자막 위치가 아니라 자막 길이를 줄인다 |
 | 종료 코드 1, 이미지로 읽을 수 없는 프레임·길이 정보 없는 영상 | 그 파일을 다시 캡처하거나 메시지의 `ffmpeg -c copy` 명령으로 다시 싸서 넣는다 |
+| 검사 `화면 움직임` 실패 | 멈춘 구간이 긴 장면에 `motion.js`의 `flow`·`pulse`를 더하고, `s.camera([])`를 뺄 수 있으면 빼고 다시 렌더한다 |
 | GIF가 10MB 초과 | 길이를 줄이거나 MP4만 남기고, PR에는 링크로 붙이라고 안내한다 |
