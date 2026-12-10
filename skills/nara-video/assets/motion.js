@@ -8,8 +8,33 @@
 // After changing a helper, run `node motion.check.mjs` next to this file.
 
 // Drifting, twinkling particles over the whole frame. Call first in every scene so the picture never sits still.
-export function ambience(s, { count = 130, rgb = '125, 211, 252', size = 1.3 } = {}) {
+// wash tints the whole frame per scene and grid adds a moving floor, so scenes stop sharing one backdrop.
+export function ambience(s, { count = 130, rgb = '125, 211, 252', size = 1.3, wash, grid = false } = {}) {
   s.draw({ at: -1, camera: false, sfx: false }, (ctx) => {
+    if (wash) {
+      for (const [fx, fy, ph] of [[0.15, 0.2, 0], [0.85, 0.8, 2]]) {
+        const cx = s.W * (fx + 0.05 * Math.sin(s.t * 0.4 + ph)), cy = s.H * (fy + 0.05 * Math.cos(s.t * 0.3 + ph));
+        const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, s.W * 0.6);
+        g.addColorStop(0, `rgba(${wash}, 0.22)`);
+        g.addColorStop(1, `rgba(${wash}, 0)`);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, s.W, s.H);
+      }
+    }
+    if (grid) {
+      const horizon = s.H * 0.62, vx = s.W / 2;
+      ctx.strokeStyle = `rgba(${wash || rgb}, 0.18)`;
+      ctx.lineWidth = 1.5;
+      for (let k = -12; k <= 12; k++) {
+        ctx.beginPath(); ctx.moveTo(vx + k * s.W * 0.02, horizon); ctx.lineTo(vx + k * s.W * 0.16, s.H); ctx.stroke();
+      }
+      for (let j = 0; j < 8; j++) {
+        const z = ((j + (s.t * 0.5) % 1) / 8) ** 2, y = horizon + (s.H - horizon) * z;
+        ctx.globalAlpha = Math.min(1, z * 4);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(s.W, y); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
     for (let i = 0; i < count; i++) {
       const speed = 10 + 25 * s.rand(i + 300);
       const x = (s.rand(i) * s.W + s.t * speed) % s.W;

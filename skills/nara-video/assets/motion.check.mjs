@@ -1,5 +1,5 @@
 // Checks for motion.js figure() against a recorded fake canvas: `node motion.check.mjs` (exit 1 on failure).
-import { figure } from './motion.js';
+import { ambience, figure } from './motion.js';
 
 const arcs = [];
 const ctx = new Proxy({}, {
@@ -30,5 +30,14 @@ ctx.fillText = (txt, x, y) => texts.push([txt, Math.round(x), Math.round(y)]);
 frame({ size: 143, label: '지민', steps: [{ at: 0, pose: 'walk', dx: 100, dur: 1 }] }, 0.5);
 check(texts.length === 1 && texts[0][0] === '지민' && texts[0][1] === 150 && texts[0][2] < 500 - 45 - 82 - 16,
   'label follows the figure above its head', JSON.stringify(texts));
+const fills = [];
+const actx = new Proxy({}, {
+  get: (o, k) => (k in o ? o[k] : k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : (...a) => { if (k === 'fillRect') fills.push(a); }),
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+let paint;
+ambience({ t: 1, W: 1920, H: 1080, rand: () => 0.5, draw: (_o, f) => { paint = f; } }, { count: 0, wash: '248, 113, 113', grid: true });
+paint(actx);
+check(fills.length === 2, 'wash paints two drifting pools over the whole frame', fills.length);
 console.log(failed ? `${failed} failed` : 'motion checks passed');
 process.exitCode = failed ? 1 : 0;
