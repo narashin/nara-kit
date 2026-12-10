@@ -78,7 +78,7 @@ export function timer(s, center, { at = 0, out, seconds = 1, r = 60, color = '#2
 // never with a second figure, or both show while one fades. steps: [{ at, pose, dx, dur, face }] in scene seconds;
 // pose is stand | walk | cheer | sad | point | think, dx moves it over dur seconds (walk), face is 1 (right) or -1 (left).
 // pos is where the feet touch the ground; size is the whole height, head to feet.
-export function figure(s, pos, { at = 0, out, size = 220, color = '#e2e8f0', steps = [] } = {}) {
+export function figure(s, pos, { at = 0, out, size = 220, color = '#e2e8f0', steps = [], label } = {}) {
   const plan = steps.length ? [...steps].sort((a, b) => a.at - b.at) : [{ at: 0, pose: 'stand' }];
   s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx) => {
     const now = s.t, u = size / 143;
@@ -113,6 +113,16 @@ export function figure(s, pos, { at = 0, out, size = 220, color = '#e2e8f0', ste
     }[pose] || [0.5, -0.5];
     limb(neck, 44 * u, arms[0]);
     limb(neck, 44 * u, arms[1]);
+    if (label) {
+      // A name tag that walks with the figure makes the same person recognisable across scenes.
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = color;
+      const tag = Math.max(size * 0.2, s.safe ? Math.min(s.safe.w, s.safe.h) * 0.06 : 0);
+      ctx.font = `700 ${Math.round(tag)}px "${s.theme?.fonts?.body?.family ?? 'sans-serif'}", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(label, x, head[1] - 24 * u);
+    }
     if (pose === 'think') {
       ctx.shadowBlur = 0;
       ctx.fillStyle = color;

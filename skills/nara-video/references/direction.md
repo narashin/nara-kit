@@ -30,7 +30,7 @@ import { ambience, glow, flow, pulse, timer, figure, wave } from './motion.js';
 | `flow(s, [x1, y1], [x2, y2], { at, out, bounce })` | 화살표를 따라 빛나는 점이 계속 흐름. 요청, 데이터, 돈이 오가는 곳. `bounce: true`면 가다가 빨갛게 튕겨 돌아온다(실패한 호출) |
 | `pulse(s, [x, y], { at, color, r })` | 그 장면 주인공 뒤에서 퍼지는 고리. 실패, 성공, 결과 숫자 |
 | `timer(s, [x, y], { at, seconds, r, color })` | `seconds` 동안 차오르는 고리. 기다림, 타임아웃, 재시도 간격 |
-| `figure(s, [x, y], { at, size, color, steps })` | 빛나는 막대 인물. 아래 "비유와 인물" |
+| `figure(s, [x, y], { at, size, color, steps, label })` | 빛나는 막대 인물. `label`은 머리 위에 따라다니는 이름표. 아래 "비유와 인물" |
 | `wave(s, [x, y], { at, w, h })` | 계속 출렁이는 음파 막대. 목소리, 신호, 실시간 |
 
 - 요소에 `float: 6~10`을 주면 제자리에서 천천히 떠다닌다.
@@ -51,6 +51,7 @@ figure(s, [left + w * 0.12, top + h * 0.85], { at: -1, size: u * 30, steps: [
   { at: 2.3, pose: 'sad' }] });                      // 실패를 보고 고개를 떨군다
 ```
 
+- **주인공은 이름과 색을 장면 끝까지 지닌다.** 이야기의 중심 인물 한 명에게 `label: '지민'`처럼 이름을 주고 노랑 같은 한 색을 정해, 등장하는 모든 장면에서 같은 이름과 색으로 다시 세운다. 실패 장면에서 떠나는 무리에도, 마지막 장면에서 환호하는 무리에도 그 사람이 섞여 있어야 "같은 사람의 이야기"로 읽힌다. 이름 없는 막대 인물은 블라인드 비교에서 "누구인지 모르는 인물"로 이야기 점수를 잃었다. 이름표는 인물 키의 0.2배, 최소 `u * 6`으로 그려진다.
 - **자세는 말에 맞춘다.** `walk` 오가는 사람, `point` 누르기·가리키기, `sad` 실패·손해, `think` 고민, `cheer` 성공·결과, `stand` 그 밖. `face: -1`이면 왼쪽을 본다. 떠나는 고객은 `{ pose: 'walk', face: -1, dx: -w * 0.5 }`.
 - **추상을 사물로.** 실패한 요청은 `flow(..., { bounce: true })`로 튕겨 나오는 빨간 점, 늘어나는 대기 시간은 크기와 색이 다른 `timer` 고리 여러 개, 잃는 것은 떠나가는 인물 여럿, 결과 숫자 옆에는 `cheer` 인물.
 - **색 이름은 정해진 것만.** Explainroo 요소의 `color`는 `accent` `ink` `muted` `bg` `surface` `red` `orange` `yellow` `green` `teal` `blue` `purple` `pink` `gray` 중 하나다. 없는 이름(`amber` 등)은 경고 없이 검게 그려지고 `check`도 잡지 않는다. `motion.js` 도우미는 CSS 색(`'#fbbf24'`)이나 `'r, g, b'`를 받는다.
