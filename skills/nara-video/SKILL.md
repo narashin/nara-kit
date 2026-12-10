@@ -1,8 +1,8 @@
 ---
 name: nara-video
 description: >-
-  Make a Korean MP4 (and a PR-ready GIF) from screenshots or a screen recording, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
-  USE FOR: "영상 만들어", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "GIF로 만들어", "nara-video".
+  Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, or a narrated explainer whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
+  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "GIF로 만들어", "nara-video".
   DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 설명 대본이나 설명 문서만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
 ---
 
@@ -10,13 +10,14 @@ description: >-
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
-화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3, Pillow, 한글 글꼴이다. 하나라도 없으면 스크립트가 종료 코드 3과 설치 방법을 내고, 그대로 사용자에게 전한다. 대신 설치하지 않는다.
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3, Pillow, 한글 글꼴이다. explainer는 Node 20.11 이상과 npx, macOS `say`(또는 녹음 파일)도 쓴다. 하나라도 없으면 스크립트가 종료 코드 3과 설치 방법을 내고, 그대로 사용자에게 전한다. 대신 설치하지 않는다.
 
 ## 모드
 
 | 모드 | 입력 | 결과 |
 |---|---|---|
 | `evidence` | 캡처 PNG 여러 장, 또는 녹화 파일 하나 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
+| `explainer` | 한국어 대본(화면 원문과 낭독 원고) | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
 
 ## 공통 규칙
 
@@ -35,6 +36,16 @@ description: >-
 5. `<이름>.sheet.jpg`를 열어 자막이 화면을 가리지 않는지, 읽히는지 본다. 문제가 있으면 자막을 줄이거나 시간을 바꿔 다시 조립한다.
 6. GIF를 PR에 붙일 때는 `nara-pr`에 GIF 경로를 넘긴다. `nara-pr`은 MP4를 받지 않는다.
 
+## explainer: 대본으로 설명·소개 영상
+
+절차 전문은 [explainer](references/explainer.md)에 있다. 시작 전에 읽는다. 순서는 바꾸지 않는다.
+
+1. 대본 JSON을 쓴다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`)를 따로 둔다. 대본이 `nara-explain`에서 왔으면 그대로 쓴다.
+2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다. 장면 길이는 실측 음성 길이에서 나온다.
+3. Explainroo `0.6.2`로 화면만 내레이션 없이 렌더한다. 장면 머리는 narrate.py가 만든 것을 그대로 쓰고, 그림이 나오는 시각은 `timeline.json`의 문장 시각에 맞춘다.
+4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다.
+5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다.
+
 ## Output (receipt)
 
 ```
@@ -52,7 +63,7 @@ description: >-
 
 ```
 video: <mp4 절대 경로> | none (<사유>)
-mode: evidence
+mode: evidence | explainer
 checks: N (ok a / fail b)
 human_action: listen, look | look
 status: ready | failed | blocked
