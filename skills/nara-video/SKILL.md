@@ -2,7 +2,7 @@
 name: nara-video
 description: >-
   Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, or a narrated explainer whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
-  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "GIF로 만들어", "nara-video".
+  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "GIF로 만들어", "nara-video".
   DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 설명 대본이나 설명 문서만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
 ---
 
@@ -18,6 +18,7 @@ description: >-
 |---|---|---|
 | `evidence` | 캡처 PNG 여러 장, 또는 녹화 파일 하나 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
 | `explainer` | 한국어 대본(화면 원문과 낭독 원고) | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
+| `edit` | 이미 찍은 녹화 하나 | 긴 침묵과 지정 구간을 뺀 새 MP4 (원본은 그대로) |
 
 ## 공통 규칙
 
@@ -46,6 +47,18 @@ description: >-
 4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다.
 5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다.
 
+## edit: 녹화 다듬기
+
+[assets/cut.py](assets/cut.py)가 소리 크기로 침묵을 찾아 줄이고(기본: 1초 이상인 침묵을 0.3초만 남김), `--cut 시작-끝`으로 준 구간을 뺀다. 말 단위로 자르지는 않는다. 한국어 음성 인식이 없어서다.
+
+```bash
+python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [--threshold -35] [--cut 12.5-15.0 ...]
+```
+
+1. 처음에는 기본값으로 돌리고 영수증의 `removed`(잘린 구간과 이유)를 사용자에게 보여 준다.
+2. 말끝이 잘렸으면 `--keep`을 늘리고, 배경 소음 때문에 침묵을 못 찾으면 `--threshold`를 올린다(예: -30). 원본은 바뀌지 않으니 다시 돌려도 된다.
+3. 다듬은 영상에 자막을 넣으려면 그 MP4를 evidence 모드의 `"mode": "video"`로 조립한다.
+
 ## Output (receipt)
 
 ```
@@ -63,7 +76,7 @@ description: >-
 
 ```
 video: <mp4 절대 경로> | none (<사유>)
-mode: evidence | explainer
+mode: evidence | explainer | edit
 checks: N (ok a / fail b)
 human_action: listen, look | look
 status: ready | failed | blocked
