@@ -283,7 +283,7 @@ def build(manifest_path, out_dir, name=None):
                              f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,format=yuv420p,"
                              f"loop=loop={n - 1}:size=1:start=0,setpts=N/({fps}*TB)[f{i}]")
             chain.append("".join(f"[f{i}]" for i in range(len(frames))) + f"concat=n={len(frames)}:v=1:a=0[base]")
-            source_audio = False
+            source_audio = embedded = False
             if narration and narration.get("embedded"):
                 raise CheckError("narration.embedded는 video 모드에서만 씁니다")
         elif m.get("mode") == "video":
@@ -355,6 +355,8 @@ def build(manifest_path, out_dir, name=None):
                     "-af", "apad,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000"]
         elif source_audio:
             cmd += ["-map", "0:a", "-c:a", "aac", "-b:a", "128k"]
+            if embedded:
+                cmd += ["-af", "loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000"]
         cmd += ["-c:v", "libx264", "-crf", str(m.get("crf", 20)), "-pix_fmt", "yuv420p", "-r", f"{fps}",
                 "-t", f"{duration:.6f}", "-movflags", "+faststart", str(mp4)]
         run(cmd, timeout=max(600, int(duration * 30)))
@@ -388,7 +390,7 @@ def build(manifest_path, out_dir, name=None):
             "files": {k: str(targets[k]) for k in made}, "duration": round(out["duration"], 3),
             "size": [out["width"], out["height"]], "fps": round(out["fps"], 3),
             "captions": sentence_table(captions), "captions_burned": burned,
-            "audio": "voice over ducked render audio" if mixed else "voice" if audio_index is not None else
+            "audio": "voice over ducked render audio" if mixed else "voice" if audio_index is not None or embedded else
                      "render audio" if source_audio else "none",
             "disclosure": disclosure, "disclosure_rect": list(drect) if drect else None,
             "font": f"{font_path}#{font_index}" if font_path else None, "checks": checks,
@@ -470,6 +472,7 @@ def self_test():
         e = build(tmp / "e.json", tmp / "out", "embedded")
         assert e["status"] == "ready" and e["disclosure"] and abs(e["duration"] - 6.0) <= 1 / 30, e
         assert len(e["captions"]) == 3 and "srt" in e["files"] and e["captions_burned"], e
+        assert e["audio"] == "voice", e["audio"]
         a, b = pixels(mp4, 1.0, cap_box), pixels(Path(e["files"]["mp4"]), 1.0, cap_box)
         assert max(abs(x - y) for x, y in zip(a, b)) <= 16, "burned captions must not be drawn again"
         # render audio (music, effects) stays but ducks under the voice: 200 Hz bed, 2 kHz voice from 1 to 3 s

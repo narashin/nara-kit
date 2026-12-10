@@ -13,10 +13,12 @@ import contextlib
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import types
 import urllib.request
 from pathlib import Path
 
@@ -24,6 +26,9 @@ REPO = "supertone-oss-archive/supertonic-3"
 REVISION = "aafc6e32416a594460b32413efc49d7fe4ce6d46"
 CODE_REVISION = "1e9799e964ea4c0dad7cde993b65c3c813a7b373"
 DEPENDENCIES = {"numpy": "2.2.6", "soundfile": "0.13.1", "onnxruntime": "1.23.1"}
+# Their dependencies, pinned too so a reinstall never floats to a newer release. Versions only, not wheel hashes.
+SUBDEPENDENCIES = {"cffi": "2.1.1", "coloredlogs": "15.0.1", "flatbuffers": "25.12.19", "humanfriendly": "10.1",
+                   "mpmath": "1.3.0", "packaging": "26.4", "protobuf": "7.37.0", "pycparser": "3.12", "sympy": "1.14.0"}
 # F1, F2, the model and runtime hashes match tiger-kit's reviewed manifest; F3-F5 and M1-M5 were pinned on first download.
 FILES = {
     "LICENSE": "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f",
@@ -56,7 +61,9 @@ class Missing(Exception):
 
 
 def root():
-    return Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "nara-video" / "supertonic3"
+    # The XDG spec treats an empty value as unset; a relative root would land in the cwd.
+    base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(base).expanduser().resolve() / "nara-video" / "supertonic3"
 
 
 def snapshot():
@@ -86,17 +93,40 @@ def stamp():
     return snapshot() / ".verified"
 
 
+def stamp_value():
+    # Tied to the pins too: correcting a hash under the same revision forces a re-verify.
+    return REVISION + " " + hashlib.sha256(json.dumps(FILES, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def check_root():
+    """The cache runs code (venv, helper.py); refuse one another user could have written."""
+    base = root()
+    for path in [base, *base.parents][:3]:
+        if path.exists():
+            st = path.stat()
+            if st.st_uid != os.getuid() or st.st_mode & 0o022:
+                raise Missing(f"캐시 폴더를 다른 사용자가 쓸 수 있어 쓰지 않습니다: {path}")
+
+
 def status():
     """Cheap readiness check; full hashing happens once in install()."""
     if not venv_python().is_file():
         return "missing venv"
-    if not stamp().is_file() or stamp().read_text().strip() != REVISION:
+    if not stamp().is_file() or stamp().read_text().strip() != stamp_value():
         return "missing verified model"
     lost = [f for f in FILES if not (snapshot() / f).is_file()]
-    return f"missing {lost[0]}" if lost else "ready"
+    if lost:
+        return f"missing {lost[0]}"
+    probe = "import importlib.util as u, sys; sys.exit(0 if all(u.find_spec(m) for m in ('numpy', 'soundfile', 'onnxruntime')) else 1)"
+    if subprocess.run([str(venv_python()), "-c", probe], capture_output=True).returncode != 0:
+        return "missing python packages"
+    return "ready"
 
 
 def install():
+    if not shutil.which("uv") and sys.version_info < (3, 10):
+        raise Missing("Python 3.10 이상이나 uv가 필요합니다(numpy·onnxruntime 휠이 3.10~3.13만 있음). 설치: brew install uv")
+    check_root()
     snap = snapshot()
     snap.mkdir(parents=True, exist_ok=True)
     for name, digest in FILES.items():
@@ -113,7 +143,13 @@ def install():
             raise RuntimeError(f"hash mismatch, refusing {name}")
         part.replace(dst)
     py = venv_python()
-    pins = [f"{k}=={v}" for k, v in DEPENDENCIES.items()]
+    # Wheels only: a source build would run package code at install time.
+    pins = ["--only-binary", ":all:", *(f"{k}=={v}" for k, v in (DEPENDENCIES | SUBDEPENDENCIES).items())]
+    if py.is_file():
+        old = subprocess.run([str(py), "-c", "import sys; print(sys.version_info >= (3, 10))"], capture_output=True, text=True)
+        if old.stdout.strip() != "True":
+            # A venv left by a failed install on an old Python would fail every rerun; start it over.
+            shutil.rmtree(py.parent.parent)
     if not py.is_file():
         if shutil.which("uv"):
             subprocess.run(["uv", "venv", "-q", "--python", "3.12", str(py.parent.parent)], check=True)
@@ -122,22 +158,26 @@ def install():
     if shutil.which("uv"):
         subprocess.run(["uv", "pip", "install", "-q", "--python", str(py), *pins], check=True)
     else:
+        # A venv made earlier by uv has no pip.
+        subprocess.run([str(py), "-m", "ensurepip", "-q"], check=True)
         subprocess.run([str(py), "-m", "pip", "install", "-q", *pins], check=True)
-    stamp().write_text(REVISION)
+    stamp().write_text(stamp_value())
     return status()
 
 
 def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
     """Runs inside the venv. One model load for the whole batch."""
-    import importlib.util
     import numpy as np
     import soundfile
 
     if voice not in VOICES:
         raise ValueError(f"unknown voice {voice}; choose from {', '.join(VOICES)}")
-    spec = importlib.util.spec_from_file_location("_nara_supertonic_helper", snapshot() / "runtime" / "helper.py")
-    helper = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(helper)
+    # Re-hash the code we are about to run and compile it from source, so neither an edited file nor a planted .pyc runs.
+    source = (snapshot() / "runtime" / "helper.py").read_bytes()
+    if hashlib.sha256(source).hexdigest() != FILES["runtime/helper.py"]:
+        raise ValueError("runtime/helper.py changed since install; run --install again")
+    helper = types.ModuleType("_nara_supertonic_helper")
+    exec(compile(source, str(snapshot() / "runtime" / "helper.py"), "exec"), helper.__dict__)
     model = helper.load_text_to_speech(str(snapshot() / "onnx"), use_gpu=False)
     if model.sample_rate != RATE:
         raise ValueError(f"unexpected sample rate {model.sample_rate}")
@@ -146,8 +186,13 @@ def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
     out_dir.mkdir(parents=True, exist_ok=True)
     results = []
     for item in json.loads(Path(batch_path).read_text(encoding="utf-8")):
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", str(item.get("name", ""))):
+            raise ValueError(f"name must be letters, digits, _ or -: {item.get('name')!r}")
         pieces = []
         for chunk in helper.chunk_text(item["text"], max_len=120):
+            # The model starts from random noise; seeding by the text makes a line sound and last the same on every run,
+            # so re-narrating after one edited line leaves the other lines' timing untouched.
+            np.random.seed(int(hashlib.sha256(f"{voice}|{speed}|{steps}|{chunk}".encode()).hexdigest()[:8], 16))
             audio, duration = model.batch([chunk], ["ko"], style, total_step=steps, speed=speed)
             samples = np.asarray(audio, dtype=np.float32)
             frames = int(float(np.asarray(duration).reshape(-1)[0]) * RATE)
@@ -169,6 +214,9 @@ def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
 
 def run_synth(items, out_dir, voice="F2", speed=1.05, steps=8):
     """Called from narrate.py with the system Python: re-enters this file under the venv."""
+    check_root()
+    if voice not in VOICES:
+        raise RuntimeError(f"unknown voice {voice}; choose from {', '.join(VOICES)}")
     state = status()
     if state != "ready":
         raise Missing(f"Supertonic 3이 준비되지 않았습니다({state}). 설치: python3 {Path(__file__).resolve()} --install "
@@ -179,6 +227,8 @@ def run_synth(items, out_dir, voice="F2", speed=1.05, steps=8):
         proc = subprocess.run([str(venv_python()), "-B", str(Path(__file__).resolve()), "--synth", f.name, str(out_dir),
                                "--voice", voice, "--speed", str(speed), "--steps", str(steps)],
                               capture_output=True, text=True, timeout=max(300, 30 * len(items)))
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Supertonic 3 합성이 {max(300, 30 * len(items))}초 안에 끝나지 않았습니다")
     finally:
         os.unlink(f.name)
     if proc.returncode != 0:
@@ -198,16 +248,22 @@ def self_test():
     try:
         r = run_synth([{"name": "a", "text": "안녕하세요. 짧은 시험 문장입니다."}], out)
         assert r[0]["name"] == "a" and 1.0 < r[0]["seconds"] < 8.0, r
+        first = (out / "a.wav").read_bytes()
+        run_synth([{"name": "z", "text": "다른 문장이 먼저 옵니다."}, {"name": "a", "text": "안녕하세요. 짧은 시험 문장입니다."}], out)
+        assert (out / "a.wav").read_bytes() == first, "the same line must come out the same, whatever comes before it"
         import wave
         with wave.open(str(out / "a.wav")) as w:
             assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (RATE, 1, 2)
             frames = w.readframes(w.getnframes())
         assert any(frames[i] for i in range(0, len(frames), 97)), "speech must not be silent"
-        try:
-            run_synth([{"name": "b", "text": "x"}], out, voice="Z9")
-            raise AssertionError("unknown voice must fail")
-        except RuntimeError as e:
-            assert "unknown voice" in str(e), str(e)
+        for bad, voice, expect in [({"name": "b", "text": "x"}, "Z9", "unknown voice"),
+                                   ({"name": "../b", "text": "x"}, "F2", "name must be")]:
+            try:
+                run_synth([bad], out, voice=voice)
+                raise AssertionError(f"expected failure: {expect}")
+            except RuntimeError as e:
+                assert expect in str(e), str(e)
+        assert not (out.parent / "b.wav").exists()
         print("self-test ok")
     finally:
         shutil.rmtree(out, ignore_errors=True)

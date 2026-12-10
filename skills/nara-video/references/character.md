@@ -1,6 +1,6 @@
 # character: Stickman Video Director 렌더에 한국어 음성 붙이기
 
-캐릭터 애니메이션은 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)(MIT)가 그린다. nara-video는 한국어 음성과 자막 시간표를 만들어 넘기고, 렌더된 영상에 합성 음성 고지를 붙여 마무리한다. 2026-12-10에 고정 commit `c39778a`의 B1 스타일로 이 경로를 실제로 돌려 봤다(ADR-0004).
+캐릭터 애니메이션은 [Stickman Video Director](https://github.com/kaomei/stickman-video-director)(MIT)가 그린다. nara-video는 한국어 음성과 자막 시간표를 만들어 넘기고, 렌더된 영상에 합성 음성 고지를 붙여 마무리한다. 2026-12-10에 고정 commit `c39778a`의 B1 스타일로 이 경로를 실제로 돌려 봤다.
 
 ## 0. 설치 확인
 

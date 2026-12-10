@@ -80,9 +80,10 @@ def plan(script, out_dir):
     if not shutil.which("ffmpeg"):
         raise Missing("ffmpeg가 없습니다. 설치: brew install ffmpeg")
     base = Path(script.get("_base", "."))
-    voice = DEFAULT_VOICE | dict(script.get("voice", {}))
-    if voice["engine"] == "say" and "voice" not in script.get("voice", {}):
-        voice["voice"] = "Yuna"
+    voice = dict(script.get("voice", {}))
+    voice.setdefault("engine", DEFAULT_VOICE["engine"])
+    if voice["engine"] in ("supertonic", "say"):
+        voice.setdefault("voice", DEFAULT_VOICE["voice"] if voice["engine"] == "supertonic" else "Yuna")
     if voice.get("engine") == "recording":
         voice["dir"] = str((base / voice["dir"]).resolve())
     fps = float(script.get("fps", 30))
@@ -91,7 +92,19 @@ def plan(script, out_dir):
     if not scenes:
         raise CheckError("scenes가 비어 있습니다")
     ids = [sc.get("id") for sc in scenes]
-    dup = sorted({i for i in ids if ids.count(i) > 1 and i})
+    # Checked before any synthesis: ids become file names, and a bad line should not cost a model run.
+    for sc in scenes:
+        i = sc.get("id")
+        if not isinstance(i, str) or not i or not i.replace("_", "").isalnum() or not i.isascii():
+            raise CheckError(f"장면 id는 영문·숫자·밑줄만 씁니다: {i!r}")
+        for n, line in enumerate(sc.get("lines", []), 1):
+            if not line.get("caption"):
+                raise CheckError(f"{i} {n}번째 줄에 caption(화면 원문)이 없습니다")
+        if sc.get("transition") is not None and sc["transition"] not in TRANSITIONS:
+            raise CheckError(f"장면 {i}: transition은 {', '.join(TRANSITIONS)} 중 하나입니다: {sc['transition']}")
+    # Case-insensitive: on a default macOS disk "Intro-1.wav" and "intro-1.wav" are the same file.
+    folded = [i.casefold() if isinstance(i, str) else i for i in ids]
+    dup = sorted({str(i) for i, f in zip(ids, folded) if folded.count(f) > 1 and i})
     if dup:
         raise CheckError(f"장면 id가 겹칩니다: {', '.join(dup)}")
     out_dir = Path(out_dir).resolve()
@@ -111,8 +124,6 @@ def plan(script, out_dir):
                 raise CheckError(str(e))
         timeline, captions, t = [], [], 0.0
         for sc in scenes:
-            if not sc.get("id") or not sc["id"].replace("_", "").isalnum() or not sc["id"].isascii():
-                raise CheckError(f"장면 id는 영문·숫자·밑줄만 씁니다: {sc.get('id')!r}")
             lines, offset = [], lead
             for n, line in enumerate(sc.get("lines", []), 1):
                 if not line.get("caption"):
@@ -190,6 +201,7 @@ def self_test():
         assert abs(end["start"] - intro["seconds"]) < 1e-6 and not r["synthetic"]
         m = json.loads((tmp / "out" / "manifest.json").read_text(encoding="utf-8"))
         assert m["captions"][0]["text"] == "250ms" and m["narration"]["synthetic"] is False
+        assert m["narration"]["voice"] is None, "a human recording has no synthetic speaker"
         assert Path(m["narration"]["wav"]).is_absolute() and Path(m["narration"]["wav"]).is_file()
         # each line's audio sits exactly at scene start + at, silence elsewhere
         pcm = read_pcm(tmp / "out" / "narration.wav")
@@ -217,7 +229,11 @@ def self_test():
             raise AssertionError("expected overflow failure")
         except CheckError as e:
             assert "넘습니다" in str(e) and "둘" in str(e) and "1.05초" in str(e), str(e)
-        for bad, expect in [(dict(script, scenes=[script["scenes"][1], script["scenes"][1]]), "겹칩니다")]:
+        for bad, expect in [(dict(script, scenes=[script["scenes"][1], script["scenes"][1]]), "겹칩니다"),
+                            (dict(script, scenes=[script["scenes"][1], dict(script["scenes"][1], id="END")]), "겹칩니다"),
+                            (dict(script, scenes=[{"id": "x", "lines": [{"spoken": "말만"}]}]), "caption"),
+                            (dict(script, scenes=[dict(script["scenes"][1], id="../x")]), "영문·숫자"),
+                            (dict(script, scenes=[dict(script["scenes"][1], id=7)]), "영문·숫자")]:
             try:
                 plan(bad, tmp / "out3")
                 raise AssertionError(f"expected failure: {expect}")

@@ -10,7 +10,7 @@ description: >-
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
-화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`로 전용 Python 환경과 모델(약 410MB, 해시 검증)을 받는다. 이것들은 스크립트가 확인하고, 없으면 종료 코드 3과 설치 방법을 낸다. 사용자가 고도화 설치를 허락했으면 그 명령을 직접 돌리고, 아니면 명령을 안내하고 멈춘다. explainer의 Node·chrome은 [explainer](references/explainer.md) 3단계의 doctor로, character의 Stickman 설치본은 [character](references/character.md) 0단계에서 확인한다. Node·chrome·Stickman이 없으면 그대로 사용자에게 전하고 멈춘다.
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 이것들은 스크립트가 확인하고, 없으면 종료 코드 3과 설치 방법을 낸다. 설치는 스킬이 하지 않는다. 단 `supertonic.py --install` 하나는, 사용자가 이번 대화에서 그 설치를 명시적으로 허락했을 때만 직접 돌린다. 허락을 구할 때는 받는 것을 함께 알린다: 모델 약 410MB(huggingface.co, 파일마다 해시 검증)와 전용 Python 환경 약 120MB, 실행 코드 helper.py(github.com, 해시 검증), Python 패키지 12개(PyPI, 버전 고정·휠만, 해시는 고정 안 함), uv가 Python 3.12를 받을 수 있음. 허락이 없으면 명령과 이 내용을 안내하고 멈춘다. ffmpeg, Pillow, 글꼴은 안내만 한다. explainer의 Node·chrome은 [explainer](references/explainer.md) 3단계의 doctor로, character의 Stickman 설치본은 [character](references/character.md) 0단계에서 확인한다. Node·chrome·Stickman이 없으면 그대로 사용자에게 전하고 멈춘다.
 
 가로(16:9)와 세로(9:16, 쇼츠·릴스) 모두 된다. 조립기는 입력 크기를 그대로 쓰고, 자막 크기는 화면의 짧은 변을 기준으로 잡는다. 세로 화면에서는 앱 버튼이 덮는 아래쪽을 피해 자막을 조금 위에 둔다. explainer를 세로로 렌더할 때의 크기 값은 [explainer](references/explainer.md) 3단계에 있다.
 
@@ -48,7 +48,7 @@ description: >-
 2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다(기본 Supertonic 3, 화자 `F2`). 장면 길이는 실측 음성 길이에서 나온다.
 3. Explainroo `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. `check` 경고 0, `sheet`를 직접 본 뒤 렌더한다.
 4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다. 렌더의 음악과 효과음은 음성 밑에 깔리고 음성이 나오는 동안 낮아진다. 최종 음량은 -16 LUFS.
-5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다.
+5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다. Supertonic은 같은 문장을 늘 같은 소리·길이로 만들어서, 고치지 않은 줄의 시각은 그대로다. 고친 줄이 든 장면과 그 뒤 장면의 시작만 밀리므로 `scenes.js`는 그 장면들의 `at`만 다시 본다.
 
 ## edit: 녹화 다듬기
 
@@ -83,6 +83,8 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 - next: PR에 붙이려면 /nara-pr에 GIF 경로 전달
 ```
 
+explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아래 `- 테마:` 줄에 고른 테마와 이유 한 줄을 더한다.
+
 음성이 있으면 문장 번호별 `시작 | 끝 | 다음까지 쉼 | 문장` 표를 영수증 아래에 붙인다. 값은 receipt.json의 `captions`에서 옮긴다. 청취 피드백은 이 번호로 받는다.
 
 ## Trailing status (필수)
@@ -91,7 +93,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 video: <mp4 절대 경로> | none (<사유>)
 mode: evidence | explainer | edit | character
 checks: N (ok a / fail b)
-human_action: listen, look | look
+human_action: listen, look | listen | look
 status: ready | failed | blocked
 ```
 
@@ -102,6 +104,7 @@ status: ready | failed | blocked
 | 트리거 | 대응 |
 |---|---|
 | 종료 코드 3 (ffmpeg, Pillow, 글꼴 없음) | 메시지의 설치 명령이나 글꼴 지정 방법을 전하고 멈춘다. `status: blocked` |
+| 종료 코드 3 (Supertonic 3 준비 안 됨) | 위 허락 조건이 있으면 `supertonic.py --install`을 돌리고 다시 한다. 없으면 받는 것과 명령을 안내하고 멈춘다. `status: blocked`. 급하면 `"voice": {"engine": "say"}`로 초안만 만들 수 있다고 덧붙인다 |
 | 종료 코드 1, 자막 두 줄 초과 | 자막을 나누거나 줄여 다시 조립한다 |
 | 종료 코드 1, 음성이 영상보다 김 | 장면 시간을 늘려 다시 짠다. 음성을 자르지 않는다 |
 | 종료 코드 1, 고지 자리 없음 | 자막 위치가 아니라 자막 길이를 줄인다 |
