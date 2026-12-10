@@ -57,7 +57,7 @@ python3 <skill>/assets/narrate.py script.json <work>/voice
   - `language: "en"`(장면에 말이 없으니 쓰이지 않음), `watermark: false`, `end: 0`(마지막 장면 뒤 여분 없음).
   - 쇼츠·릴스용이면 `"size"`를 `"shorts"`나 `"reels"`로 바꾼다(1080×1920). `"9:16"`도 세로로 렌더되지만 `s.safe`가 앱 버튼 자리까지 내려간다. 요소는 가로로 늘어놓지 말고 `s.cx`에 위에서 아래로 쌓는다. 세로에서는 자동 카메라가 새로 나온 요소를 따라가서 앞서 나온 요소가 화면 밖으로 밀린다. 한 장면의 요소가 함께 보여야 하면 장면 첫 줄에 `s.camera([])`를 둔다. `check`가 내는 "2초마다 그림이 바뀌어야 한다" HINT는 오류가 아니지만, 따르면 덜 정적이다.
 - `script.md`: `explainroo-script.md`를 그대로 복사한다. 장면마다 `## <id> {min=<초>}`(전환을 정했으면 `, transition=<이름>`)이고 본문은 비어 있다. 길이를 손으로 바꾸지 않는다.
-- `scenes.js`: 장면 함수마다 `timeline.json`의 `picture`대로 그림을 그린다. 연출 기준은 [direction](direction.md)이고, 이 단계의 품질은 거의 여기서 갈린다. 문법은 `npx --yes explainroo@0.6.2 docs scene-api`.
+- `scenes.js`: 장면 함수마다 `timeline.json`의 `picture`대로 그림을 그린다. 연출 기준은 [direction](direction.md)이고, 이 단계의 품질은 거의 여기서 갈린다. `script.md`에 말이 없으므로 요소의 `at`은 장면 시작부터의 초(숫자)로만 쓴다. scene-api 문서 예시의 단어 신호(`at: 'resolver'`)는 여기서 오류가 난다. 문법은 `npx --yes explainroo@0.6.2 docs scene-api`.
 
 ```bash
 cd <work>/proj

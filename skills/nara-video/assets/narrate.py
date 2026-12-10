@@ -126,8 +126,6 @@ def plan(script, out_dir):
         for sc in scenes:
             lines, offset = [], lead
             for n, line in enumerate(sc.get("lines", []), 1):
-                if not line.get("caption"):
-                    raise CheckError(f"{sc['id']} {n}번째 줄에 caption(화면 원문)이 없습니다")
                 line = {"caption": line["caption"], "spoken": line.get("spoken") or line["caption"]}
                 wav = out_dir / "lines" / f"{sc['id']}-{n}.wav"
                 synthesize(line, voice, wav, stage)
@@ -147,8 +145,6 @@ def plan(script, out_dir):
             for l in lines:
                 captions.append({"start": round(t + l["at"], 3), "end": round(t + l["at"] + l["seconds"], 3), "text": l["caption"]})
             transition = sc.get("transition")
-            if transition is not None and transition not in TRANSITIONS:
-                raise CheckError(f"장면 {sc['id']}: transition은 {', '.join(TRANSITIONS)} 중 하나입니다: {transition}")
             timeline.append({"id": sc["id"], "start": round(t, 6), "seconds": round(length, 6), "lines": lines,
                              "picture": sc.get("picture", ""), "transition": transition})
             t += length
@@ -215,6 +211,19 @@ def self_test():
         heads = (tmp / "out" / "explainroo-script.md").read_text(encoding="utf-8")
         assert "## intro {min=" in heads and "transition" not in heads, heads
         assert m["keep_audio"] is True
+        # bad input is refused before synthesis: with Supertonic absent, a missing caption is a CheckError, not Missing
+        saved = os.environ.get("XDG_CACHE_HOME")
+        os.environ["XDG_CACHE_HOME"] = str(tmp / "no-cache")
+        try:
+            plan({"_base": str(tmp), "scenes": [{"id": "x", "lines": [{"spoken": "말만"}]}]}, tmp / "out11")
+            raise AssertionError("expected a caption error before synthesis")
+        except CheckError as e:
+            assert "caption" in str(e), str(e)
+        finally:
+            if saved is None:
+                os.environ.pop("XDG_CACHE_HOME")
+            else:
+                os.environ["XDG_CACHE_HOME"] = saved
         plan(dict(script, scenes=[dict(script["scenes"][0], transition="push"), script["scenes"][1]]), tmp / "out9")
         assert "transition=push}" in (tmp / "out9" / "explainroo-script.md").read_text(encoding="utf-8")
         try:

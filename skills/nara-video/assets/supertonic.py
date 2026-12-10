@@ -220,7 +220,7 @@ def run_synth(items, out_dir, voice="F2", speed=1.05, steps=8):
     state = status()
     if state != "ready":
         raise Missing(f"Supertonic 3이 준비되지 않았습니다({state}). 설치: python3 {Path(__file__).resolve()} --install "
-                      "(모델 약 410MB, 전용 Python 환경)")
+                      "(모델과 전용 Python 환경 약 530MB, 해시 검증)")
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False)
     try:
