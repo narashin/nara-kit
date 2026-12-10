@@ -7,7 +7,7 @@ tags:
   - anti-trigger
 inputs:
   prompt: |
-    docs/explain/payment-flow-map.html 흐름 지도 재생하는 거 그대로 영상으로 저장해 줘.
+    docs/explain/payment-flow-map.html 이 흐름 지도를 영상으로 저장해 줘. 재생되는 그대로면 돼.
 expected:
   output_contains:
     - "nara-flow-map"
