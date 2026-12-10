@@ -1,5 +1,6 @@
 // Continuous motion for explainer scenes (Explainroo 0.6.2 scenes.js).
-// Copy this file next to scenes.js and `import { ambience, flow, pulse, wave } from './motion.js';`.
+// Copy this file next to scenes.js and import what you use, e.g.
+// `import { ambience, glow, flow, pulse, timer, figure, wave } from './motion.js';`.
 // Each helper draws with s.draw and makes no entrance sound. Explainroo 0.6.2 ignores camera: false on s.draw,
 // so flow, pulse and wave may draw the automatic camera toward them; place them on the scene's hero.
 // Alpha is multiplied, never assigned, so Explainroo's own fade in and out still applies.
@@ -21,19 +22,102 @@ export function ambience(s, { count = 130, rgb = '125, 211, 252', size = 1.3 } =
   });
 }
 
+// A soft pool of light that slowly breathes, behind the hero of a scene. Gives depth to a flat dark background.
+export function glow(s, center, { at = -1, out, color = '56, 189, 248', r = 420, strength = 0.28 } = {}) {
+  s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx) => {
+    const k = strength * (0.85 + 0.15 * Math.sin(s.t * 1.3));
+    const g = ctx.createRadialGradient(center[0], center[1], 0, center[0], center[1], r);
+    g.addColorStop(0, `rgba(${color}, ${k})`);
+    g.addColorStop(1, `rgba(${color}, 0)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(center[0] - r, center[1] - r, r * 2, r * 2);
+  });
+}
+
 // Glowing packets travelling from one point to another, for requests, data or money moving.
-export function flow(s, from, to, { at = 0, out, color = '#38bdf8', count = 4, speed = 0.7, r = 7 } = {}) {
+// bounce: true sends them most of the way and back in red, for a call that fails.
+export function flow(s, from, to, { at = 0, out, color = '#38bdf8', count = 4, speed = 0.7, r = 7, bounce = false } = {}) {
   s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx, life) => {
     const base = ctx.globalAlpha;
     for (let k = 0; k < count; k++) {
-      const p = (life.local * speed + k / count) % 1;
-      ctx.globalAlpha = base * Math.sin(p * Math.PI);
-      ctx.shadowColor = color;
+      const q = (life.local * speed + k / count) % 1;
+      const back = bounce && q > 0.5;
+      const p = bounce ? (back ? (1 - q) * 1.6 : q * 1.6) : q;
+      ctx.globalAlpha = base * (bounce ? Math.min(1, 4 * Math.min(q, 1 - q)) : Math.sin(q * Math.PI));
+      ctx.shadowColor = back ? '#f87171' : color;
       ctx.shadowBlur = r * 3;
-      ctx.fillStyle = color;
+      ctx.fillStyle = back ? '#f87171' : color;
       ctx.beginPath();
       ctx.arc(from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p, r, 0, Math.PI * 2);
       ctx.fill();
+    }
+  });
+}
+
+// A ring that fills over `seconds`, for waiting, timeouts and back-off delays. Starts at `at`.
+export function timer(s, center, { at = 0, out, seconds = 1, r = 60, color = '#22d3ee', width = 10 } = {}) {
+  s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx, life) => {
+    const p = Math.min(1, life.local / seconds);
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.beginPath();
+    ctx.arc(center[0], center[1], r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = width * 2;
+    ctx.beginPath();
+    ctx.arc(center[0], center[1], r, -Math.PI / 2, -Math.PI / 2 + p * Math.PI * 2);
+    ctx.stroke();
+  });
+}
+
+// A glowing stick figure, for the person the story is about. One figure, one call: change its pose with steps,
+// never with a second figure, or both show while one fades. steps: [{ at, pose, dx, dur, face }] in scene seconds;
+// pose is stand | walk | cheer | sad | point | think, dx moves it over dur seconds (walk), face is 1 (right) or -1 (left).
+export function figure(s, pos, { at = 0, out, size = 160, color = '#e2e8f0', steps = [{ at: 0, pose: 'stand' }] } = {}) {
+  s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx) => {
+    const now = s.t, u = size / 100;
+    let x = pos[0], step = steps[0];
+    for (const st of steps) {
+      if (st.at > now) break;
+      step = st;
+      x += (st.dx || 0) * Math.min(1, (now - st.at) / (st.dur || 1));
+    }
+    const pose = step.pose || 'stand', face = step.face || 1, t = now - step.at;
+    const moving = pose === 'walk' && t < (step.dur || 1);
+    const y = pos[1] - (pose === 'cheer' ? Math.abs(Math.sin(t * 6)) * 10 * u : 0);
+    const swing = moving ? Math.sin(t * 9) * 0.5 : 0;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 7 * u;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 12 * u;
+    const neck = [x, y - 60 * u], hip = [x, y], head = pose === 'sad' ? [x + 8 * u * face, y - 76 * u] : [x, y - 82 * u];
+    const line = (p1, p2) => { ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke(); };
+    const limb = (from, len, ang) => line(from, [from[0] + Math.sin(ang) * len * face, from[1] + Math.cos(ang) * len]);
+    ctx.beginPath();
+    ctx.arc(head[0], head[1], 16 * u, 0, Math.PI * 2);
+    ctx.stroke();
+    line(neck, hip);
+    limb(hip, 48 * u, 0.35 + swing);
+    limb(hip, 48 * u, -0.35 - swing);
+    const arms = {
+      stand: [0.5, -0.5], walk: [0.4 - swing, -0.4 + swing], sad: [0.15, -0.15],
+      cheer: [2.6 + Math.sin(t * 6) * 0.2, -2.6 - Math.sin(t * 6) * 0.2], point: [1.57, -0.5], think: [2.3, -0.4],
+    }[pose] || [0.5, -0.5];
+    limb(neck, 44 * u, arms[0]);
+    limb(neck, 44 * u, arms[1]);
+    if (pose === 'think') {
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = color;
+      for (let k = 0; k < 3; k++) {
+        if ((t * 2 - k) % 3 <= 0) continue;
+        ctx.beginPath();
+        ctx.arc(x + (30 + k * 18) * u * face, y - (100 + k * 16) * u, (4 + k * 2) * u, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   });
 }
