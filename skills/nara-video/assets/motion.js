@@ -1,6 +1,8 @@
 // Continuous motion for explainer scenes (Explainroo 0.6.2 scenes.js).
 // Copy this file next to scenes.js and `import { ambience, flow, pulse, wave } from './motion.js';`.
-// Each helper draws with s.draw, never moves the camera and makes no entrance sound.
+// Each helper draws with s.draw and makes no entrance sound. Explainroo 0.6.2 ignores camera: false on s.draw,
+// so flow, pulse and wave may draw the automatic camera toward them; place them on the scene's hero.
+// Alpha is multiplied, never assigned, so Explainroo's own fade in and out still applies.
 // Points are frame pixels ([x, y]); take them from s.safe like the rest of the scene.
 
 // Drifting, twinkling particles over the whole frame. Call first in every scene so the picture never sits still.
@@ -22,9 +24,10 @@ export function ambience(s, { count = 130, rgb = '125, 211, 252', size = 1.3 } =
 // Glowing packets travelling from one point to another, for requests, data or money moving.
 export function flow(s, from, to, { at = 0, out, color = '#38bdf8', count = 4, speed = 0.7, r = 7 } = {}) {
   s.draw({ at, out, camera: false, sfx: false, enter: 'fade' }, (ctx, life) => {
+    const base = ctx.globalAlpha;
     for (let k = 0; k < count; k++) {
       const p = (life.local * speed + k / count) % 1;
-      ctx.globalAlpha = Math.sin(p * Math.PI);
+      ctx.globalAlpha = base * Math.sin(p * Math.PI);
       ctx.shadowColor = color;
       ctx.shadowBlur = r * 3;
       ctx.fillStyle = color;
@@ -32,24 +35,22 @@ export function flow(s, from, to, { at = 0, out, color = '#38bdf8', count = 4, s
       ctx.arc(from[0] + (to[0] - from[0]) * p, from[1] + (to[1] - from[1]) * p, r, 0, Math.PI * 2);
       ctx.fill();
     }
-    ctx.globalAlpha = 1;
-    ctx.shadowBlur = 0;
   });
 }
 
 // Rings that keep expanding from a point, to keep the eye on the hero element of a scene.
 export function pulse(s, center, { at = 0, out, color = '#22d3ee', r = 120, period = 1.4 } = {}) {
   s.draw({ at, out, camera: false, sfx: false }, (ctx, life) => {
+    const base = ctx.globalAlpha;
     for (let k = 0; k < 2; k++) {
       const p = (life.local / period + k / 2) % 1;
       ctx.strokeStyle = color;
-      ctx.globalAlpha = 1 - p;
+      ctx.globalAlpha = base * (1 - p);
       ctx.lineWidth = 4 * (1 - p) + 1;
       ctx.beginPath();
       ctx.arc(center[0], center[1], r * (0.6 + 0.8 * p), 0, Math.PI * 2);
       ctx.stroke();
     }
-    ctx.globalAlpha = 1;
   });
 }
 

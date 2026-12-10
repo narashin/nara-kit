@@ -207,8 +207,14 @@ def sheet_times(duration, captions, fps):
 
 def motion(video, duration):
     """Share of quarter-seconds where the picture changes, and the longest still stretch, at 160x90 gray."""
-    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(video), "-vf", "fps=4,scale=160:90,format=gray",
-                          "-f", "rawvideo", "-"], capture_output=True, timeout=max(300, int(duration * 10))).stdout
+    try:
+        proc = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(video), "-vf", "fps=4,scale=160:90,format=gray",
+                               "-f", "rawvideo", "-"], capture_output=True, timeout=max(300, int(duration * 10)))
+    except subprocess.TimeoutExpired:
+        raise CheckError("화면 움직임을 재는 ffmpeg가 시간 안에 끝나지 않았습니다")
+    if proc.returncode != 0:
+        raise CheckError(f"화면 움직임을 잴 수 없습니다: {proc.stderr.decode(errors='replace').strip()[:300]}")
+    raw = proc.stdout
     n = 160 * 90
     frames = [raw[i:i + n] for i in range(0, len(raw) - n + 1, n)]
     diffs = [sum(abs(a - b) for a, b in zip(frames[i], frames[i - 1])) / n for i in range(1, len(frames))]
@@ -386,10 +392,11 @@ def build(manifest_path, out_dir, name=None):
             made["srt"].write_text("".join(f"{i}\n{srt_time(c['start'])} --> {srt_time(c['end'])}\n{c['text']}\n\n"
                                            for i, c in enumerate(captions, 1)), encoding="utf-8")
         if m.get("motion_check"):
-            # Measured on a tiger-kit explainer (2026-12-11): 76% of quarter-seconds moving, longest still 2.0 s.
-            share, still = motion(mp4, out["duration"])
-            checks.append({"name": "화면 움직임", "ok": share >= 0.6 and still <= 3.0,
-                           "detail": f"움직이는 구간 {share * 100:.0f}% (기준 60% 이상), 가장 긴 정지 {still:.1f}초 (기준 3초 이하)"})
+            # Measured on the render, before captions: caption changes would count as motion.
+            # Calibration (2026-12-11): a reference explainer the user called rich 76%, ours judged dull 35-42%, reworked 91%.
+            share, still = motion(src if m.get("mode") == "video" else mp4, out["duration"])
+            checks.append({"name": "화면 움직임", "ok": share >= 0.5 and still <= 3.0,
+                           "detail": f"움직이는 구간 {share * 100:.0f}% (기준 50% 이상), 가장 긴 정지 {still:.1f}초 (기준 3초 이하)"})
         made["sheet"] = stage / "out.sheet.jpg"
         contact_sheet(mp4, sheet_times(out["duration"], captions, fps), made["sheet"], stage)
         if m.get("gif"):
@@ -506,7 +513,8 @@ def self_test():
         # the motion check passes a moving picture and fails a slideshow
         moving = json.loads((tmp / "mix.json").read_text()) | {"motion_check": True}
         (tmp / "mv.json").write_text(json.dumps(moving), encoding="utf-8")
-        assert all(c["ok"] for c in build(tmp / "mv.json", tmp / "out", "moving")["checks"] if c["name"] == "화면 움직임")
+        mv = [c for c in build(tmp / "mv.json", tmp / "out", "moving")["checks"] if c["name"] == "화면 움직임"]
+        assert len(mv) == 1 and mv[0]["ok"], mv
         (tmp / "still.json").write_text(json.dumps(manifest | {"motion_check": True}, ensure_ascii=False), encoding="utf-8")
         sl = build(tmp / "still.json", tmp / "out", "still")
         assert sl["status"] == "failed" and not [c for c in sl["checks"] if c["name"] == "화면 움직임"][0]["ok"], sl["checks"]
