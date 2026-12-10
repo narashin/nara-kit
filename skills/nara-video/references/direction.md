@@ -66,7 +66,7 @@ figure(s, [left + w * 0.12, top + h * 0.85], { at: -1, size: u * 30, steps: [
 | 흐름·요청 | `s.arrow(from, to, { label, dashed, bend })` | 요청이 간다, 응답이 온다 |
 | 실패·강조 | `s.annotate(id 또는 상자, { type: 'cross' \| 'circle' \| 'underline' \| 'highlight', at })` + `s.sfx('error', at)`. 이름표 달린 아이콘에 동그라미를 칠 때는 아이콘과 이름표를 함께 담은 상자(`{ x, y, w, h }`)를 준다 | 끊긴 연결에 X |
 | 숫자 | `s.number(값, { from, decimals, suffix, dur })` | 97% → 99.9%가 세어 올라감 |
-| 비교 | `s.bars([...], { max, suffix })`, 막대마다 `at` | 재시도 전·후 |
+| 비교 | `s.bars([...], { max, suffix })`, 막대마다 `at`. 차이가 작으면(97%와 99.9%) 막대 높이가 거의 같아 보이니 반대쪽(실패율 3%와 0.1%)을 막대로 그리고 큰 숫자로 원래 값을 함께 보인다 | 재시도 전·후 |
 | 많은 개수 | `s.draw`로 점 격자를 직접 그리고 `s.t`로 색을 바꿈 | 1,000건 중 29건 |
 | 계층·트리 | 노드는 `s.box`, 잇는 선은 `s.arrow`. 노드가 일곱 개를 넘으면 `s.draw` 하나로 그리고 `box`를 준다 | B-tree, 조직도 |
 | 순서·단계 | `s.row(n)`/`s.col(n)` 위치에 차례로 등장 + 사이 화살표 | 0.5초 → 1초 → 2초 |
