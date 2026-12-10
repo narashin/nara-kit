@@ -1,0 +1,24 @@
+# nara-video — 사용 가이드
+
+> 사람용 문서. Claude는 런타임에 이 파일을 읽지 않음 (SKILL.md + references만 로드). 호출·용도 안내.
+
+캡처, 녹화, 렌더 같은 화면 재료에 자막과 음성을 붙여 한국어 영상(MP4, PR용 GIF)을 만든다. 자막과 합성 음성 고지는 화면에 입히고, 인코딩 전에 자막 길이·겹침·시간을 검사하고, 장면을 한 장에 모은 이미지와 문장 타이밍 표를 영수증에 남긴다.
+
+## 호출
+
+- Claude Code: `/nara-video`
+- Codex: `$nara-video`
+- 또는 자연어 트리거 (아래 USE FOR 키워드)
+
+## 언제 쓰나
+
+- **USE FOR:** "영상 만들어", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "GIF로 만들어", "nara-video".
+- 필요한 것: ffmpeg/ffprobe(`brew install ffmpeg`), Python 3, Pillow(`python3 -m pip install --user pillow`), 한글 글꼴(macOS는 기본 글꼴로 충분). `ffmpeg-full`은 필요 없다(ADR-0005).
+- 결과 기본 위치: `~/Movies/nara-video/<YYMMDD>-<slug>/`.
+- **DO NOT USE FOR:** 흐름 지도 페이지 녹화 (→ nara-flow-map), 설명 대본이나 설명 문서만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
+
+## 더 보기
+
+- 전체 스킬 카탈로그 + 워크플로우: [../README.md](../README.md)
+- 스킬 정의(Claude 런타임용): [SKILL.md](SKILL.md)
+- 조립 입력 형식: [references/manifest.md](references/manifest.md)

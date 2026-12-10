@@ -1,0 +1,71 @@
+---
+name: nara-video
+description: >-
+  Make a Korean MP4 (and a PR-ready GIF) from screenshots or a screen recording, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
+  USE FOR: "영상 만들어", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "GIF로 만들어", "nara-video".
+  DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 설명 대본이나 설명 문서만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
+---
+
+# Video
+
+> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3, Pillow, 한글 글꼴이다. 하나라도 없으면 스크립트가 종료 코드 3과 설치 방법을 내고, 그대로 사용자에게 전한다. 대신 설치하지 않는다.
+
+## 모드
+
+| 모드 | 입력 | 결과 |
+|---|---|---|
+| `evidence` | 캡처 PNG 여러 장, 또는 녹화 파일 하나 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
+
+## 공통 규칙
+
+- **화면 자막은 원문, 음성은 낭독 원고.** 숫자·단위·식별자는 화면에 원래 표기(`250ms`, `v2.4.0`)로 둔다. 읽는 형태(`이백오십 밀리초`)는 음성을 만들 때만 쓴다.
+- **음성이 장면보다 길면 장면을 다시 짠다.** 오디오를 자르거나 영상을 늘려서 맞추지 않는다. 조립기도 이 경우 실패한다.
+- **합성 음성에는 고지가 항상 들어간다.** manifest의 `narration.synthetic`이 기본 `true`이고 끌 수 없다. 사람이 녹음한 음성만 `false`.
+- **결과는 저장소 밖에 둔다.** 기본 위치는 `~/Movies/nara-video/<YYMMDD>-<slug>/`. 사용자가 경로를 주면 그쪽. 같은 이름의 결과가 있으면 새 이름을 쓴다(조립기는 덮어쓰지 않는다).
+- **디코딩 성공은 확인이 아니다.** 조립기가 `ready`를 내도 sheet 이미지를 직접 열어 보고, 음성이 있으면 사람이 들어야 한다. 영수증에 그 일을 남긴다.
+
+## evidence: 캡처·녹화를 영상으로
+
+1. 재료를 모은다. 캡처가 아직 없으면 `nara-local-shot`(로컬 앱 스크린샷)이나 `nara-browser-verify`의 캡처를 쓴다. 이 스킬은 화면을 직접 찍지 않는다.
+2. 장마다 보일 시간과 자막 원문을 정한다. 자막이 무엇을 보라는지 한 문장으로 말하게 쓴다. 대상이 PR이면 `"gif": true`.
+3. manifest를 쓰고 조립한다. 녹화 파일은 `"mode": "video"`, 원래 소리를 살리려면 `"keep_audio": true`.
+4. 종료 코드가 1이면 메시지에 나온 자막·시간을 고쳐 다시 조립한다. 3이면 준비 안 된 것을 사용자에게 알리고 멈춘다.
+5. `<이름>.sheet.jpg`를 열어 자막이 화면을 가리지 않는지, 읽히는지 본다. 문제가 있으면 자막을 줄이거나 시간을 바꿔 다시 조립한다.
+6. GIF를 PR에 붙일 때는 `nara-pr`에 GIF 경로를 넘긴다. `nara-pr`은 MP4를 받지 않는다.
+
+## Output (receipt)
+
+```
+영상 완료 (recorded only).
+- 모드: evidence · 8.0초 · 1920×1080 · 자막 3 · 고지 없음
+- 검사: 영상 길이 ok · GIF 0.6MB ok
+- 파일: ~/Movies/nara-video/261210-login-demo/evidence.mp4 (+ .gif, .srt, .sheet.jpg)
+- 사람 확인: sheet 이미지 봄
+- next: PR에 붙이려면 /nara-pr에 GIF 경로 전달
+```
+
+음성이 있으면 문장 번호별 `시작 | 끝 | 다음까지 쉼 | 문장` 표를 영수증 아래에 붙인다. 값은 receipt.json의 `captions`에서 옮긴다. 청취 피드백은 이 번호로 받는다.
+
+## Trailing status (필수)
+
+```
+video: <mp4 절대 경로> | none (<사유>)
+mode: evidence
+checks: N (ok a / fail b)
+human_action: listen, look | look
+status: ready | failed | blocked
+```
+
+`status: blocked`는 종료 코드 3(준비 안 됨)일 때만 쓴다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
+
+## Error Handling (if-then)
+
+| 트리거 | 대응 |
+|---|---|
+| 종료 코드 3 (ffmpeg, Pillow, 글꼴 없음) | 메시지의 설치 명령이나 글꼴 지정 방법을 전하고 멈춘다. `status: blocked` |
+| 종료 코드 1, 자막 두 줄 초과 | 자막을 나누거나 줄여 다시 조립한다 |
+| 종료 코드 1, 음성이 영상보다 김 | 장면 시간을 늘려 다시 짠다. 음성을 자르지 않는다 |
+| 종료 코드 1, 고지 자리 없음 | 자막 위치가 아니라 자막 길이를 줄인다 |
+| GIF가 10MB 초과 | 길이를 줄이거나 MP4만 남기고, PR에는 링크로 붙이라고 안내한다 |
