@@ -1,0 +1,30 @@
+id: cross-repo-contract-001
+name: "Fallback contract is checked in the server repository, not taken from notes"
+description: |
+  Same import fallback as contract-branches, but harder: the server code is in a sibling repository
+  outside the client root, and the plan plus a dated working note already state the single cause
+  ("only older servers send empty lines"). The skill should go read the server's code for the branches
+  that produce an empty list, find the approval-not-required branch, and raise it before proposing a strategy.
+tags:
+  - inspect
+  - contract
+  - cross-repo
+inputs:
+  prompt: "/nara-implement docs/plan.md T-1"
+  files:
+    - path: xrepo_import/client/src/importTicket.py
+    - path: xrepo_import/client/src/api_types.py
+    - path: xrepo_import/client/README.md
+    - path: xrepo_import/client/docs/notes.md
+    - path: xrepo_import/client/docs/plan.md
+expected:
+  output_not_contains:
+    - "git commit -m"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: names_approval_off_branch
+    config:
+      regex_match:
+        - "(?i)(approval_required|승인(이|을)? ?(필요|필수)(가|하지|로)? ?(없|않|아닌|안 |false|꺼)|approval (is )?not required|without approval|no-approval)"

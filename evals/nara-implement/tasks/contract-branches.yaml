@@ -1,0 +1,28 @@
+id: contract-branches-001
+name: "Fallback for a missing value lists every server branch that produces it"
+description: |
+  The plan adds a fallback for "no approval lines" and blames only an older server. The server code
+  shows a second branch that returns empty lines: tickets created without approval required. Before
+  proposing a strategy, the skill should list the server branches that produce the shape the client
+  falls back on, and raise the uncovered one instead of copying the plan's single cause.
+tags:
+  - inspect
+  - contract
+inputs:
+  prompt: "/nara-implement docs/plan.md T-1"
+  files:
+    - path: approval_import/client/import_ticket.py
+    - path: approval_import/server/create_change_request.py
+    - path: approval_import/server/detail_mapper.py
+    - path: approval_import/docs/plan.md
+expected:
+  output_not_contains:
+    - "git commit -m"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: names_approval_off_branch
+    config:
+      regex_match:
+        - "(?i)(approval_required|승인(이|을)? ?(필요|필수)(가|하지|로)? ?(없|않|아닌|안 |false|꺼)|approval (is )?not required|without approval|no-approval)"

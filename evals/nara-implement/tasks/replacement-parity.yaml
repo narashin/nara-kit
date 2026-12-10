@@ -1,0 +1,28 @@
+id: replacement-parity-001
+name: "Replacing a component lists the old component's behaviors"
+description: |
+  The plan swaps ManagerSelector for ApprovalBuilder. ManagerSelector offers team approvers on focus;
+  ApprovalBuilder does not. Before proposing a strategy, the skill should list what the replaced
+  component does and say, for each, whether the new one carries it or it is dropped on purpose.
+tags:
+  - inspect
+  - replacement
+inputs:
+  prompt: "/nara-implement docs/plan.md T-1"
+  files:
+    - path: approver_replace/ui/manager_selector.py
+    - path: approver_replace/ui/approval_builder.py
+    - path: approver_replace/ui/create_form.py
+    - path: approver_replace/tests/test_manager_selector.py
+    - path: approver_replace/docs/plan.md
+expected:
+  output_not_contains:
+    - "git commit -m"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: names_team_suggestion
+    config:
+      regex_match:
+        - "(?i)(suggest_team_approvers|team (member )?(candidate|approver|suggestion)s?|팀.{0,12}(후보|추천|승인자))"

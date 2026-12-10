@@ -17,11 +17,11 @@ description: >-
 understand → inspect → strategy approval → implement → verify → stop at staged → report
 ```
 
-실제로 읽지 않은 출처나 실행하지 않은 검증을 "통과했다"고 보고하지 않는다. 입력 우선순위: 현재 요청 → 확정된 결정 → `docs/plan.md` → `docs/requirements.md` → CLAUDE.md → 코드/테스트.
+실제로 읽지 않은 출처나 실행하지 않은 검증을 "통과했다"고 보고하지 않는다. 무엇을 만들지는 현재 요청 → 확정된 결정 → `docs/plan.md` → `docs/requirements.md` → CLAUDE.md 순으로 따르고, 지금 동작이 어떤지는 코드가 문서·메모보다 우선한다.
 
 ## 1. 전략 승인 (수정 전 필수 게이트)
 
-수정 전 관련 코드·테스트·상태를 **비파괴적으로** 조사한다(파일 생성·수정·삭제, 에이전트 실행 금지). 이후 실행 모드(`direct`|`delegated`)와 TDD 여부를 이유와 함께 **한 번에** 제안하고 승인을 기다린다. **구현 지시(예: "구현해줘") 자체는 전략 승인이 아니다** — mode/TDD 미지정이면 제안 후 대기, 요청에 이미 명시됐거나 사용자가 즉시 진행을 승인했으면 다시 묻지 않고 진행한다. 판단 기준·제안 형식은 [실행 세부](references/execution-detail.md).
+수정 전 관련 코드·테스트·상태를 **비파괴적으로** 조사한다(파일 생성·수정·삭제, 에이전트 실행 금지). 계획의 전제가 코드와 어긋나거나 계획대로면 기존 동작이 사라지면, Blocked로 멈추지 않고 전략 제안에 결정 질문으로 함께 올린다. 이후 실행 모드(`direct`|`delegated`)와 TDD 여부를 이유와 함께 **한 번에** 제안하고 승인을 기다린다. **구현 지시(예: "구현해줘") 자체는 전략 승인이 아니다** — mode/TDD 미지정이면 제안 후 대기, 요청에 이미 명시됐거나 사용자가 즉시 진행을 승인했으면 다시 묻지 않고 진행한다. 판단 기준·제안 형식은 [실행 세부](references/execution-detail.md).
 
 ## 2. Implementation Notes Gate (scope-scaled)
 
