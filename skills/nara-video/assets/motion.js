@@ -5,6 +5,7 @@
 // so flow, pulse and wave may draw the automatic camera toward them; place them on the scene's hero.
 // Alpha is multiplied, never assigned, so Explainroo's own fade in and out still applies.
 // Points are frame pixels ([x, y]); take them from s.safe like the rest of the scene.
+// After changing a helper, run `node motion.check.mjs` next to this file.
 
 // Drifting, twinkling particles over the whole frame. Call first in every scene so the picture never sits still.
 export function ambience(s, { count = 130, rgb = '125, 211, 252', size = 1.3 } = {}) {
