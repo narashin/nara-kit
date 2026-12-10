@@ -195,6 +195,8 @@ def build(manifest_path, out_dir, name=None):
                              f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,fps={fps}[f{i}]")
             chain.append("".join(f"[f{i}]" for i in range(len(frames))) + f"concat=n={len(frames)}:v=1:a=0[base]")
             source_audio = False
+            if narration and narration.get("embedded"):
+                raise CheckError("narration.embedded는 video 모드에서만 씁니다")
         elif m.get("mode") == "video":
             src = resolve(m["video"])
             if not src.is_file():
@@ -203,13 +205,16 @@ def build(manifest_path, out_dir, name=None):
             width, height, duration, fps = info["width"] // 2 * 2, info["height"] // 2 * 2, info["duration"], info["fps"]
             inputs += ["-i", str(src)]
             chain.append(f"[0:v]crop={width}:{height}:0:0,setsar=1[base]")
-            source_audio = info["audio"] and bool(m.get("keep_audio")) and not narration
+            embedded = bool(narration and narration.get("embedded"))
+            if embedded and not info["audio"]:
+                raise CheckError("narration.embedded인데 영상에 소리가 없습니다")
+            source_audio = info["audio"] and (embedded or (bool(m.get("keep_audio")) and not narration))
         else:
             raise CheckError('mode는 "frames" 또는 "video"여야 합니다')
 
         check_captions(captions, duration, fps)
         audio_index = None
-        if narration:
+        if narration and not narration.get("embedded"):
             wav = resolve(narration["wav"])
             secs = wav_seconds(wav)
             if secs > duration + 1.0 / fps:
@@ -267,6 +272,8 @@ def build(manifest_path, out_dir, name=None):
                                    for i, c in enumerate(captions, 1)), encoding="utf-8")
             files["srt"] = str(srt)
         times = [0.0] + [(c["start"] + c["end"]) / 2 for c in captions] + [max(0.0, out["duration"] - 2.0 / fps)]
+        if len(times) < 6:  # no or few captions: sample evenly so the sheet still shows the middle
+            times += [out["duration"] * k / 6 for k in range(1, 6)]
         times = sorted(set(round(t, 3) for t in times))[:12]
         sheet = out_dir / f"{name}.sheet.jpg"
         cols = min(4, len(times))
@@ -292,7 +299,7 @@ def build(manifest_path, out_dir, name=None):
             "status": "ready" if all(c["ok"] for c in checks) else "failed",
         }
         if narration:
-            receipt["narration"] = {k: v for k, v in narration.items() if k != "wav"} | {"wav": str(resolve(narration["wav"]))}
+            receipt["narration"] = dict(narration) | ({"wav": str(resolve(narration["wav"]))} if narration.get("wav") else {})
         (out_dir / f"{name}.receipt.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=1), encoding="utf-8")
         return receipt
     finally:
@@ -323,6 +330,10 @@ def self_test():
         assert "250ms" in Path(r["files"]["srt"]).read_text(encoding="utf-8")
         assert all(Path(p).is_file() for p in r["files"].values())
         assert r["captions"][0]["gap_to_next"] == 0.4 and r["captions"][-1]["gap_to_next"] is None
+        (tmp / "e.json").write_text(json.dumps({"mode": "video", "video": "out/t.mp4",
+                                                 "narration": {"embedded": True, "synthetic": True}}), encoding="utf-8")
+        e = build(tmp / "e.json", tmp / "out", "embedded")
+        assert e["status"] == "ready" and e["disclosure"] and abs(e["duration"] - 6.0) <= 1 / 30, e
         for bad, expect in [({"captions": [{"start": 0, "end": 1, "text": "아주 긴 자막 " * 30}]}, "두 줄"),
                             ({"captions": [{"start": 0, "end": 9, "text": "넘침"}]}, "영상 길이"),
                             ({"narration": {"wav": "long.wav"}}, "보다 깁니다")]:

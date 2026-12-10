@@ -18,7 +18,7 @@ python3 <skill>/assets/assemble.py --self-test
 | `size` | 아니요 | frames의 출력 크기 `[가로, 세로]`. 없으면 첫 장 크기. 다른 크기의 장은 비율을 지켜 흰 여백으로 맞춤 |
 | `video` | video일 때 | 렌더나 녹화 파일(mp4, webm, mov). 길이·크기·fps를 유지 |
 | `keep_audio` | 아니요 | video의 원래 소리를 살림. `narration`이 있으면 무시 |
-| `narration` | 아니요 | `{"wav": "n.wav", "synthetic": true, "engine": "say", "voice": "Yuna"}`. 영상 시작에 맞춰 이미 시간이 짜인 WAV 하나. 영상보다 길면 실패 |
+| `narration` | 아니요 | `{"wav": "n.wav", "synthetic": true, "engine": "say", "voice": "Yuna"}`. 영상 시작에 맞춰 이미 시간이 짜인 WAV 하나. 영상보다 길면 실패. video 모드에서 영상 안에 이미 음성이 들어 있으면 `wav` 대신 `"embedded": true`(원래 소리를 그대로 쓰고 고지만 붙임) |
 | `captions` | 아니요 | `[{"start": 0.3, "end": 4.6, "text": "화면에 보일 원문"}]`. 시간순, 겹침 없음, 영상 길이 안. 한 자막은 두 줄까지 |
 | `fps` | 아니요 | frames의 fps. 기본 30. video는 원본 값을 씀 |
 | `gif` | 아니요 | `true`면 같은 내용의 GIF(10fps, 가로 960 이하)를 함께 만듦 |

@@ -2,7 +2,7 @@
 name: nara-video
 description: >-
   Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, or a narrated explainer whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
-  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "GIF로 만들어", "nara-video".
+  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "졸라맨 영상", "GIF로 만들어", "nara-video".
   DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 설명 대본이나 설명 문서만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
 ---
 
@@ -10,7 +10,7 @@ description: >-
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
-화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3, Pillow, 한글 글꼴이다. explainer는 Node 20.11 이상과 npx, macOS `say`(또는 녹음 파일)도 쓴다. 하나라도 없으면 스크립트가 종료 코드 3과 설치 방법을 내고, 그대로 사용자에게 전한다. 대신 설치하지 않는다.
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3, Pillow, 한글 글꼴이다. explainer와 character는 Node 20.11 이상과 macOS `say`(또는 녹음 파일)도 쓴다. 하나라도 없으면 스크립트가 종료 코드 3과 설치 방법을 내고, 그대로 사용자에게 전한다. 대신 설치하지 않는다.
 
 ## 모드
 
@@ -19,6 +19,7 @@ description: >-
 | `evidence` | 캡처 PNG 여러 장, 또는 녹화 파일 하나 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
 | `explainer` | 한국어 대본(화면 원문과 낭독 원고) | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
 | `edit` | 이미 찍은 녹화 하나 | 긴 침묵과 지정 구간을 뺀 새 MP4 (원본은 그대로) |
+| `character` | 한국어 대본 + Stickman Video Director 설치본 | 캐릭터 애니메이션 MP4 |
 
 ## 공통 규칙
 
@@ -59,6 +60,16 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 2. 말끝이 잘렸으면 `--keep`을 늘리고, 배경 소음 때문에 침묵을 못 찾으면 `--threshold`를 올린다(예: -30). 원본은 바뀌지 않으니 다시 돌려도 된다.
 3. 다듬은 영상에 자막을 넣으려면 그 MP4를 evidence 모드의 `"mode": "video"`로 조립한다.
 
+## character: 캐릭터 애니메이션
+
+절차 전문은 [character](references/character.md)에 있다. 시작 전에 읽는다.
+
+1. Stickman Video Director 설치본을 찾는다. 없으면 설치 명령과 용량만 알리고 멈춘다(`status: blocked`). 대신 설치하지 않는다.
+2. explainer와 같은 대본 JSON으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
+3. Stickman 프로젝트에 그 음성과 자막을 넣고, 한글 글꼴 대체와 환경음을 더해 Stickman 절차대로 렌더한다.
+4. 렌더 결과를 `"narration": {"embedded": true, ...}` manifest로 조립해 고지를 붙인다.
+5. Stickman 시각 승인을 거치지 않은 프리뷰면 영수증에 그렇게 적는다.
+
 ## Output (receipt)
 
 ```
@@ -76,7 +87,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 
 ```
 video: <mp4 절대 경로> | none (<사유>)
-mode: evidence | explainer | edit
+mode: evidence | explainer | edit | character
 checks: N (ok a / fail b)
 human_action: listen, look | look
 status: ready | failed | blocked

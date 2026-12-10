@@ -12,9 +12,10 @@
 
 ## 언제 쓰나
 
-- **USE FOR:** "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "GIF로 만들어", "nara-video".
+- **USE FOR:** "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "졸라맨 영상", "GIF로 만들어", "nara-video".
 - 필요한 것: ffmpeg/ffprobe(`brew install ffmpeg`), Python 3, Pillow(`python3 -m pip install --user pillow`), 한글 글꼴(macOS는 기본 글꼴로 충분). `ffmpeg-full`은 필요 없다(ADR-0005).
 - explainer 추가 준비물: Node 20.11 이상(`npx --yes explainroo@0.6.2`), macOS `say`(기본 화자 Yuna) 또는 사람 녹음 파일.
+- character 추가 준비물: Stickman Video Director 설치본(`npx skills add kaomei/stickman-video-director --skill directing-stickman-videos`, 약 570MB). 스킬이 대신 설치하지 않는다.
 - 결과 기본 위치: `~/Movies/nara-video/<YYMMDD>-<slug>/`.
 - **DO NOT USE FOR:** 흐름 지도 페이지 녹화 (→ nara-flow-map), 설명 대본이나 설명 문서만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
 
@@ -24,3 +25,4 @@
 - 스킬 정의(Claude 런타임용): [SKILL.md](SKILL.md)
 - 조립 입력 형식: [references/manifest.md](references/manifest.md)
 - 설명·소개 영상 절차: [references/explainer.md](references/explainer.md)
+- 캐릭터 애니메이션 절차: [references/character.md](references/character.md)
