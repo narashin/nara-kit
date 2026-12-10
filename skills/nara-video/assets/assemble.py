@@ -219,6 +219,21 @@ def check_name(name):
         raise CheckError(f"결과 이름에는 경로 구분자나 앞 점을 쓸 수 없습니다: {name!r}")
 
 
+def publish(made, targets):
+    # O_EXCL reserves every name atomically first, so a run racing on the same name fails instead of overwriting.
+    reserved = []
+    try:
+        for key in made:
+            os.close(os.open(targets[key], os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            reserved.append(targets[key])
+    except FileExistsError as err:
+        for p in reserved:
+            p.unlink()
+        raise CheckError(f"이미 있는 결과를 덮어쓰지 않습니다: {err.filename}")
+    for key, src in made.items():
+        os.replace(src, targets[key])
+
+
 def build(manifest_path, out_dir, name=None):
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         raise Missing("ffmpeg/ffprobe가 없습니다. 설치: brew install ffmpeg")
@@ -239,7 +254,9 @@ def build(manifest_path, out_dir, name=None):
     burned = bool(m.get("captions_burned"))
     narration = m.get("narration")
     fps = float(m.get("fps", 30))
-    stage = Path(tempfile.mkdtemp(prefix="nara-video-"))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    # Staging inside out_dir keeps the final os.replace a same-filesystem rename.
+    stage = Path(tempfile.mkdtemp(prefix=".nara-video-", dir=out_dir))
     try:
         inputs, chain = [], []
         if m.get("mode") == "frames":
@@ -356,9 +373,6 @@ def build(manifest_path, out_dir, name=None):
             size = made["gif"].stat().st_size
             checks.append({"name": "GIF 크기", "ok": size <= 10 * 1024 * 1024,
                            "detail": f"{size / 1048576:.1f}MB (GitHub 이미지 첨부 한도 10MB)"})
-        out_dir.mkdir(parents=True, exist_ok=True)
-        for key, src in made.items():
-            shutil.move(str(src), str(targets[key]))
         receipt = {
             "files": {k: str(targets[k]) for k in made}, "duration": round(out["duration"], 3),
             "size": [out["width"], out["height"]], "fps": round(out["fps"], 3),
@@ -370,7 +384,9 @@ def build(manifest_path, out_dir, name=None):
         }
         if narration:
             receipt["narration"] = dict(narration) | ({"wav": str(resolve(narration["wav"]))} if narration.get("wav") else {})
-        targets["receipt"].write_text(json.dumps(receipt, ensure_ascii=False, indent=1), encoding="utf-8")
+        made["receipt"] = stage / "out.receipt.json"
+        made["receipt"].write_text(json.dumps(receipt, ensure_ascii=False, indent=1), encoding="utf-8")
+        publish(made, targets)
         return receipt
     finally:
         shutil.rmtree(stage, ignore_errors=True)
@@ -456,6 +472,16 @@ def self_test():
         assert max(pg["width"], pg["height"]) <= 960, pg
         # refusals: overwrite, path in name, broken frame, long caption, caption past the end, long voice
         (tmp / "out" / "onlysrt.srt").write_text("left from an earlier run", encoding="utf-8")
+        # a name taken after the up-front check (a racing run): nothing is overwritten and no name is left half-claimed
+        race, dst = tmp / "race", tmp / "race-out"
+        race.mkdir(); dst.mkdir()
+        (race / "a").write_text("new"); (race / "b").write_text("new"); (dst / "x.b").write_text("theirs")
+        try:
+            publish({"a": race / "a", "b": race / "b"}, {"a": dst / "x.a", "b": dst / "x.b"})
+            raise AssertionError("expected failure: racing name")
+        except CheckError as err:
+            assert "덮어쓰지" in str(err), str(err)
+        assert (dst / "x.b").read_text() == "theirs" and not (dst / "x.a").exists()
         for args, expect in [((tmp / "m.json", tmp / "out", "t"), "덮어쓰지"),
                              ((tmp / "m.json", tmp / "out", "onlysrt"), "덮어쓰지"),
                              ((tmp / "m.json", tmp / "out", "../escape"), "경로 구분자"),

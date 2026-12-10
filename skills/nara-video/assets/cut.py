@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from assemble import CheckError, Missing, check_name, contact_sheet, probe, run, sheet_times  # noqa: E402
+from assemble import CheckError, Missing, check_name, contact_sheet, probe, publish, run, sheet_times  # noqa: E402
 
 
 def sha256(path):
@@ -64,7 +64,9 @@ def cut(src, out_dir, silence=1.0, keep=0.3, threshold=-35.0, ranges=(), name=No
         raise CheckError(f"입력이 없습니다: {src}")
     before = sha256(src)
     info = probe(src)
-    duration, has_video, has_audio = info["duration"], "width" in info, info["audio"]
+    if "width" not in info:
+        raise CheckError(f"영상이 없는 파일입니다. edit 모드는 화면 녹화를 다룹니다: {src}")
+    duration, has_audio = info["duration"], info["audio"]
     fps = info.get("fps") or 30.0
     removed = []
     if silence > 0 and has_audio:
@@ -100,49 +102,44 @@ def cut(src, out_dir, silence=1.0, keep=0.3, threshold=-35.0, ranges=(), name=No
         raise CheckError(f"이미 있는 파일을 덮어쓰지 않습니다: {', '.join(taken) or src}")
     chain, labels = [], ""
     for i, (a, b) in enumerate(keep_segments):
-        if has_video:
-            chain.append(f"[0:v]trim={a:.3f}:{b:.3f},setpts=PTS-STARTPTS[v{i}]")
-            labels += f"[v{i}]"
+        chain.append(f"[0:v]trim={a:.3f}:{b:.3f},setpts=PTS-STARTPTS[v{i}]")
+        labels += f"[v{i}]"
         if has_audio:
             chain.append(f"[0:a]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS[a{i}]")
             labels += f"[a{i}]"
     n = len(keep_segments)
-    chain.append(f"{labels}concat=n={n}:v={int(has_video)}:a={int(has_audio)}"
-                 + ("[v]" if has_video else "") + ("[a]" if has_audio else ""))
-    stage = Path(tempfile.mkdtemp(prefix="nara-cut-"))
+    chain.append(f"{labels}concat=n={n}:v=1:a={int(has_audio)}[v]" + ("[a]" if has_audio else ""))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=".nara-cut-", dir=out_dir))
     try:
         tmp_mp4 = stage / "out.mp4"
-        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-filter_complex", ";".join(chain)]
-        if has_video:
-            cmd += ["-map", "[v]", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p"]
+        cmd = ["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-filter_complex", ";".join(chain),
+               "-map", "[v]", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p"]
         if has_audio:
             cmd += ["-map", "[a]", "-c:a", "aac", "-b:a", "128k"]
         run(cmd + ["-movflags", "+faststart", str(tmp_mp4)], timeout=max(600, int(duration * 30)))
         new_duration = probe(tmp_mp4)["duration"]
         expected = sum(b - a for a, b in keep_segments)
         # Each trimmed piece snaps to a frame boundary, so the allowed drift grows with the piece count.
-        tolerance = 0.1 + (len(keep_segments) / fps if has_video else 0)
-        made = {"mp4": tmp_mp4}
-        if has_video:
-            made["sheet"] = stage / "out.sheet.jpg"
-            contact_sheet(tmp_mp4, sheet_times(new_duration, [], fps), made["sheet"], stage)
-        out_dir.mkdir(parents=True, exist_ok=True)
-        for key, path in made.items():
-            shutil.move(str(path), str(targets[key]))
+        tolerance = 0.1 + len(keep_segments) / fps
+        made = {"mp4": tmp_mp4, "sheet": stage / "out.sheet.jpg"}
+        contact_sheet(tmp_mp4, sheet_times(new_duration, [], fps), made["sheet"], stage)
+        receipt = {
+            "source": str(src), "output": str(targets["mp4"]),
+            "files": {k: str(targets[k]) for k in made},
+            "removed": [{"start": round(s, 3), "end": round(e, 3), "why": why} for s, e, why in sorted(removed)],
+            "duration_before": round(duration, 3), "duration_after": round(new_duration, 3),
+            "checks": [{"name": "결과 길이", "ok": abs(new_duration - expected) <= tolerance,
+                        "detail": f"기대 {expected:.3f}초, 결과 {new_duration:.3f}초 (허용 {tolerance:.3f}초)"},
+                       {"name": "원본 보존", "ok": sha256(src) == before, "detail": f"sha256 {before[:16]}"}],
+            "human_action": (["listen"] if has_audio else []) + ["look"],
+        }
+        receipt["status"] = "ready" if all(c["ok"] for c in receipt["checks"]) else "failed"
+        made["receipt"] = stage / "out.receipt.json"
+        made["receipt"].write_text(json.dumps(receipt, ensure_ascii=False, indent=1), encoding="utf-8")
+        publish(made, targets)
     finally:
         shutil.rmtree(stage, ignore_errors=True)
-    receipt = {
-        "source": str(src), "output": str(targets["mp4"]),
-        "files": {k: str(targets[k]) for k in made},
-        "removed": [{"start": round(s, 3), "end": round(e, 3), "why": why} for s, e, why in sorted(removed)],
-        "duration_before": round(duration, 3), "duration_after": round(new_duration, 3),
-        "checks": [{"name": "결과 길이", "ok": abs(new_duration - expected) <= tolerance,
-                    "detail": f"기대 {expected:.3f}초, 결과 {new_duration:.3f}초 (허용 {tolerance:.3f}초)"},
-                   {"name": "원본 보존", "ok": sha256(src) == before, "detail": f"sha256 {before[:16]}"}],
-        "human_action": (["listen"] if has_audio else []) + ["look"],
-    }
-    receipt["status"] = "ready" if all(c["ok"] for c in receipt["checks"]) else "failed"
-    targets["receipt"].write_text(json.dumps(receipt, ensure_ascii=False, indent=1), encoding="utf-8")
     return receipt
 
 
@@ -193,6 +190,14 @@ def self_test():
                         "-c:v", "libx264", "-pix_fmt", "yuv420p", str(mute)], check=True)
         r4 = cut(mute, tmp / "out", ranges=[(1.0, 2.0)])
         assert r4["status"] == "ready" and abs(r4["duration_after"] - 5.0) < 0.1 and r4["human_action"] == ["look"], r4
+        # an audio-only file is not a recording to edit
+        voice = tmp / "voice.m4a"
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=d=4", str(voice)], check=True)
+        try:
+            cut(voice, tmp / "out", ranges=[(1.0, 2.0)])
+            raise AssertionError("expected failure: audio-only input")
+        except CheckError as e:
+            assert "영상이 없는" in str(e), str(e)
         # refusals: same name again, a range past the end, a name with a path
         for kwargs, expect in [({"name": "ranged", "silence": 0, "ranges": [(1.0, 3.0)]}, "덮어쓰지"),
                                ({"name": "bad", "silence": 0, "ranges": [(11.0, 30.0)]}, "밖입니다"),
