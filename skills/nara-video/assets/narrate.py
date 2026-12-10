@@ -16,7 +16,13 @@ import tempfile
 import wave
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import supertonic  # noqa: E402
+
 RATE = 48000
+DEFAULT_VOICE = {"engine": "supertonic", "voice": "F2"}
+# Explainroo 0.6.2 scene transitions; none given means the look's own.
+TRANSITIONS = ("fade", "slide", "push", "wipe", "zoom", "brush", "cut")
 
 
 class CheckError(Exception):
@@ -40,8 +46,11 @@ def read_pcm(path):
 
 
 def synthesize(line, voice, dst, stage):
-    engine = voice.get("engine", "say")
-    if engine == "say":
+    engine = voice.get("engine", "supertonic")
+    if engine == "supertonic":
+        # plan() synthesized every line in one batch; here the line is only resampled.
+        to_wav(stage / "supertonic" / f"{dst.stem}.wav", dst)
+    elif engine == "say":
         if not shutil.which("say"):
             raise Missing("macOS `say`가 없습니다. 녹음 파일을 쓰려면 voice.engine을 \"recording\"으로 두세요.")
         name = voice.get("voice", "Yuna")
@@ -64,14 +73,16 @@ def synthesize(line, voice, dst, stage):
             raise CheckError(f"같은 줄의 녹음 파일이 여러 개입니다. 하나만 남기세요: {', '.join(p.name for p in found)}")
         to_wav(found[0], dst)
     else:
-        raise CheckError(f"voice.engine은 \"say\" 또는 \"recording\"이어야 합니다: {engine}")
+        raise CheckError(f"voice.engine은 \"supertonic\", \"say\", \"recording\" 중 하나여야 합니다: {engine}")
 
 
 def plan(script, out_dir):
     if not shutil.which("ffmpeg"):
         raise Missing("ffmpeg가 없습니다. 설치: brew install ffmpeg")
     base = Path(script.get("_base", "."))
-    voice = dict(script.get("voice", {"engine": "say", "voice": "Yuna"}))
+    voice = DEFAULT_VOICE | dict(script.get("voice", {}))
+    if voice["engine"] == "say" and "voice" not in script.get("voice", {}):
+        voice["voice"] = "Yuna"
     if voice.get("engine") == "recording":
         voice["dir"] = str((base / voice["dir"]).resolve())
     fps = float(script.get("fps", 30))
@@ -87,6 +98,17 @@ def plan(script, out_dir):
     (out_dir / "lines").mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix="nara-narrate-"))
     try:
+        if voice["engine"] == "supertonic":
+            # One model load for the whole script; loading per line would cost seconds each.
+            batch = [{"name": f"{sc.get('id')}-{n}", "text": line.get("spoken") or line.get("caption") or ""}
+                     for sc in scenes for n, line in enumerate(sc.get("lines", []), 1)]
+            try:
+                supertonic.run_synth(batch, stage / "supertonic", voice.get("voice", "F2"),
+                                     float(voice.get("speed", 1.05)))
+            except supertonic.Missing as e:
+                raise Missing(str(e))
+            except RuntimeError as e:
+                raise CheckError(str(e))
         timeline, captions, t = [], [], 0.0
         for sc in scenes:
             if not sc.get("id") or not sc["id"].replace("_", "").isalnum() or not sc["id"].isascii():
@@ -113,8 +135,11 @@ def plan(script, out_dir):
             length = math.ceil(need * fps - 1e-9) / fps
             for l in lines:
                 captions.append({"start": round(t + l["at"], 3), "end": round(t + l["at"] + l["seconds"], 3), "text": l["caption"]})
+            transition = sc.get("transition")
+            if transition is not None and transition not in TRANSITIONS:
+                raise CheckError(f"장면 {sc['id']}: transition은 {', '.join(TRANSITIONS)} 중 하나입니다: {transition}")
             timeline.append({"id": sc["id"], "start": round(t, 6), "seconds": round(length, 6), "lines": lines,
-                             "picture": sc.get("picture", "")})
+                             "picture": sc.get("picture", ""), "transition": transition})
             t += length
         total = int(round(t * RATE))
         pcm = array.array("h", bytes(2 * total))
@@ -131,8 +156,10 @@ def plan(script, out_dir):
         (out_dir / "timeline.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
         (out_dir / "explainroo-script.md").write_text(
             f"# {' '.join(str(script.get('title', 'video')).split())}\n\n" + "".join(
-                f"## {sc['id']} {{min={sc['seconds']:.6f}, transition=cut}}\n\n" for sc in timeline), encoding="utf-8")
-        manifest = {"mode": "video", "video": "RENDER.mp4", "captions": captions,
+                f"## {sc['id']} {{min={sc['seconds']:.6f}"
+                + (f", transition={sc['transition']}" if sc["transition"] else "") + "}\n\n" for sc in timeline), encoding="utf-8")
+        # keep_audio: the render's music and effects play under the voice (the assembler ducks them).
+        manifest = {"mode": "video", "video": "RENDER.mp4", "captions": captions, "keep_audio": True,
                     "narration": {"wav": str(out_dir / "narration.wav"), "synthetic": synthetic,
                                   "engine": voice.get("engine"), "voice": voice.get("voice")}}
         (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -173,7 +200,16 @@ def self_test():
                 assert pcm[s0 - 10] == 0 and pcm[s0 + 10] != 0, (sc["id"], l["caption"])
         gap0 = int(round((intro["lines"][0]["at"] + intro["lines"][0]["seconds"] + 0.1) * RATE))
         assert pcm[gap0] == 0, "the gap between lines must stay silent"
-        assert "{min=" in (tmp / "out" / "explainroo-script.md").read_text(encoding="utf-8")
+        heads = (tmp / "out" / "explainroo-script.md").read_text(encoding="utf-8")
+        assert "## intro {min=" in heads and "transition" not in heads, heads
+        assert m["keep_audio"] is True
+        plan(dict(script, scenes=[dict(script["scenes"][0], transition="push"), script["scenes"][1]]), tmp / "out9")
+        assert "transition=push}" in (tmp / "out9" / "explainroo-script.md").read_text(encoding="utf-8")
+        try:
+            plan(dict(script, scenes=[dict(script["scenes"][0], transition="spin")]), tmp / "out10")
+            raise AssertionError("expected failure for an unknown transition")
+        except CheckError as e:
+            assert "transition" in str(e), str(e)
         # overflow names the last line and the exact excess
         over = dict(script, scenes=[{"id": "intro", "seconds": 2.0, "lines": script["scenes"][0]["lines"]}])
         try:
@@ -193,6 +229,17 @@ def self_test():
             raise AssertionError("expected failure for two takes of one line")
         except CheckError as e:
             assert "여러 개" in str(e), str(e)
+        if supertonic.status() == "ready":
+            st = {"_base": str(tmp), "scenes": [{"id": "neural", "lines": [{"caption": "-3%로 줄었습니다.",
+                                                                          "spoken": "마이너스 삼 퍼센트로 줄었습니다."}]}]}
+            n = plan(st, tmp / "out7")
+            assert n["voice"]["engine"] == "supertonic" and n["synthetic"], n["voice"]
+            assert 0.8 < n["scenes"][0]["lines"][0]["seconds"] < 6, n["scenes"][0]["lines"][0]
+            try:
+                plan(dict(st, voice={"engine": "supertonic", "voice": "Z9"}), tmp / "out8")
+                raise AssertionError("expected failure for an unknown Supertonic voice")
+            except CheckError as e:
+                assert "unknown voice" in str(e), str(e)
         if shutil.which("say"):
             say = {"_base": str(tmp), "voice": {"engine": "say", "voice": "Yuna"},
                    "scenes": [{"id": "dash", "lines": [{"caption": "-3%로 줄었습니다."}]}]}

@@ -35,7 +35,7 @@ Stickman 결과에는 음성과 자막이 이미 들어 있다. 조립 manifest�
 ```json
 {"mode": "video", "video": "/abs/<프로젝트>/output/preview.mp4",
  "captions": [{"start": 0.15, "end": 2.32, "text": "..."}], "captions_burned": true,
- "narration": {"embedded": true, "synthetic": true, "engine": "say", "voice": "Yuna"}}
+ "narration": {"embedded": true, "synthetic": true, "engine": "supertonic", "voice": "F2"}}
 ```
 
 사람이 녹음한 음성이면 `"synthetic": false`로 두고, 그러면 고지가 붙지 않는다.

@@ -299,7 +299,7 @@ def build(manifest_path, out_dir, name=None):
             embedded = bool(narration and narration.get("embedded"))
             if embedded and not info["audio"]:
                 raise CheckError("narration.embedded인데 영상에 소리가 없습니다")
-            source_audio = info["audio"] and (embedded or (bool(m.get("keep_audio")) and not narration))
+            source_audio = info["audio"] and (embedded or bool(m.get("keep_audio")))
         else:
             raise CheckError('mode는 "frames" 또는 "video"여야 합니다')
 
@@ -339,9 +339,20 @@ def build(manifest_path, out_dir, name=None):
             last, disclosure = "d", corner
 
         mp4 = stage / "out.mp4"
+        mixed = audio_index is not None and source_audio
+        if mixed:
+            # The render's music and effects stay under the voice: the narration keys a compressor on them (ducking).
+            chain.append(f"[0:a]aresample=48000,aformat=channel_layouts=stereo[bed]")
+            chain.append(f"[{audio_index}:a]aresample=48000,aformat=channel_layouts=stereo,apad,asplit=2[nar][key]")
+            chain.append("[bed][key]sidechaincompress=threshold=0.015:ratio=10:attack=15:release=450:makeup=1[duck]")
+            chain.append("[duck][nar]amix=inputs=2:normalize=0:duration=longest,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[mix]")
         cmd = ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(chain), "-map", f"[{last}]"]
-        if audio_index is not None:
-            cmd += ["-map", f"{audio_index}:a", "-c:a", "aac", "-b:a", "96k", "-ac", "1", "-af", "apad"]
+        if mixed:
+            cmd += ["-map", "[mix]", "-c:a", "aac", "-b:a", "160k"]
+        elif audio_index is not None:
+            # -16 LUFS is the common target for online video; a quiet TTS voice otherwise plays far below other clips.
+            cmd += ["-map", f"{audio_index}:a", "-c:a", "aac", "-b:a", "96k", "-ac", "1",
+                    "-af", "apad,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000"]
         elif source_audio:
             cmd += ["-map", "0:a", "-c:a", "aac", "-b:a", "128k"]
         cmd += ["-c:v", "libx264", "-crf", str(m.get("crf", 20)), "-pix_fmt", "yuv420p", "-r", f"{fps}",
@@ -377,6 +388,8 @@ def build(manifest_path, out_dir, name=None):
             "files": {k: str(targets[k]) for k in made}, "duration": round(out["duration"], 3),
             "size": [out["width"], out["height"]], "fps": round(out["fps"], 3),
             "captions": sentence_table(captions), "captions_burned": burned,
+            "audio": "voice over ducked render audio" if mixed else "voice" if audio_index is not None else
+                     "render audio" if source_audio else "none",
             "disclosure": disclosure, "disclosure_rect": list(drect) if drect else None,
             "font": f"{font_path}#{font_index}" if font_path else None, "checks": checks,
             "human_action": (["listen"] if narration else []) + ["look"],
@@ -459,6 +472,24 @@ def self_test():
         assert len(e["captions"]) == 3 and "srt" in e["files"] and e["captions_burned"], e
         a, b = pixels(mp4, 1.0, cap_box), pixels(Path(e["files"]["mp4"]), 1.0, cap_box)
         assert max(abs(x - y) for x, y in zip(a, b)) <= 16, "burned captions must not be drawn again"
+        # render audio (music, effects) stays but ducks under the voice: 200 Hz bed, 2 kHz voice from 1 to 3 s
+        run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=30:d=4",
+             "-f", "lavfi", "-i", "sine=frequency=200:d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac",
+             "-shortest", str(tmp / "bed.mp4")])
+        run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=frequency=2000:d=2", "-af",
+             "adelay=1000,apad=whole_dur=4", "-ar", "48000", "-ac", "1", str(tmp / "voice.wav")])
+        (tmp / "mix.json").write_text(json.dumps({"mode": "video", "video": "bed.mp4", "keep_audio": True,
+                                                  "narration": {"wav": "voice.wav", "synthetic": False}}), encoding="utf-8")
+        mx = build(tmp / "mix.json", tmp / "out", "mixed")
+        assert mx["audio"] == "voice over ducked render audio", mx["audio"]
+        def band(t, dur, f):
+            err = subprocess.run(["ffmpeg", "-hide_banner", "-ss", str(t), "-t", str(dur), "-i", mx["files"]["mp4"], "-vn",
+                                  "-af", f, "-f", "null", "-"], capture_output=True, text=True).stderr
+            return float(err.split("mean_volume:")[1].split("dB")[0])
+        bed_alone, bed_ducked = band(0.2, 0.6, "lowpass=f=400,volumedetect"), band(1.6, 1.0, "lowpass=f=400,volumedetect")
+        assert bed_alone > -40, f"render audio must stay audible: {bed_alone} dB"
+        assert bed_alone - bed_ducked >= 6, f"render audio must duck under the voice: {bed_alone} -> {bed_ducked} dB"
+        assert band(1.6, 1.0, "highpass=f=1500,volumedetect") > -30, "the voice must be in the mix"
         # portrait (Shorts/Reels): a 26-character caption fits and sits above the bottom fifth
         Image.new("RGB", (720, 1280), colors[0]).save(tmp / "p.png")
         (tmp / "p.json").write_text(json.dumps({"mode": "frames", "frames": [{"path": "p.png", "seconds": 2}],

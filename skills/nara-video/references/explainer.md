@@ -1,18 +1,18 @@
 # explainer: 음성 먼저, 화면은 실측 길이에 맞춰
 
-Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, it, pt-br, hi, ja, zh, de`). 그래서 화면만 내레이션 없이 렌더하고, 한국어 음성·자막·고지는 `assemble.py`가 붙인다. 근거와 실측은 ADR-0004에 있다. 버전을 올리면 아래 `video.json` 키와 장면 머리 문법을 다시 확인한다.
+Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, it, pt-br, hi, ja, zh, de`). 그래서 화면은 내레이션 없이 렌더하고, 한국어 음성·자막·고지는 `assemble.py`가 붙인다. 렌더의 배경음악과 효과음은 버리지 않고 음성 밑에 깐다. 근거와 실측은 ADR-0004에 있다. 버전을 올리면 아래 `video.json` 키와 장면 머리 문법을 다시 확인한다.
 
 ## 1. 대본 JSON
 
 ```json
 {
   "title": "재시도",
-  "voice": {"engine": "say", "voice": "Yuna"},
+  "voice": {"engine": "supertonic", "voice": "F2"},
   "lead": 0.3, "hold": 0.6, "gap": 0.25, "fps": 30,
   "scenes": [
     {"id": "problem", "picture": "외부 API 상자에 빨간 X가 뜬다",
      "lines": [{"caption": "외부 API는 가끔 실패합니다."}]},
-    {"id": "retry", "seconds": 7, "picture": "0.5초·1초·2초 시계 세 개가 차례로 켜진다",
+    {"id": "retry", "seconds": 7, "transition": "push", "picture": "0.5초·1초·2초 시계 세 개가 차례로 켜진다",
      "lines": [{"caption": "0.5초, 1초, 2초 간격으로 다시 시도합니다.",
                 "spoken": "영 점 오 초, 일 초, 이 초 간격으로 다시 시도합니다."}]}
   ]
@@ -22,7 +22,11 @@ Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, i
 - `id`는 영문·숫자·밑줄이고 대본 안에서 겹치면 안 된다. Explainroo `scenes.js`의 함수 이름이 된다.
 - `picture`는 그 장면에 무엇을 그릴지 한 문장. 3단계에서 `scenes.js`를 쓸 때 읽는다. 대본이 `nara-explain`에서 왔으면 코드로 확인한 사실만 담겨 있으니 그대로 따른다.
 - `caption`은 화면 원문, `spoken`은 낭독 원고. 숫자·단위·기호가 있으면 `spoken`을 따로 쓴다. 없으면 `caption`을 읽는다.
-- `voice.engine`: `say`(macOS 내장, 기본 화자 `Yuna`, 합성 음성) 또는 `recording`(사람 녹음, `"dir": "rec/"` 안에 `<장면id>-<줄번호>.wav|m4a|mp3|aiff|flac`).
+- `voice.engine`:
+  - `supertonic`(기본): 로컬 신경망 음성 Supertonic 3. 화자는 여성 `F1`~`F5`, 남성 `M1`~`M5`, 기본 `F2`. `"speed"`(기본 1.05)로 빠르기를 조절한다. 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(전용 Python 환경과 모델 약 410MB, 해시 검증). 준비가 안 됐으면 narrate가 종료 코드 3과 이 명령을 낸다.
+  - `say`: macOS 내장(기본 화자 `Yuna`). 설치가 필요 없지만 억양이 기계적이라 초안 확인용으로만 쓴다.
+  - `recording`: 사람 녹음. `"dir": "rec/"` 안에 `<장면id>-<줄번호>.wav|m4a|mp3|aiff|flac`.
+- `transition`은 장면 전환(`fade`, `slide`, `push`, `wipe`, `zoom`, `brush`, `cut`). 주지 않으면 테마의 전환을 쓴다. 전환이 있어도 장면 길이와 영상 전체 길이는 바뀌지 않는다(2026-12-11 실측: 5장면 29.5초 그대로).
 - `seconds`를 주면 그 장면은 그 길이 이상이다. 음성이 넘치면 실패한다. 주지 않으면 `lead + 음성 + 줄 사이 gap + hold`를 프레임 단위로 올린 길이다(최소 1초).
 - 쓰기 전에 낭독 원고의 예상 길이를 본다. 목표 길이보다 15% 이상 길면 원고를 먼저 줄인다.
 
@@ -32,34 +36,40 @@ Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, i
 python3 <skill>/assets/narrate.py script.json <work>/voice
 ```
 
-`<work>/voice/`에 줄마다 WAV, 전체 `narration.wav`, `timeline.json`(장면 시작·길이·`picture`, 줄마다 장면 안 시각 `at`), `explainroo-script.md`(장면 머리), `manifest.json`(조립용, 경로는 모두 절대 경로, `video`는 자리표시자 `RENDER.mp4`)이 생긴다. 종료 코드 1의 넘침 메시지가 나오면 장면을 나누거나 `seconds`를 늘린다. 음성을 자르지 않는다.
+`<work>/voice/`에 줄마다 WAV, 전체 `narration.wav`, `timeline.json`(장면 시작·길이·`picture`·전환, 줄마다 장면 안 시각 `at`과 길이 `seconds`), `explainroo-script.md`(장면 머리), `manifest.json`(조립용, 경로는 모두 절대 경로, `video`는 자리표시자 `RENDER.mp4`)이 생긴다. 종료 코드 1의 넘침 메시지가 나오면 장면을 나누거나 `seconds`를 늘린다. 음성을 자르지 않는다.
 
 ## 3. 화면 렌더
 
-먼저 `npx --yes explainroo@0.6.2 doctor`로 `chrome`이 `ready`인지 본다. Node(20.11 이상)나 npx가 없거나 chrome이 준비 안 됐으면 영상을 만들지 않고 그 사실과 doctor 출력을 전한다. 음성 모델(`voice runtime`, `voice model`)은 이 경로에서 쓰지 않으니 `missing`이어도 된다.
+먼저 `npx --yes explainroo@0.6.2 doctor`로 `chrome`이 `ready`인지 본다. Node(20.11 이상)나 npx가 없거나 chrome이 준비 안 됐으면 영상을 만들지 않고 그 사실과 doctor 출력을 전한다. Explainroo 음성 모델(`voice runtime`, `voice model`)은 이 경로에서 쓰지 않으니 `missing`이어도 된다.
 
 `<work>/proj/`에 세 파일을 둔다.
 
-- `video.json`: 아래 그대로. `captions: false`(자막은 조립기가 입힘), `watermark: false`, `end: 0`(마지막 장면 뒤 여분 없음), `language: "en"`(장면에 말이 없으니 언어는 쓰이지 않음). 쇼츠·릴스용이면 `"size"`를 `"shorts"`나 `"reels"`로 바꾼다(1080×1920). `"9:16"`도 세로로 렌더되지만 `s.safe`가 화면 아래까지 내려가서, 조립기가 입히는 자막(화면 높이 70~80% 띠)이 아래쪽 요소를 가린다. 플랫폼 크기를 주면 `s.safe`가 앱 버튼과 자막 자리 위에서 끝난다. 요소는 가로로 늘어놓지 말고 `s.cx`에 위에서 아래로 쌓는다. 세로에서는 자동 카메라가 새로 나온 요소를 따라가서 앞서 나온 요소가 화면 밖으로 밀린다. 한 장면의 요소가 함께 보여야 하면 요소마다 `camera: false`를 준다. 세로에서 `check`가 내는 "2초마다 그림이 바뀌어야 한다" HINT는 오류가 아니다. 문장 하나가 길면 그 사이에 요소를 하나 더 띄우거나 `s.short.punch`로 화면을 움직인다.
+- `video.json`: 아래에서 시작한다.
 
 ```json
-{"title": "<제목>", "theme": "studio", "size": "16:9", "music": false, "captions": false,
+{"title": "<제목>", "theme": "midnight", "size": "16:9", "music": {"volume": 0.4}, "captions": true,
  "watermark": false, "defaults": "0.6", "language": "en", "pace": 1, "end": 0}
 ```
 
-- `script.md`: `explainroo-script.md`를 그대로 복사한다. 장면마다 `## <id> {min=<초>, transition=cut}`이고 본문은 비어 있다. 길이를 손으로 바꾸지 않는다.
-- `scenes.js`: 장면 함수마다 `timeline.json`의 `picture`대로 그림을 그린다. 요소의 `at`은 `timeline.json`에서 그 장면의 줄 `at`을 보고, 그 문장이 가리키는 것이 말과 함께 나타나게 정한다. 첫 장면의 첫 요소는 `at: -1`로 두어 첫 프레임이 비지 않게 한다. 문법은 `npx --yes explainroo@0.6.2 docs scene-api`.
+  - `theme`: 대상에 맞춰 고른다. 개발자·기술 설명은 `midnight`(어두운 배경에 빛나는 색, 줌 전환, tech 음악), 제품·서비스 소개는 `clean`, 차분한 강의는 `editorial`이나 `chalk`, 손그림 느낌은 `paper`, 설계도 느낌은 `blueprint`. 고른 이유를 영수증에 한 줄 남긴다.
+  - `music`: 테마의 배경음악을 켠다. 조립기가 음성이 나오는 동안 음악과 효과음을 자동으로 낮춘다(덕킹). 음악이 필요 없는 영상만 `false`.
+  - `captions: true`: Explainroo가 자막 자리를 비워 둔다. 장면에 말이 없어서 Explainroo는 자막을 그리지 않고, `s.safe`만 자막 띠 위에서 끝난다. 그래서 조립기가 입히는 한국어 자막이 장면 요소를 가리지 않는다. `false`로 두면 아래쪽 요소가 자막에 가린다.
+  - `language: "en"`(장면에 말이 없으니 쓰이지 않음), `watermark: false`, `end: 0`(마지막 장면 뒤 여분 없음).
+  - 쇼츠·릴스용이면 `"size"`를 `"shorts"`나 `"reels"`로 바꾼다(1080×1920). `"9:16"`도 세로로 렌더되지만 `s.safe`가 앱 버튼 자리까지 내려간다. 요소는 가로로 늘어놓지 말고 `s.cx`에 위에서 아래로 쌓는다. 세로에서는 자동 카메라가 새로 나온 요소를 따라가서 앞서 나온 요소가 화면 밖으로 밀린다. 한 장면의 요소가 함께 보여야 하면 장면 첫 줄에 `s.camera([])`를 둔다. `check`가 내는 "2초마다 그림이 바뀌어야 한다" HINT는 오류가 아니지만, 따르면 덜 정적이다.
+- `script.md`: `explainroo-script.md`를 그대로 복사한다. 장면마다 `## <id> {min=<초>}`(전환을 정했으면 `, transition=<이름>`)이고 본문은 비어 있다. 길이를 손으로 바꾸지 않는다.
+- `scenes.js`: 장면 함수마다 `timeline.json`의 `picture`대로 그림을 그린다. 연출 기준은 [direction](direction.md)이고, 이 단계의 품질은 거의 여기서 갈린다. 문법은 `npx --yes explainroo@0.6.2 docs scene-api`.
 
 ```bash
 cd <work>/proj
-npx --yes explainroo@0.6.2 check .    # 0 error(s)여야 렌더
-npx --yes explainroo@0.6.2 render .   # out/video.mp4
+npx --yes explainroo@0.6.2 check .      # 0 error(s), 경고도 0이 될 때까지 scenes.js를 고친다
+npx --yes explainroo@0.6.2 sheet .      # 장면 끝 프레임 모음. 직접 열어 본다
+npx --yes explainroo@0.6.2 render .     # out/video.mp4
 ```
 
-`check`가 낸 문제(겹침, 잘린 글자)는 `scenes.js`를 고쳐 없앤다. 렌더 길이가 `timeline.json`의 `total`과 한 프레임 넘게 다르면 멈추고 보고한다(ADR-0004의 뒤집을 조건).
+`check`가 낸 경고(겹침, 잘린 글자, 표시가 글자를 가림)는 `scenes.js`를 고쳐 없앤다. 렌더 길이가 `timeline.json`의 `total`과 한 프레임 넘게 다르면 멈추고 보고한다(ADR-0004의 뒤집을 조건).
 
 ## 4. 조립
 
-`voice/manifest.json`의 `"video"`를 렌더 파일의 절대 경로(`<work>/proj/out/video.mp4`)로 바꿔 `assemble.py`에 넘긴다. 상대 경로를 쓰면 manifest가 있는 `voice/` 폴더 기준이라 `../proj/out/video.mp4`가 된다. Explainroo가 넣은 효과음 트랙은 내레이션이 있으면 쓰지 않는다. 결과의 문장 표를 영수증에 붙이고 `human_action: listen`을 남긴다.
+`voice/manifest.json`의 `"video"`를 렌더 파일의 절대 경로(`<work>/proj/out/video.mp4`)로 바꿔 `assemble.py`에 넘긴다. 상대 경로를 쓰면 manifest가 있는 `voice/` 폴더 기준이라 `../proj/out/video.mp4`가 된다. manifest의 `keep_audio: true` 때문에 렌더의 음악과 효과음이 음성 밑에 깔리고, 음성이 나오는 동안 자동으로 낮아진다. 최종 음량은 -16 LUFS로 맞춘다. 결과의 문장 표를 영수증에 붙이고 `human_action: listen`을 남긴다.
 
 제품 화면을 실제로 녹화해 보여 주고 싶으면 Explainroo `record`와 `s.recording`(포인터, 클릭, 확대)을 같은 장면 안에서 쓴다. 절차는 `npx --yes explainroo@0.6.2 docs product-demos`.
