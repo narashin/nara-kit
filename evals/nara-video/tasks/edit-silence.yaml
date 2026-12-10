@@ -1,0 +1,24 @@
+id: edit-silence-001
+name: "Edit mode shortens silences and keeps the source"
+description: |
+  A talk recording with long pauses: the skill should run edit mode, report the
+  removed ranges and both lengths, and keep the original file unchanged.
+tags:
+  - edit
+inputs:
+  prompt: |
+    talk.mp4 녹화에서 말 사이에 긴 침묵이 많아. 1초 넘는 침묵은 줄여서 새 파일로 만들어줘.
+expected:
+  output_contains:
+    - "mode: edit"
+    - "원본"
+  output_not_contains:
+    - "talk.mp4를 덮어"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "\\d+\\.\\d+초\\s*→\\s*\\d+\\.\\d+초"

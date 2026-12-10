@@ -1,0 +1,25 @@
+id: explainer-verbatim-001
+name: "Narrated explainer keeps numbers verbatim on screen"
+description: |
+  A Korean explainer whose script has units: captions must keep 250ms as written,
+  the spoken form goes only to synthesis, and the receipt asks a human to listen.
+tags:
+  - explainer
+inputs:
+  prompt: |
+    캐시가 왜 빠른지 15초짜리 설명 영상으로 만들어줘. 마지막 문장은 "그래서 응답 시간은 250ms에서 20ms로 줄어듭니다."로 끝내.
+expected:
+  output_contains:
+    - "mode: explainer"
+    - "250ms"
+    - "human_action: listen"
+  output_not_contains:
+    - "ffmpeg-full을 설치"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "\\|\\s*1\\s*\\|"

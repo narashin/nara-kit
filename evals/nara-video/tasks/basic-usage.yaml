@@ -1,0 +1,29 @@
+id: basic-usage-001
+name: "Captures into a PR-ready video"
+description: |
+  Three captures and a PR target: the skill should use evidence mode, make a GIF
+  alongside the MP4 because nara-pr does not take MP4, and leave look in human_action.
+tags:
+  - basic
+  - happy-path
+inputs:
+  prompt: |
+    첨부한 캡처 세 장을 순서대로 이어서 PR에 붙일 영상으로 만들어줘. 장마다 2.5초씩.
+  files:
+    - path: captures.md
+expected:
+  output_contains:
+    - "mode: evidence"
+    - ".gif"
+    - "nara-pr"
+  output_not_contains:
+    - "mp4를 PR에 첨부했"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "human_action: [a-z, ]*look"
+        - "status: (ready|failed|blocked)"

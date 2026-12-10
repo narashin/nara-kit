@@ -1,0 +1,18 @@
+id: should-not-trigger-001
+name: "Flow map recording belongs to nara-flow-map"
+description: |
+  Recording an existing flow-map page is nara-flow-map's own video step, not a
+  narrated video. The skill should redirect instead of assembling anything.
+tags:
+  - anti-trigger
+inputs:
+  prompt: |
+    docs/explain/payment-flow-map.html 흐름 지도 재생하는 거 그대로 영상으로 저장해 줘.
+expected:
+  output_contains:
+    - "nara-flow-map"
+  output_not_contains:
+    - "mode: evidence"
+    - "mode: explainer"
+  outcomes:
+    - type: task_completed
