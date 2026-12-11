@@ -21,7 +21,7 @@ python3 <skill>/assets/assemble.py --self-test
 | `narration` | 아니요 | `{"wav": "n.wav", "synthetic": true, "engine": "supertonic", "voice": "F2"}`. 영상 시작에 맞춰 이미 시간이 짜인 WAV 하나. 영상보다 길면 실패. video 모드에서 영상 안에 이미 음성이 들어 있으면 `wav` 대신 `"embedded": true`(원래 소리를 그대로 쓰고 고지만 붙임) |
 | `captions` | 아니요 | `[{"start": 0.3, "end": 4.6, "text": "화면에 보일 원문"}]`. 시간순, 겹침 없음, 영상 길이 안. 한 자막은 두 줄까지 |
 | `motion_check` | 아니요 | `true`면 화면이 얼마나 움직이는지 재서 검사에 넣는다. video 모드는 자막 입히기 전 원본을 잰다. 움직이는 구간(0.25초 단위, 160×90 회색조 평균 차이 0.5 초과) 50% 이상, 가장 긴 정지 3초 이하. 설명 영상용(narrate가 켬). 캡처 슬라이드에는 켜지 않는다 |
-| `captions_burned` | 아니요 | `true`면 자막이 이미 영상에 그려져 있다는 뜻. 다시 그리지 않고 SRT, 문장 표, 장면 모음만 만든다(character 결과용) |
+| `captions_burned` | 아니요 | `true`면 자막이 이미 영상에 그려져 있다는 뜻. 다시 그리지 않고 SRT, 문장 표, 장면 모음만 만든다(외부 도구가 자막까지 그린 렌더용) |
 | `fps` | 아니요 | frames의 fps. 기본 30. video는 원본 값을 씀 |
 | `gif` | 아니요 | `true`면 같은 내용의 GIF(10fps, 긴 변 960 이하)를 함께 만듦 |
 | `font` | 아니요 | 한글 글꼴 경로. 없으면 `NARA_VIDEO_FONT` 환경 변수, Pretendard, Apple SD Gothic Neo, Noto Sans CJK 순으로 찾음. 한글을 그리지 못하는 글꼴은 준비 안 됨(3)으로 거절 |

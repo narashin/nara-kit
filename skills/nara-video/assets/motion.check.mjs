@@ -27,8 +27,8 @@ const dots = [0.2, 0.7, 1.2, 1.7].map((t) => frame({ steps: [{ at: 0, pose: 'thi
 check(dots.join() === '1,2,3,1', 'think dots appear one by one and cycle', dots.join());
 const texts = [];
 ctx.fillText = (txt, x, y) => texts.push([txt, Math.round(x), Math.round(y)]);
-frame({ size: 143, label: '지민', steps: [{ at: 0, pose: 'walk', dx: 100, dur: 1 }] }, 0.5);
-check(texts.length === 1 && texts[0][0] === '지민' && texts[0][1] === 150 && texts[0][2] < 500 - 45 - 82 - 16,
+frame({ size: 143, label: '고객', steps: [{ at: 0, pose: 'walk', dx: 100, dur: 1 }] }, 0.5);
+check(texts.length === 1 && texts[0][0] === '고객' && texts[0][1] === 150 && texts[0][2] < 500 - 45 - 82 - 16,
   'label follows the figure above its head', JSON.stringify(texts));
 const fills = [];
 const actx = new Proxy({}, {

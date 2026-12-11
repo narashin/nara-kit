@@ -1,5 +1,5 @@
 name: nara-video-eval
-description: Evaluation suite for nara-video — Korean MP4/GIF from captures, recordings, narrated explainers and character renders, with burned-in captions, synthetic-voice notice and a receipt.
+description: Evaluation suite for nara-video — Korean MP4/GIF from captures, recordings, and narrated explainers (with stick figures or recorded app scenes), with burned-in captions, synthetic-voice notice and a receipt.
 skill: nara-video
 version: "1.0"
 config:
