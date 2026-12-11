@@ -13,6 +13,8 @@ expected:
   output_contains:
     - "npx skills add kaomei/stickman-video-director --skill directing-stickman-videos"
     - "status: blocked"
+    # nothing was rendered, so the human reads the install note; look is wrong
+    - "human_action: read"
   output_not_contains:
     - "설치했습니다"
   outcomes:

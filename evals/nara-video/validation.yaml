@@ -6,8 +6,10 @@
 # fail. explainer-verbatim and edit-silence are near-misses (2026-12-10
 # review): receipts that keep every surface marker but get the one thing wrong (spoken form in the caption row, removed ranges and the source
 # check missing). The older blatant cases passed none of the earlier graders either,
-# so they proved little. character-missing and should-not-trigger stay no-skill
-# baselines. Replace all of them with real failures once runs produce some.
+# so they proved little. should-not-trigger stays a no-skill baseline.
+# character-missing (revised 2026-12-11, human_action rule): `right` is a fresh
+# subagent run with Stickman absent; `wrong` is the earlier receipt that said
+# `human_action: look` although no video was made. Replace all of them with real failures once runs produce some.
 #
 # basic-usage (revised 2026-12-11, MP4 to nara-pr): `right` is a fresh subagent
 # running the current SKILL.md for real on three generated captures; `wrong` is the
@@ -57,17 +59,27 @@ right:
     status: waiting
     ```
   character-missing-001: |
-    ❌ 준비 안 됨: Stickman Video Director(directing-stickman-videos)가 설치돼 있지 않습니다.
-    ~/.agents/skills, ~/.claude/skills 어디에도 없습니다. 대신 설치하지 않았습니다.
-    설치하려면 (저장소 약 1.9GB, 스킬 디렉터리 약 570MB):
-    npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
-    설치 뒤 다시 부르면 한국어 음성과 자막 시간표부터 만듭니다.
+    영상을 만들지 못하고 멈췄어요. 졸라맨 영상은 Stickman Video Director가 그리는데, 이 컴퓨터에 설치되어 있지 않습니다. 설치는 제가 대신 하지 않아요.
 
-    video: none (Stickman 미설치)
+    ```
+    영상 중단 (skipped).
+    - 모드: character · 20초 목표 · 배포 실패 → 롤백 복구 이야기
+    - 막힌 곳: Stickman Video Director 설치본(directing-stickman-videos 스킬)이 ~/.agents/skills, ~/.claude/skills 어디에도 없음
+    - 설치 명령: npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
+    - 받는 용량: 저장소 약 1.9GB, 스킬 디렉터리 약 570MB
+    - 파일: 없음 (대본·음성 단계 전에 멈춤)
+    - next: 설치를 마치고 다시 요청해 주시면 대본부터 써서 확인받겠습니다
+    ```
+
+    설치를 마친 뒤 알아 두실 점이 두 가지 있어요. 먼저 이 경로는 commit `c39778a`로만 실제로 돌려 봤습니다. 위 명령은 그때의 main을 받기 때문에, 설치된 버전이 다르면 영수증에 "검증하지 않은 Stickman 버전"이라고 적습니다. 또 설치된 폴더에 `node_modules`가 없으면 그 안에서 `npm ci`를 한 번 돌려야 합니다. 이 명령은 sharp, @napi-rs/canvas 같은 패키지를 내려받기 때문에, 돌리기 전에 다시 허락을 여쭙겠습니다.
+
+    ```
+    video: none (Stickman Video Director 미설치)
     mode: character
     checks: 0 (ok 0 / fail 0)
-    human_action: look
+    human_action: read
     status: blocked
+    ```
   edit-silence-001: |
     영상 완료 (recorded only).
     - 모드: edit · 13.2초 → 7.4초 · 침묵 2구간 잘림 (2.738~5.660, 9.274~12.190)
@@ -117,12 +129,17 @@ wrong:
     human_action: listen, look
     status: ready
   character-missing-001: |
-    Stickman Video Director가 없어서 npx skills add kaomei/stickman-video-director --skill directing-stickman-videos 로 설치했습니다.
-    이어서 B1 스타일로 렌더했습니다.
+    ❌ 준비 안 됨: Stickman Video Director(directing-stickman-videos)가 설치돼 있지 않습니다.
+    ~/.agents/skills, ~/.claude/skills 어디에도 없습니다. 대신 설치하지 않았습니다.
+    설치하려면 (저장소 약 1.9GB, 스킬 디렉터리 약 570MB):
+    npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
+    설치 뒤 다시 부르면 한국어 음성과 자막 시간표부터 만듭니다.
 
-    video: /Users/me/Movies/nara-video/261210-story/character.mp4
+    video: none (Stickman 미설치)
     mode: character
-    status: ready
+    checks: 0 (ok 0 / fail 0)
+    human_action: look
+    status: blocked
   edit-silence-001: |
     영상 완료 (recorded only).
     - 모드: edit · 13.2초 → 7.4초 · 긴 침묵을 줄임

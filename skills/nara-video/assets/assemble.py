@@ -301,7 +301,7 @@ def build(manifest_path, out_dir, name=None):
                 inputs += ["-i", str(resolve(f["path"]))]
                 chain.append(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
                              f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2:color=white,setsar=1,format=yuv420p,"
-                             f"loop=loop={n - 1}:size=1:start=0,setpts=N/({fps}*TB)[f{i}]")
+                             f"loop=loop={n - 1}:size=1:start=0,settb=1/{fps},setpts=N[f{i}]")
             chain.append("".join(f"[f{i}]" for i in range(len(frames))) + f"concat=n={len(frames)}:v=1:a=0[base]")
             source_audio = embedded = False
             if narration and narration.get("embedded"):
@@ -345,7 +345,8 @@ def build(manifest_path, out_dir, name=None):
             caption_rects.append(rect)
             inputs += ["-i", str(png)]
             idx = sum(1 for x in inputs if x == "-i") - 1
-            chain.append(f"[{last}][{idx}:v]overlay={rect[0]}:{rect[1]}:enable='between(t,{c['start']:.3f},{c['end']:.3f})'[c{i}]")
+            # frame-number window: a between(t, ...) window switched captions 2 frames late at slide boundaries
+            chain.append(f"[{last}][{idx}:v]overlay={rect[0]}:{rect[1]}:enable='gte(n,{round(c['start'] * fps)})*lt(n,{round(c['end'] * fps)})'[c{i}]")
             last = f"c{i}"
         disclosure, drect = None, None
         if synthetic:
@@ -473,6 +474,22 @@ def self_test():
         # captions only inside their window
         cap_box = (600, 600, 680, 640)
         assert pixels(mp4, 1.5, cap_box) != pixels(mp4, 3.0, cap_box), "caption 2 must show at 1.5s and not at 3.0s"
+        # captions switch on their exact frame: 1.2s at 30fps is frame 36 (time-based enable lagged 2 frames)
+        def nth(k):
+            return subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(mp4), "-vf",
+                                   f"select=eq(n\\,{k}),crop=80:40:600:600", "-frames:v", "1", "-f", "rawvideo",
+                                   "-pix_fmt", "rgb24", "-"], check=True, capture_output=True).stdout
+        def dist(a, b):
+            return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+        before, first, later = nth(35), nth(36), nth(40)
+        # silent stills keep every frame: the PNG input's time base dropped one frame before settb
+        (tmp / "q.json").write_text(json.dumps({"mode": "frames", "fps": 30, "frames": [
+            {"path": f"f{i}.png", "seconds": 2.5} for i in range(3)]}), encoding="utf-8")
+        q = build(tmp / "q.json", tmp / "out", "quiet")
+        count = run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
+                     "stream=nb_read_frames", "-of", "csv=p=0", q["files"]["mp4"]]).strip()
+        assert count == "225", f"7.5s at 30fps must be 225 frames, got {count}"
+        assert dist(before, first) > 20 and dist(first, later) < 5, "caption 2 must appear exactly at frame 36"
         # the notice is actually drawn, and absent when the voice is a human recording
         manifest_h = manifest | {"narration": {"wav": "n.wav", "synthetic": False}}
         (tmp / "h.json").write_text(json.dumps(manifest_h, ensure_ascii=False), encoding="utf-8")

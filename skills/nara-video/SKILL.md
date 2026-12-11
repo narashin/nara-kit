@@ -111,7 +111,7 @@ human_action: listen, look | listen | look | read
 status: ready | failed | blocked | waiting
 ```
 
-`status: waiting`은 대본 확인에서 멈춘 경우다. 이때 `video: none (대본 확인 대기)`, `checks: 0`, `human_action: read`. `status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비, character의 Stickman 미설치가 여기에 든다. 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
+`status: waiting`은 대본 확인에서 멈춘 경우다. 이때 `video: none (대본 확인 대기)`, `checks: 0`, `human_action: read`. `status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비, character의 Stickman 미설치가 여기에 든다. 이때 만든 영상이 없으니 `video: none (<무엇이 없는지>)`, `human_action: read`(안내를 읽고 설치할지 정한다). 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
 
 ## Error Handling (if-then)
 
