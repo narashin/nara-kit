@@ -10,6 +10,7 @@ Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, i
 {
   "title": "재시도",
   "voice": {"engine": "supertonic", "voice": "F2", "speed": 1.05},
+  "look": {"theme": "midnight", "music": "tech"},
   "lead": 0.3, "hold": 0.6, "gap": 0.25, "fps": 30,
   "scenes": [
     {"id": "problem", "picture": "외부 API 상자에 빨간 X가 뜬다",
@@ -31,6 +32,7 @@ Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, i
   - `supertonic`(기본): 로컬 신경망 음성 Supertonic 3. 화자는 여성 `F1`~`F5`, 남성 `M1`~`M5`, 기본 `F2`. `voice` 안의 `"speed"`(기본 1.05)로 빠르기를 조절한다. 같은 문장은 실행마다 같은 소리·길이로 나온다. 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(모델과 전용 Python 환경 약 530MB, 해시 검증). 설치를 누가 언제 돌리는지는 SKILL.md 첫 문단을 따른다. 준비가 안 됐으면 narrate가 종료 코드 3과 이 명령을 낸다.
   - `say`: macOS 내장(기본 화자 `Yuna`). 설치가 필요 없지만 억양이 기계적이라 초안 확인용으로만 쓴다.
   - `recording`: 사람 녹음. `"dir": "rec/"` 안에 `<장면id>-<줄번호>.wav|m4a|mp3|aiff|flac`.
+- `look`은 화면 테마와 배경음악이다. 대본 확인 때 고른 값과 다른 후보를 함께 보여 주고(아래 "대본 확인"), 사용자가 바꾸라고 하면 이 두 값만 고친다. 음성에는 영향이 없어서 음성을 다시 만들지 않는다. 3단계 `video.json`의 `theme`과 `music`이 이 값을 따른다. narrate는 이 키를 읽지 않는다.
 - `transition`은 장면 전환(`fade`, `slide`, `push`, `wipe`, `zoom`, `brush`, `cut`). 주지 않으면 테마의 전환을 쓴다. 글자가 있는 장면은 비우거나 `fade`로 둔다([direction](direction.md)). 이 예시가 `push`였을 때 그대로 베껴 쓴 대본이 나왔다. 전환이 있어도 장면 길이와 영상 전체 길이는 바뀌지 않는다(2026-12-11 실측: 5장면 29.5초 그대로).
 - `seconds`를 주면 그 장면은 그 길이 이상이다. 음성이 넘치면 실패한다. 주지 않으면 `lead + 음성 + 줄 사이 gap + hold`를 프레임 단위로 올린 길이다(최소 1초).
 - 길이는 narrate 뒤 `timeline.json`의 `total`로 본다(Supertonic 한국어는 초당 약 7~8글자). 목표보다 15% 넘게 길면 원고를 줄이고, 15% 넘게 짧으면 문장을 더하거나 장면 `seconds`로 여백을 늘린다.
@@ -72,6 +74,28 @@ Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, i
 
 표 아래에 `안 다룸:` 줄을 둔다. 다 다뤘으면 `안 다룸: 없음`.
 
+표 위에는 고른 화면 테마와 배경음악을 이유와 함께 한 줄로, 그 아래에 다른 후보를 한 줄로 적는다. 사용자가 이 줄을 보고 "테마 paper", "음악 calm"처럼 한마디로 바꿀 수 있게 하기 위해서다(2026-12-11 요청: 처음 영상에서 음악이 테마를 따라 tech로 정해진 것을 보고 나서야 바꿀 수 있는지 물었다).
+
+```
+모양: 테마 midnight (기술 설명이라 어두운 배경에 빛나는 색) · 음악 tech · 음량 0.2
+다른 후보: 테마 studio · clean · paper · editorial · chalk · blueprint · 단색 / 음악 warm · calm · upbeat · playful · 없음
+```
+
+| 테마 | 모습 | 테마 기본 음악 | 어울리는 영상 |
+|---|---|---|---|
+| `midnight` | 어두운 배경에 빛나는 색, 줌 전환 | tech | 개발자·기술 설명 |
+| `studio` | 밝은 배경에 흰 카드 | upbeat | 밝고 차분한 사내 공유 |
+| `clean` | 평평한 카드와 옅은 그림자 | upbeat | 제품·서비스 소개 |
+| `paper` | 따뜻한 종이에 마커 그림 | warm | 손그림 느낌, 생활·요리 |
+| `editorial` | 잡지 같은 세리프 제목과 가는 선 | calm | 강의, 읽을거리 |
+| `chalk` | 초록 칠판에 분필 | calm | 강의 |
+| `blueprint` | 파란 설계도에 흰 선 | tech | 구조·설계 설명 |
+| 단색 | 사용자가 고른 한 색, 무늬 없음 | 고른 테마를 따름 | 군더더기 없이 화면에 집중 |
+
+- 음악은 테마 기본값을 그대로 쓰지 않고 내용에 맞춰 고른다: 생활·요리 `warm`, 강의 `calm`, 제품 소개 `upbeat`, 기술 `tech`, 가벼운 주제 `playful`. 마이야르 반응 영상에 midnight 기본 음악 tech가 붙었을 때 사용자가 다른 음악을 궁금해했다.
+- 단색은 내장 테마가 아니라 프로젝트의 테마 파일이다: `{"extends": "midnight", "name": "solid", "bg": "#0f2a2a", "background": "plain"}`를 `proj/solid-look.json`에 두고 `video.json`의 `"theme": "solid-look.json"`. 이때 `ambience`는 `{ count: 0 }`으로 입자를 끈다. `wash`를 남기면 장면 색감이 단색 위에 옅게 흐르고, 완전한 단색을 원하면 `wash`도 뺀다(2026-12-11 마이야르 영상 `still`로 확인: 별 없이 짙은 청록 단색).
+- `motion.js`의 입자와 빛은 어두운 배경에 맞춰 만들었다. 밝은 테마(studio, clean, paper, editorial)를 고르면 렌더 전에 `still`로 입자가 지저분하지 않은지 보고, 지저분하면 `ambience`에 `{ count: 0 }`을 준다.
+
 - "진행"이나 같은 뜻의 답을 받으면 2단계로 간다. 답이 없으면 진행하지 않는다.
 - 번호로 고칠 곳을 받으면 그 줄만 고치고 표를 다시 보여 준다.
 - `대본만`으로 불렸으면 여기서 끝낸다. 나중에 그 `script.json` 경로를 주고 다시 부르면 확인 없이 2단계부터 한다.
@@ -93,12 +117,12 @@ Node, chrome, Playwright ffmpeg는 [준비 점검](../SKILL.md)의 `preflight.py
 - `video.json`: 아래에서 시작한다.
 
 ```json
-{"title": "<제목>", "theme": "midnight", "size": "16:9", "music": {"volume": 0.2}, "captions": true,
+{"title": "<제목>", "theme": "<look.theme>", "size": "16:9", "music": {"style": "<look.music>", "volume": 0.2}, "captions": true,
  "watermark": false, "defaults": "0.6", "language": "en", "pace": 1, "end": 0}
 ```
 
-  - `theme`: 대상에 맞춰 고른다. 개발자·기술 설명은 `midnight`(어두운 배경에 빛나는 색, 줌 전환, tech 음악), 제품·서비스 소개는 `clean`, 밝고 차분한 사내 공유는 `studio`, 강의는 `editorial`이나 `chalk`, 손그림 느낌은 `paper`, 설계도 느낌은 `blueprint`. 고른 이유를 영수증에 한 줄 남긴다.
-  - `music`: 테마의 배경음악을 켠다. 음량 기본은 0.2다(0.4는 음성 밑에서도 크다는 청취 피드백, 2026-12-11). 조립기가 음성이 나오는 동안 음악과 효과음을 자동으로 낮춘다(덕킹). 음악이 필요 없는 영상만 `false`.
+  - `theme`: 대본의 `look.theme`. 고르는 기준과 후보는 1단계 "대본 확인"의 표에 있다. 고른 이유를 영수증에 한 줄 남긴다.
+  - `music`: `{"style": <look.music>, "volume": 0.2}`. `look.music`이 `없음`이면 `false`. 음량 기본은 0.2다(0.4는 음성 밑에서도 크다는 청취 피드백, 2026-12-11). 조립기가 음성이 나오는 동안 음악과 효과음을 자동으로 낮춘다(덕킹). 음악이 필요 없는 영상만 `false`.
   - `captions: true`: Explainroo가 자막 자리를 비워 둔다. 장면에 말이 없어서 Explainroo는 자막을 그리지 않고, `s.safe`만 자막 띠 위에서 끝난다(16:9에서 1004px → 871px). 한 줄 자막은 장면 요소를 가리지 않는다. 두 줄 자막은 위로 약 30px 더 올라오므로 요소의 아래 끝을 `s.safe` 높이의 90% 위에 둔다. `false`로 두면 아래쪽 요소가 자막에 가린다. 쇼츠·릴스는 반대로 `false`다. 세로에서 Explainroo가 비우는 띠(화면 높이 55~65%)는 조립기 자막 자리(80% 위)와 달라서, `true`면 장면이 위쪽에 갇히고 그 띠에 걸친 요소마다 경고가 난다. `false`면 `s.safe`가 화면 높이 15~65%로 넓어지고 조립기 자막은 그 아래에 놓인다(2026-12-11 PR 숏츠 실측).
   - `language: "en"`(장면에 말이 없으니 쓰이지 않음), `watermark: false`, `end: 0`(마지막 장면 뒤 여분 없음).
   - 쇼츠·릴스용이면 `"size"`를 `"shorts"`나 `"reels"`로 바꾼다(1080×1920). `"9:16"`도 세로로 렌더되지만 `s.safe`가 앱 버튼 자리까지 내려간다. 요소는 가로로 늘어놓지 말고 `s.cx`에 위에서 아래로 쌓는다. 세로에서는 자동 카메라가 새로 나온 요소를 따라가서 앞서 나온 요소가 화면 밖으로 밀린다. 한 장면의 요소가 함께 보여야 하면 장면 첫 줄에 `s.camera([])`를 둔다. `check`가 내는 "2초마다 그림이 바뀌어야 한다" HINT는 오류가 아니지만, 따르면 덜 정적이다.

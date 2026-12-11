@@ -59,14 +59,14 @@ description: >-
 
 절차 전문은 [explainer](references/explainer.md)에 있다. 시작 전에 읽는다. 순서는 바꾸지 않는다.
 
-1. 내용 지도(왜, 무엇, 어떻게, 안 보이는 규칙, 헷갈리는 경우, 그래서)를 재료에서 먼저 채우고, 그걸로 대본 JSON을 쓰고 멈춘다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`), 필요하면 연출 지시(`direction`)를 두고, 그 줄의 각도(`angle`)와 근거(`source`)를 단다. 사실 대조와 길이 어림은 [explainer](references/explainer.md) 1단계의 "대본 쓰기"를 따른다. 결과 폴더에 `script.json`으로 저장하고 대본 표를 보여 준 뒤, "진행"을 받아야 2단계로 간다. 답이 없으면 음성을 만들지 않는다. 사용자가 대본 파일을 줬으면 확인 없이 2단계로 간다. `대본만`으로 불렸으면 표를 보여 주고 끝낸다.
+1. 내용 지도(왜, 무엇, 어떻게, 안 보이는 규칙, 헷갈리는 경우, 그래서)를 재료에서 먼저 채우고, 그걸로 대본 JSON을 쓰고 멈춘다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`), 필요하면 연출 지시(`direction`)를 두고, 그 줄의 각도(`angle`)와 근거(`source`)를 단다. 사실 대조와 길이 어림은 [explainer](references/explainer.md) 1단계의 "대본 쓰기"를 따른다. 화면 테마와 배경음악(`look`)도 내용에 맞춰 골라 함께 적는다. 결과 폴더에 `script.json`으로 저장하고 대본 표와 고른 모양, 다른 후보를 보여 준 뒤, "진행"을 받아야 2단계로 간다. 답이 없으면 음성을 만들지 않는다. 사용자가 대본 파일을 줬으면 확인 없이 2단계로 간다. `대본만`으로 불렸으면 표를 보여 주고 끝낸다.
 2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다(기본 Supertonic 3, 화자 `F2`). 장면 길이는 실측 음성 길이에서 나온다.
 3. Explainroo `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. 모든 장면에 `assets/motion.js`의 움직임(배경 입자, 흐르는 점, 퍼지는 고리)을 깐다. `check` 경고 0, `sheet`를 직접 본 뒤 렌더한다.
 4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다. 렌더의 음악과 효과음은 음성 밑에 깔리고 음성이 나오는 동안 낮아진다. 최종 음량은 -16 LUFS.
 5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다. Supertonic은 같은 문장을 늘 같은 소리·길이로 만들어서, 고치지 않은 줄의 시각은 그대로다. 고친 줄이 든 장면과 그 뒤 장면의 시작만 밀리므로 `scenes.js`는 그 장면들의 `at`만 다시 본다.
 
 
-장면에 그린 그림 대신 실제 앱 화면을 넣으려면(PR에서 바뀐 화면을 보여 주는 영상 등) [화면 장면](references/recording-scene.md)을 따른다(예전 이름 "녹화 장면"). 앱을 띄울 수 있으면 Explainroo `record`로 녹화하고 클릭과 확대를 대사 시각에 묶고, 캡처만 있으면 캡처마다 볼 곳으로 확대하고 강조 표시를 얹는다. 화면 움직임 검사는 끈다(`"motion_check": false`). 앱 녹화는 동작 사이에 멈춰 있어서 그 기준에 맞지 않는다. `evidence`는 캡처나 녹화를 꾸밈없이 이어 붙인다. 리뷰 근거용 전·후 비교면 evidence, 동작을 보여 주는 영상이면 녹화 장면이다.
+장면에 그린 그림 대신 실제 앱 화면을 넣으려면(PR에서 바뀐 화면을 보여 주는 영상 등) [화면 장면](references/recording-scene.md)을 따른다(예전 이름 "녹화 장면"). 앱을 띄울 수 있으면 Explainroo `record`로 녹화하고 클릭과 확대를 대사 시각에 묶고, 캡처만 있으면 캡처마다 볼 곳으로 확대하고 강조 표시를 얹는다. 앱을 띄울 수 없거나 캡처에 가릴 값이 많으면 캡처를 보고 화면을 `s.ui`로 다시 그려 한 판 위에 두고 카메라가 화면 사이를 옮겨 다니게 한다. 화면 움직임 검사는 끈다(`"motion_check": false`). 앱 녹화는 동작 사이에 멈춰 있어서 그 기준에 맞지 않는다. `evidence`는 캡처나 녹화를 꾸밈없이 이어 붙인다. 리뷰 근거용 전·후 비교면 evidence, 동작을 보여 주는 영상이면 녹화 장면이다.
 ## edit: 녹화 다듬기
 
 [assets/cut.py](assets/cut.py)가 소리 크기로 침묵을 찾아 줄이고(기본: 1초 이상인 침묵을 0.3초만 남김), `--cut 시작-끝`으로 준 구간을 뺀다. 말 단위로 자르지는 않는다. 한국어 음성 인식이 없어서다.
@@ -89,6 +89,10 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 4. 렌더 결과를 `"narration": {"embedded": true, ...}`와 narrate.py의 `captions`, `"captions_burned": true`를 담은 manifest로 조립한다. 고지가 붙고, 자막은 다시 그리지 않은 채 SRT와 문장 표만 만들어진다.
 5. Stickman 시각 승인을 거치지 않은 프리뷰면 영수증에 그렇게 적는다.
 
+## 시그니처 마무리 (요청할 때만)
+
+"시그니처", "사인 넣어"라고 할 때만 조립된 MP4에 `python3 <skill>/assets/outro.py <mp4> <결과 폴더> --style full|sign`을 돌린다. 둘 다 본편의 소리와 화면이 마지막 문장 뒤에서 페이드아웃되고, 검은 화면 1.2초 뒤에 나온다. `full`은 캐릭터가 유리를 깨고 사인이 써지고, `sign`은 오른쪽 아래 작은 사인만이다. 스타일을 말하지 않았으면 묻는다. 캐릭터 이미지와 사인 글자는 `~/.config/nara-video/signature.json`(`sign`, `full`이면 `image`)에서 읽고, 없으면(종료 코드 3) 물어서 만든다. 저장소에는 넣지 않는다. 결과는 새 파일 `<이름>-signature.mp4`이고 영수증 `video:`가 이 파일을 가리킨다.
+
 ## Output (receipt)
 
 ```
@@ -106,8 +110,10 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 대본 작성 (recorded only).
 - 대상: PM (가정) · 장면 4 · 줄 5 · 예상 약 16초
 - 파일: ~/Movies/nara-video/261212-upload-progress/script.json
-| # | 장면 | 화면 원문 | 낭독 원고 | 그림·연출 |
-- next: 고칠 줄 번호를 말하거나 "진행"
+모양: 테마 studio (사내 공유라 밝고 차분하게) · 음악 upbeat · 음량 0.2
+다른 후보: 테마 midnight · clean · paper · editorial · chalk · blueprint · 단색 / 음악 warm · calm · tech · playful · 없음
+| # | 장면 | 각도 | 화면 원문 | 낭독 원고 | 그림·연출 | 근거 |
+- next: 고칠 줄 번호, 바꿀 테마·음악을 말하거나 "진행"
 ```
 
 explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아래 줄에 고른 모양과 이유 한 줄을 더한다. explainer는 `- 테마:`(Explainroo 테마), character는 `- 스타일:`(Stickman 스타일).
