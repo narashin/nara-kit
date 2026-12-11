@@ -4,15 +4,15 @@
 
 ## 0. 설치 확인
 
-설치본(`directing-stickman-videos` 스킬)의 디렉터리를 찾는다. 보통 `~/.agents/skills/directing-stickman-videos` 또는 `~/.claude/skills/directing-stickman-videos`다. 없으면 설치하지 않고 멈춘다. 사용자에게 아래 명령과 용량(저장소 약 1.9GB, 스킬 디렉터리 약 570MB)을 알린다.
+설치본(`directing-stickman-videos` 스킬)의 디렉터리를 찾는다. 보통 `~/.agents/skills/directing-stickman-videos` 또는 `~/.claude/skills/directing-stickman-videos`다. 없으면 [준비 점검](../SKILL.md)에서 설치할지 묻고, 허락을 받으면 아래 명령으로 설치한다(저장소 약 1.9GB, 스킬 디렉터리 약 570MB).
 
 ```bash
-npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
+npx --yes skills add kaomei/stickman-video-director --skill directing-stickman-videos -g -y
 ```
 
 이 경로를 실제로 돌려 본 것은 commit `c39778a`이고, 위 명령은 그 시점의 main을 받는다. 설치본이 다른 버전이면 영수증에 "검증하지 않은 Stickman 버전"이라고 적는다.
 
-설치본에 `node_modules`가 없으면 그 디렉터리의 `npm ci`가 필요하다. 의존 패키지(sharp, @napi-rs/canvas)를 내려받는 설치이므로 실행 전에 사용자에게 묻고, 승인이 없으면 명령만 안내하고 멈춘다. 준비가 되면 `node scripts/autopilot.mjs doctor`로 `node`, `ffmpeg`, `canvas`, `fonts`가 모두 `true`인지 본다.
+설치본에 `node_modules`가 없으면 그 디렉터리의 `npm ci`가 필요하다. 의존 패키지(sharp, @napi-rs/canvas)를 내려받는 설치라 준비 점검에서 Stickman과 함께 묻는다. 준비가 되면 `node scripts/autopilot.mjs doctor`로 `node`, `ffmpeg`, `canvas`, `fonts`가 모두 `true`인지 본다.
 
 ## 1. 음성과 자막 시간표
 

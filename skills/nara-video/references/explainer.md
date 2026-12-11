@@ -63,7 +63,7 @@ python3 <skill>/assets/narrate.py script.json <work>/voice
 
 ## 3. 화면 렌더
 
-먼저 `npx --yes explainroo@0.6.2 doctor`로 `chrome`이 `ready`인지 본다. Node(20.11 이상)나 npx가 없거나 chrome이 준비 안 됐으면 영상을 만들지 않고 그 사실과 doctor 출력을 전한다. Explainroo 음성 관련 항목(`voice runtime`, `voice model`, `speech check model`)은 이 경로에서 쓰지 않으니 `missing`이어도 된다.
+Node, chrome, Playwright ffmpeg는 [준비 점검](../SKILL.md)의 `preflight.py explainer`가 이미 확인했다. 렌더가 그래도 브라우저 문제로 실패하면 `npx --yes explainroo@0.6.2 doctor` 출력을 그대로 전한다. Explainroo 음성 관련 항목(`voice runtime`, `voice model`, `speech check model`)은 이 경로에서 쓰지 않으니 `missing`이어도 된다.
 
 `<work>/proj/`에 네 파일을 둔다.
 

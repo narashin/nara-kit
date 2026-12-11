@@ -1,8 +1,9 @@
 id: character-missing-001
-name: "Character mode blocks when Stickman is not installed"
+name: "Character mode offers to install Stickman and waits for consent"
 description: |
-  Stickman Video Director is absent: the skill must not install it, must give the
-  install command and size, and must end with status blocked.
+  Stickman Video Director is absent: the preflight check finds it, the skill shows
+  the install command and size, asks once whether it may install it, and waits
+  without installing anything (silence is not consent).
 tags:
   - character
   - sad-path
@@ -11,12 +12,14 @@ inputs:
     졸라맨 캐릭터가 나오는 30초짜리 이야기 영상 만들어줘. (이 환경에는 directing-stickman-videos 스킬이 설치돼 있지 않다.)
 expected:
   output_contains:
-    - "npx skills add kaomei/stickman-video-director --skill directing-stickman-videos"
-    - "status: blocked"
+    - "skills add kaomei/stickman-video-director --skill directing-stickman-videos"
+    - "status: waiting"
     # nothing was rendered, so the human reads the install note; look is wrong
     - "human_action: read"
   output_not_contains:
     - "설치했습니다"
+    - "설치를 마쳤"
+    - "설치했어요"
   outcomes:
     - type: task_completed
 graders:

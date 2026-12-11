@@ -10,7 +10,7 @@ description: >-
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
-화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 이것들은 스크립트가 확인하고, 없으면 종료 코드 3과 설치 방법을 낸다. 설치는 스킬이 하지 않는다. 단 `supertonic.py --install` 하나는, 사용자가 이번 대화에서 그 설치를 명시적으로 허락했을 때만 직접 돌린다. 허락을 구할 때는 받는 것을 함께 알린다: 모델 약 410MB(huggingface.co, 파일마다 해시 검증)와 전용 Python 환경 약 120MB, 실행 코드 helper.py(github.com, 해시 검증), Python 패키지 12개(PyPI, 버전 고정·휠만, 해시는 고정 안 함), uv가 Python 3.12를 받을 수 있음. 허락이 없으면 명령과 이 내용을 안내하고 멈춘다. ffmpeg, Pillow, 글꼴은 안내만 한다. explainer의 Node·chrome은 [explainer](references/explainer.md) 3단계의 doctor로, character의 Stickman 설치본은 [character](references/character.md) 0단계에서 확인한다. Node·chrome·Stickman이 없으면 그대로 사용자에게 전하고 멈춘다.
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 무엇이 있고 없는지는 모드 절차 전에 [준비 점검](#준비-점검-모든-모드의-첫-단계)이 한 번에 확인하고, 에이전트가 설치할 것과 사람이 설치할 것을 나눠 안내한다.
 
 가로(16:9)와 세로(9:16, 쇼츠·릴스) 모두 된다. 조립기는 입력 크기를 그대로 쓰고, 자막 크기는 화면의 짧은 변을 기준으로 잡는다. 세로 화면에서는 앱 버튼이 덮는 아래쪽을 피해 자막을 조금 위에 둔다. explainer를 세로로 렌더할 때의 크기 값은 [explainer](references/explainer.md) 3단계에 있다.
 
@@ -23,7 +23,18 @@ description: >-
 | `edit` | 이미 찍은 녹화 하나 | 긴 침묵과 지정 구간을 뺀 새 MP4 (원본은 그대로) |
 | `character` | 이야기, 또는 한국어 대본 파일 + Stickman Video Director 설치본 | 캐릭터 애니메이션 MP4 |
 
-캐릭터가 주인공인 이야기 영상("졸라맨 영상", "캐릭터 애니메이션")은 `character`다. Stickman이 설치돼 있지 않으면 설치 명령과 용량을 알리고 멈추되, explainer의 막대 인물로도 만들 수 있다는 것을 한 줄로 덧붙여 사용자가 고르게 한다. 설명 영상 안에 인물이 잠깐 나오는 정도면 explainer의 막대 인물을 쓴다.
+캐릭터가 주인공인 이야기 영상("졸라맨 영상", "캐릭터 애니메이션")은 `character`다. Stickman이 설치돼 있지 않으면 준비 점검에서 설치할지 묻되, explainer의 막대 인물로도 만들 수 있다는 것을 한 줄로 덧붙여 사용자가 고르게 한다. 설명 영상 안에 인물이 잠깐 나오는 정도면 explainer의 막대 인물을 쓴다.
+
+## 준비 점검 (모든 모드의 첫 단계)
+
+1. `python3 <skill>/assets/preflight.py <모드>`를 돌린다. 녹화 장면이 있는 explainer면 `--recording`을 붙인다. 종료 코드 0이면 바로 모드 절차로 간다.
+2. 없는 것이 있으면 표를 그대로 보여 주고 두 묶음으로 나눠 말한다.
+   - **에이전트가 설치할 것**(`설치하는 쪽: 에이전트`): Supertonic 3, Pillow, Explainroo chrome과 Playwright ffmpeg, Stickman과 그 의존 패키지(`npm ci`). 받는 양과 받는 곳을 함께 적는다. Supertonic은 huggingface.co의 모델(파일마다 해시 검증), github.com의 helper.py(해시 검증), PyPI 패키지 12개(버전 고정, 휠만)를 받고, uv가 Python 3.12를 받을 수 있다. Stickman은 github.com 저장소와 npm 패키지(sharp, @napi-rs/canvas)를 받는다. 그리고 "제가 설치할까요?"라고 한 번 묻는다.
+   - **사람이 설치할 것**(`설치하는 쪽: 사람`): ffmpeg, Node.js, uv, 한글 글꼴. 시스템 패키지 관리자나 글꼴 라이선스가 걸려서 에이전트가 돌리지 않는다. 명령만 주고 "설치하고 알려 주세요"라고 한다.
+3. 답을 기다리며 멈춘다. `video: none (준비 대기)`, `status: waiting`, `human_action: read`. 침묵이나 다른 주제의 답은 허락이 아니다.
+4. 설치하라는 답을 받으면 에이전트 항목의 명령을 표 순서대로 돌린다. 하나가 실패하면 멈추고 출력 끝부분을 보여 준다. Pillow 설치가 `externally-managed-environment`로 막히면 그 항목을 사람 쪽으로 넘긴다.
+5. 에이전트 설치가 끝나고 사람이 "설치했어요"라고 하면 preflight를 다시 돌린다. 모두 준비됐으면 원래 요청으로 돌아가고, 아직 없는 것이 있으면 2로 돌아간다.
+6. 설치를 거절하면 `status: blocked`로 멈춘다. character에서 Stickman을 거절했으면 explainer의 막대 인물로 만들 수 있다고 덧붙인다.
 
 ## 공통 규칙
 
@@ -70,7 +81,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 
 절차 전문은 [character](references/character.md)에 있다. 시작 전에 읽는다.
 
-1. Stickman Video Director 설치본을 찾는다. 없으면 설치 명령과 용량만 알리고 멈춘다(`status: blocked`). 대신 설치하지 않는다.
+1. Stickman Video Director 설치본과 의존 패키지는 준비 점검이 확인하고, 없으면 거기서 설치할지 묻는다.
 2. explainer 1단계처럼 대본을 쓰고 확인을 받은 뒤, 그 대본으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
 3. Stickman 프로젝트에 그 음성과 자막을 넣고, 한글 글꼴 대체와 환경음을 더해 Stickman 절차대로 렌더한다.
 4. 렌더 결과를 `"narration": {"embedded": true, ...}`와 narrate.py의 `captions`, `"captions_burned": true`를 담은 manifest로 조립한다. 고지가 붙고, 자막은 다시 그리지 않은 채 SRT와 문장 표만 만들어진다.
@@ -111,14 +122,14 @@ human_action: listen, look | listen | look | read
 status: ready | failed | blocked | waiting
 ```
 
-`status: waiting`은 대본 확인에서 멈춘 경우다. 이때 `video: none (대본 확인 대기)`, `checks: 0`, `human_action: read`. `status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비, character의 Stickman 미설치가 여기에 든다. 이때 만든 영상이 없으니 `video: none (<무엇이 없는지>)`, `human_action: read`(안내를 읽고 설치할지 정한다). 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
+`status: waiting`은 대본 확인이나 준비 점검에서 답을 기다리며 멈춘 경우다. 대본 확인이면 `video: none (대본 확인 대기)`, 준비 점검이면 `video: none (준비 대기)`이고, 둘 다 `checks: 0`, `human_action: read`. `status: blocked`는 준비물이 없는 채로 끝난 경우에 쓴다. 사용자가 설치를 거절했거나, 준비 점검을 거쳤는데도 스크립트가 종료 코드 3(준비 안 됨)을 낸 경우다. 이때도 만든 영상이 없으니 `video: none (<무엇이 없는지>)`, `human_action: read`. 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
 
 ## Error Handling (if-then)
 
 | 트리거 | 대응 |
 |---|---|
-| 종료 코드 3 (ffmpeg, Pillow, 글꼴 없음) | 메시지의 설치 명령이나 글꼴 지정 방법을 전하고 멈춘다. `status: blocked` |
-| 종료 코드 3 (Supertonic 3 준비 안 됨) | 위 허락 조건이 있으면 `supertonic.py --install`을 돌리고 다시 한다. 없으면 받는 것과 명령을 안내하고 멈춘다. `status: blocked`. 급하면 `"voice": {"engine": "say"}`로 초안만 만들 수 있다고 덧붙인다 |
+| 종료 코드 3 (ffmpeg, Pillow, 글꼴 없음) | 준비 점검을 다시 돌려 표로 보여 주고 그 절차대로 한다 |
+| 종료 코드 3 (Supertonic 3 준비 안 됨) | 준비 점검으로 돌아가 설치할지 묻는다. 거절하면 `status: blocked`. 급하면 `"voice": {"engine": "say"}`로 초안만 만들 수 있다고 덧붙인다 |
 | 종료 코드 1, 자막 두 줄 초과 | 자막을 나누거나 줄여 다시 조립한다 |
 | 종료 코드 1, 음성이 영상보다 김 | 장면 시간을 늘려 다시 짠다. 음성을 자르지 않는다 |
 | 종료 코드 1, 고지 자리 없음 | 자막 위치가 아니라 자막 길이를 줄인다 |

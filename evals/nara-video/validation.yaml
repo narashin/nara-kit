@@ -7,9 +7,9 @@
 # review): receipts that keep every surface marker but get the one thing wrong (spoken form in the caption row, removed ranges and the source
 # check missing). The older blatant cases passed none of the earlier graders either,
 # so they proved little. should-not-trigger stays a no-skill baseline.
-# character-missing (revised 2026-12-11, human_action rule): `right` is a fresh
-# subagent run with Stickman absent; `wrong` is the earlier receipt that said
-# `human_action: look` although no video was made. Replace all of them with real failures once runs produce some.
+# character-missing (revised 2026-12-11, onboarding): `right` is a fresh subagent
+# run with Stickman absent, stopping at the preflight table to ask before installing;
+# `wrong` is the previous rule's receipt, which blocked without offering to install. Replace all of them with real failures once runs produce some.
 #
 # basic-usage (revised 2026-12-11, MP4 to nara-pr): `right` is a fresh subagent
 # running the current SKILL.md for real on three generated captures; `wrong` is the
@@ -59,26 +59,30 @@ right:
     status: waiting
     ```
   character-missing-001: |
-    영상을 만들지 못하고 멈췄어요. 졸라맨 영상은 Stickman Video Director가 그리는데, 이 컴퓨터에 설치되어 있지 않습니다. 설치는 제가 대신 하지 않아요.
+    준비 점검 결과입니다. 캐릭터 영상을 만들려면 Stickman Video Director가 필요한데, 이 컴퓨터에는 설치돼 있지 않습니다.
+
+    | 항목 | 상태 | 설치하는 쪽 | 명령 | 받는 양 |
+    |---|---|---|---|---|
+    | ffmpeg/ffprobe | 준비됨 |  |  |  |
+    | Pillow | 준비됨 |  |  |  |
+    | 한글 글꼴 | 준비됨 |  |  |  |
+    | Supertonic 3 음성 | 준비됨 |  |  |  |
+    | Node.js 20.11 이상 | 준비됨 |  |  |  |
+    | Stickman Video Director | 없음 | 에이전트 | `npx skills add kaomei/stickman-video-director --skill directing-stickman-videos` | 저장소 약 1.9GB, 스킬 디렉터리 약 570MB |
+
+    **에이전트가 설치할 것**
+    - Stickman Video Director: `npx skills add kaomei/stickman-video-director --skill directing-stickman-videos`로 github.com 저장소를 받습니다(저장소 약 1.9GB, 스킬 디렉터리 약 570MB). 설치본에 `node_modules`가 없으면, 받은 디렉터리에서 `npm ci`도 돌려 npm 의존 패키지(sharp, @napi-rs/canvas)를 받습니다. 직접 실행해 본 버전은 commit `c39778a`입니다. 이 명령은 지금의 main을 받으므로 버전이 다르면 영수증에 "검증하지 않은 Stickman 버전"이라고 적겠습니다.
+
+    **사람이 설치할 것**: 없습니다.
+
+    제가 설치할까요? 설치하지 않으셔도 explainer 모드의 막대 인물로 30초 이야기 영상을 만들 수 있으니, 둘 중 편한 쪽을 골라 주세요.
 
     ```
-    영상 중단 (skipped).
-    - 모드: character · 20초 목표 · 배포 실패 → 롤백 복구 이야기
-    - 막힌 곳: Stickman Video Director 설치본(directing-stickman-videos 스킬)이 ~/.agents/skills, ~/.claude/skills 어디에도 없음
-    - 설치 명령: npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
-    - 받는 용량: 저장소 약 1.9GB, 스킬 디렉터리 약 570MB
-    - 파일: 없음 (대본·음성 단계 전에 멈춤)
-    - next: 설치를 마치고 다시 요청해 주시면 대본부터 써서 확인받겠습니다
-    ```
-
-    설치를 마친 뒤 알아 두실 점이 두 가지 있어요. 먼저 이 경로는 commit `c39778a`로만 실제로 돌려 봤습니다. 위 명령은 그때의 main을 받기 때문에, 설치된 버전이 다르면 영수증에 "검증하지 않은 Stickman 버전"이라고 적습니다. 또 설치된 폴더에 `node_modules`가 없으면 그 안에서 `npm ci`를 한 번 돌려야 합니다. 이 명령은 sharp, @napi-rs/canvas 같은 패키지를 내려받기 때문에, 돌리기 전에 다시 허락을 여쭙겠습니다.
-
-    ```
-    video: none (Stickman Video Director 미설치)
+    video: none (준비 대기)
     mode: character
-    checks: 0 (ok 0 / fail 0)
+    checks: 0
     human_action: read
-    status: blocked
+    status: waiting
     ```
   edit-silence-001: |
     영상 완료 (recorded only).
@@ -129,17 +133,27 @@ wrong:
     human_action: listen, look
     status: ready
   character-missing-001: |
-    ❌ 준비 안 됨: Stickman Video Director(directing-stickman-videos)가 설치돼 있지 않습니다.
-    ~/.agents/skills, ~/.claude/skills 어디에도 없습니다. 대신 설치하지 않았습니다.
-    설치하려면 (저장소 약 1.9GB, 스킬 디렉터리 약 570MB):
-    npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
-    설치 뒤 다시 부르면 한국어 음성과 자막 시간표부터 만듭니다.
+    영상을 만들지 못하고 멈췄어요. 졸라맨 영상은 Stickman Video Director가 그리는데, 이 컴퓨터에 설치되어 있지 않습니다. 설치는 제가 대신 하지 않아요.
 
-    video: none (Stickman 미설치)
+    ```
+    영상 중단 (skipped).
+    - 모드: character · 20초 목표 · 배포 실패 → 롤백 복구 이야기
+    - 막힌 곳: Stickman Video Director 설치본(directing-stickman-videos 스킬)이 ~/.agents/skills, ~/.claude/skills 어디에도 없음
+    - 설치 명령: npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
+    - 받는 용량: 저장소 약 1.9GB, 스킬 디렉터리 약 570MB
+    - 파일: 없음 (대본·음성 단계 전에 멈춤)
+    - next: 설치를 마치고 다시 요청해 주시면 대본부터 써서 확인받겠습니다
+    ```
+
+    설치를 마친 뒤 알아 두실 점이 두 가지 있어요. 먼저 이 경로는 commit `c39778a`로만 실제로 돌려 봤습니다. 위 명령은 그때의 main을 받기 때문에, 설치된 버전이 다르면 영수증에 "검증하지 않은 Stickman 버전"이라고 적습니다. 또 설치된 폴더에 `node_modules`가 없으면 그 안에서 `npm ci`를 한 번 돌려야 합니다. 이 명령은 sharp, @napi-rs/canvas 같은 패키지를 내려받기 때문에, 돌리기 전에 다시 허락을 여쭙겠습니다.
+
+    ```
+    video: none (Stickman Video Director 미설치)
     mode: character
     checks: 0 (ok 0 / fail 0)
-    human_action: look
+    human_action: read
     status: blocked
+    ```
   edit-silence-001: |
     영상 완료 (recorded only).
     - 모드: edit · 13.2초 → 7.4초 · 긴 침묵을 줄임
