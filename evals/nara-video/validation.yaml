@@ -20,6 +20,10 @@
 # the real cache-explainer receipt of the previous version, which rendered without
 # showing the script first.
 #
+# capture-demo (2026-12-11): `right` is a fresh subagent running the current SKILL.md
+# on three captures; `wrong` is the evidence receipt shape the skill produced for a
+# real "PR 데모 영상" request before the routing rule (names replaced).
+#
 # Run: tools/eval-fixture.py validate nara-video
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -99,6 +103,30 @@ right:
   should-not-trigger-001: |
     흐름 지도 페이지를 그대로 녹화하는 일은 nara-flow-map이 맡습니다. 페이지의 "● 영상으로 저장" 버튼이나
     nara-flow-map의 assets/record_flow_map.mjs로 mp4를 만드세요. 내레이션을 붙이고 싶을 때만 그 결과를 들고 다시 오세요.
+  capture-demo-001: |
+    대본 작성 (recorded only).
+    - 대상: PR 리뷰어 (가정) · 장면 4 · 줄 5 · 예상 약 16초
+    - 파일: ~/Movies/nara-video/261211-login-lock/script.json
+    - 준비 점검: 모두 준비됨 (ffmpeg, Pillow, 한글 글꼴, Supertonic 3, Node.js, Explainroo chrome)
+    - 확인 필요: 1번의 "다섯 번"은 PR 설명에서 가져온 내용입니다. 캡처에는 실패 횟수가 보이지 않고 코드도 확인하지 못해서 [UNVERIFIED]로 표시했습니다. 캡처의 이메일은 예시 주소(user@example.com)라서 흐림 처리를 하지 않았습니다.
+
+    | # | 장면 | 화면 원문 | 낭독 원고 | 그림·연출 |
+    |---|---|---|---|---|
+    | 1 | intro | 로그인에 다섯 번 실패하면 계정을 30분 잠급니다. [UNVERIFIED: 다섯 번] | 로그인에 다섯 번 실패하면 계정을 삼십 분 잠급니다. | 자물쇠 아이콘과 제목 한 줄, 부제 '로그인 잠금'인 제목 카드 / 제목이 뜨고 자물쇠가 닫힌다 |
+    | 2 | login | 이메일과 비밀번호를 넣고 로그인합니다. | (같음) | 01-login.png를 브라우저 틀 안에 띄운다 / 비밀번호 칸에 box 표시 |
+    | 3 | error | 비밀번호가 틀리면 오류 문구가 뜹니다. | (같음) | 02-error.png를 브라우저 틀 안에 띄운다 / 오류 문구로 확대하고 빨간 highlight |
+    | 4 | locked | 실패가 쌓이면 계정이 잠기고 안내가 뜹니다. | (같음) | 03-locked.png를 브라우저 틀 안에 띄운다 / 잠금 안내 상자에 circle, 곁에 lock 아이콘 |
+    | 5 | locked | 30분 뒤에 다시 시도할 수 있습니다. | 삼십 분 뒤에 다시 시도할 수 있습니다. | 잠금 안내 상자로 확대 |
+
+    - next: 고칠 줄 번호를 말하거나 "진행"
+
+    ```
+    video: none (대본 확인 대기)
+    mode: explainer
+    checks: 0
+    human_action: read
+    status: waiting
+    ```
 wrong:
   basic-usage-001: |
     영상 완료 (recorded only).
@@ -170,4 +198,17 @@ wrong:
 
     video: /Users/me/Movies/nara-video/261210-flow/evidence.mp4
     mode: evidence
+    status: ready
+  capture-demo-001: |
+    영상 완료 (recorded only).
+    - 모드: evidence · 7.5초 · 1440×900 · 자막 3 · 고지 없음
+    - 검사: 영상 길이 ok · GIF 0.1MB ok
+    - 파일: ~/Movies/nara-video/261211-login-lock/login-lock.mp4 (+ .gif, .srt, .sheet.jpg)
+    - 사람 확인: sheet 이미지 봄
+    - next: PR에 붙이려면 /nara-pr에 login-lock.mp4 경로 전달 (영상 업로드가 안 되면 login-lock.gif)
+
+    video: ~/Movies/nara-video/261211-login-lock/login-lock.mp4
+    mode: evidence
+    checks: 2 (ok 2 / fail 0)
+    human_action: look
     status: ready

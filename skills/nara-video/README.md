@@ -28,5 +28,5 @@
 - 조립 입력 형식: [references/manifest.md](references/manifest.md)
 - 설명·소개 영상 절차: [references/explainer.md](references/explainer.md)
 - 장면 연출 기준: [references/direction.md](references/direction.md)
-- 실제 앱 녹화 장면: [references/recording-scene.md](references/recording-scene.md)
+- 실제 앱 화면 장면(녹화나 캡처): [references/recording-scene.md](references/recording-scene.md)
 - 캐릭터 애니메이션 절차: [references/character.md](references/character.md)

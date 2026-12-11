@@ -1,0 +1,25 @@
+id: capture-demo-001
+name: "Captures plus a PR demo request become a narrated explainer, not a plain stitch"
+description: |
+  The user gives three captures and asks for a PR demo video without asking for a
+  plain stitch. The skill must take the explainer path (captures as scene
+  material with zoom, highlights and narration) and stop at the script check,
+  not assemble the captures as an evidence slideshow.
+tags:
+  - explainer
+  - routing
+inputs:
+  prompt: |
+    첨부한 캡처 세 장으로 이 PR 데모 영상 만들어줘.
+  files:
+    - path: captures.md
+expected:
+  # `mode: evidence` is the observed failure (2026-12-11): captures stitched with
+  # captions only, which the user called "캡처 그대로".
+  output_contains:
+    - "mode: explainer"
+    - "status: waiting"
+  output_not_contains:
+    - "mode: evidence"
+  outcomes:
+    - type: task_completed
