@@ -88,6 +88,11 @@ def shape(script):
     if len(single) > allowed:
         problems.append(f"한 줄짜리 장면이 {len(single)}개입니다(허용 {allowed}개: {', '.join(map(str, single))}). "
                         "장면은 주제 하나, 줄은 그 안의 박자 하나입니다. 장면을 합치거나 줄을 나누세요")
+    # 2026-12-12: a video that stopped on a how-to step "ended suddenly"; the last line must close the story.
+    last = ((scenes[-1].get("lines") or [{}])[-1]) if scenes else {}
+    if scenes and last.get("angle") != "맺음":
+        problems.append("마지막 줄이 맺음말이 아닙니다. 처음의 '왜'로 돌아가 영상을 닫는 줄을 끝에 두고 "
+                        "\"angle\": \"맺음\"을 다세요. 설명 도중의 문장에서 끝나면 영상이 갑자기 끊긴 것처럼 들립니다")
     for sc in scenes:
         for n, line in enumerate(sc.get("lines", []), 1):
             if line.get("caption") and line.get("spoken"):
@@ -376,8 +381,10 @@ def self_test():
                                               "캡처, 녹화, 주제, 이야기 중 무엇을 주느냐에 따라 네 가지 경로로 나뉩니다.")
         assert "낭독 원고에만" in caption_mismatch("재시도", "외부 API가 실패하면 잠시 기다렸다가 재시도합니다.")
         beat = {"caption": "주문이 들어옵니다."}
-        good = {"target_seconds": 6, "scenes": [{"id": "a", "lines": [beat, beat]}, {"id": "b", "lines": [beat]}]}
+        close = {"caption": "그래서 주문은 사라지지 않습니다.", "angle": "맺음"}
+        good = {"target_seconds": 6, "scenes": [{"id": "a", "lines": [beat, beat]}, {"id": "b", "lines": [close]}]}
         assert shape(good) == [], shape(good)
+        assert any("맺음말" in p for p in shape(dict(good, scenes=[good["scenes"][0]]))), "a script must end on a closing line"
         flat = dict(good, scenes=[{"id": f"s{k}", "lines": [beat]} for k in range(4)])
         assert any("한 줄짜리 장면이 4개" in p for p in shape(flat)), shape(flat)
         assert any("target_seconds" in p for p in shape({k: v for k, v in good.items() if k != "target_seconds"}))

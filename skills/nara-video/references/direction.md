@@ -21,7 +21,7 @@
 
 ```js
 import { ambience, glow, flow, pulse, timer, figure, wave, phone, gauge, stack,
-         neonCard, appWindow, layers, headline, bubble } from './motion.js';
+         neonCard, appWindow, layers, headline, bubble, boxText } from './motion.js';
 ```
 
 | 함수 | 쓰는 곳 |
@@ -79,7 +79,7 @@ figure(s, [left + w * 0.12, top + h * 0.85], { at: -1, size: u * 30, steps: [
 
 - **물건으로 바꾼다.** 문서·보고서·슬라이드는 `neonCard`, "열어서 입력한다"는 `appWindow`, "무엇 위에 무엇이 있다"는 `layers`, 누군가의 말이나 반응은 `bubble`이다. `s.box`는 흐름도 안에서 화살표로 이어지는 시스템 노드에만 쓴다.
 - **장면의 한마디는 크게.** 그 장면이 말하는 주장이 있으면 `headline`으로 화면 위쪽에 크게 띄운다. 이름표 크기로 상자 안에 넣지 않는다.
-- **글자는 도우미에 맡긴다.** 재질 도우미는 글자를 자기 안에 맞춰 줄이고, 그래도 넘치면 말줄임표로 자른다. 줄어든 글자는 읽기 어려우니, 작아졌으면 이름표를 짧게 고친다(`신규 등록 링크` → `신규 등록`).
+- **글자는 도우미에 맡긴다.** 재질 도우미는 글자를 자기 안에 맞춰 줄이고, 그래도 넘치면 말줄임표로 자른다. 줄어든 글자는 읽기 어려우니, 작아졌으면 이름표를 짧게 고친다(`신규 등록 링크` → `신규 등록`). `s.draw`로 직접 그린 칸(표 머리글, 표지판) 안의 글자는 `check`가 보지 못하므로 `ctx.fillText` 대신 `boxText(ctx, s, 글자, [x, y], { w, h })`로 쓴다. 2026-12-12 표 머리글을 칸 높이의 87% 크기로 직접 그렸더니 글자가 테두리 위로 튀어나왔는데 검사는 통과했다. 장면 검사는 `scenes.js`의 `fillText`를 실패로 잡는다.
 - **`overlap: true`를 붙이지 않는다.** 재질 도우미는 자기 영역(`box`)을 `check`에 알려서 겹치면 경고가 난다. 경고는 배치로 고친다. 직접 그린 `s.draw`에도 `box`를 주면 같다.
 - **재질은 한 영상에 하나.** 밝은 테마(studio, clean, paper)에 네온 카드를 섞지 않는다. 재질 도우미는 어두운 테마(midnight, 단색 어두운 배경)를 기준으로 만들었다.
 

@@ -1,5 +1,5 @@
 // Checks for motion.js figure() against a recorded fake canvas: `node motion.check.mjs` (exit 1 on failure).
-import { ambience, figure, gauge, phone, stack, neonCard, appWindow, layers, headline, bubble } from './motion.js';
+import { ambience, figure, gauge, phone, stack, neonCard, appWindow, layers, headline, bubble, boxText } from './motion.js';
 
 const arcs = [];
 const ctx = new Proxy({}, {
@@ -111,5 +111,21 @@ check(drawn.length >= 2 && drawn.length <= 4 && drawn.every((d) => [...d.txt].le
   'headline wraps to two lines within maxWidth', JSON.stringify(drawn));
 paintWith(bubble, [[960, 200], '짧은 말', {}]);
 check(drawn.length === 1 && drawn[0].txt === '짧은 말', 'bubble keeps a short remark on one line', JSON.stringify(drawn));
+// boxText: glyphs (fake font: one em wide, 0.9 em above the baseline, 0.1 below) stay inside the cell.
+const cell = { o: { font: '10px x' }, out: [] };
+const bctx = new Proxy(cell.o, {
+  get: (o, k) => {
+    if (k in o) return o[k];
+    const px = () => parseFloat(/(\d+(?:\.\d+)?)px/.exec(o.font)[1]);
+    if (k === 'measureText') return (txt) => ({ width: [...String(txt)].length * px(), actualBoundingBoxAscent: px() * 0.9, actualBoundingBoxDescent: px() * 0.1 });
+    if (k === 'fillText') return (txt, x, y) => cell.out.push({ txt, y, px: px() });
+    return () => {};
+  },
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+boxText(bctx, scene, '화면 자막', [400, 100], { w: 300, h: 77, size: 67 });
+const got = cell.out[0];
+check(got && got.y - got.px * 0.9 >= 100 - 77 / 2 && got.y + got.px * 0.1 <= 100 + 77 / 2 && [...got.txt].length * got.px <= 300 + 1,
+  'boxText keeps an oversized header inside its row', JSON.stringify(got));
 console.log(failed ? `${failed} failed` : 'motion checks passed');
 process.exitCode = failed ? 1 : 0;

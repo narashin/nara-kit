@@ -300,6 +300,16 @@ function fitText(ctx, s, text, px, maxW, weight = 700) {
   return { size, text: clip(ctx, text, maxW) };
 }
 
+// Text inside a shape you draw with s.draw (a table cell, a sign): `check` cannot see it, so it is fitted here.
+// Caps the size at 60% of h, shrinks to w, and centers on the measured glyphs ('middle' sits Hangul high).
+export function boxText(ctx, s, text, center, { w, h, size, color = '#e2e8f0', weight = 700 } = {}) {
+  const fit = fitText(ctx, s, text, Math.min(size ?? h, h * 0.6), w, weight);
+  const m = ctx.measureText(fit.text);
+  ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(fit.text, center[0], center[1] + ((m.actualBoundingBoxAscent ?? fit.size * 0.8) - (m.actualBoundingBoxDescent ?? 0)) / 2);
+  return fit.size;
+}
+
 // Greedy word wrap into at most maxLines lines, shrinking the size until it fits; returns { size, lines }.
 function wrapText(ctx, s, text, px, maxW, maxLines = 2, weight = 800) {
   const words = String(text).split(/\s+/).filter(Boolean);

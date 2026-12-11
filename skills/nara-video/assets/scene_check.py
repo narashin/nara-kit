@@ -143,6 +143,11 @@ def static_problems(src):
         problems.append(f"overlap: true가 {len(flags)}곳입니다(허용 {allowed}곳, scenes.js:{', '.join(map(str, flags))}). "
                         "이 요소들은 겹침 검사에서 빠집니다. 지나가는 손처럼 겹침이 의도된 요소에만 두고, "
                         "나머지는 지운 뒤 check가 내는 겹침을 배치로 고치세요")
+    # 2026-12-12: a table header drawn with fillText poked out of its row; check saw only the s.draw box and passed it.
+    texts = [code.count("\n", 0, m.start()) + 1 for m in re.finditer(r"\b(?:fillText|strokeText)\s*\(", code)]
+    if texts:
+        problems.append(f"s.draw 안에서 글자를 직접 그렸습니다(scenes.js:{', '.join(map(str, texts))}). check는 이 글자를 보지 "
+                        "못해서 칸 밖으로 튀어나와도 통과합니다. motion.js의 boxText(ctx, s, 글자, [x, y], { w, h })로 칸 안에 맞춰 쓰세요")
     return problems
 
 
@@ -203,6 +208,8 @@ export default {
     many = rich.replace("s.draw({ at: -1 }", "s.draw({ at: -1, overlap: true }").replace(
         "s.number(2.7, {})", "s.number(2.7, { overlap: true })")
     assert any("overlap: true가 3곳" in x and "scenes.js:2" in x for x in static_problems(many)), static_problems(many)
+    lettered = rich.replace("ctx.fillRect(0, 0, 1, 1);", "ctx.fillText('머리글', 0, 0); /* ctx.fillText( in a comment */")
+    assert [x for x in static_problems(lettered) if "글자를 직접" in x and "scenes.js:2)" in x], static_problems(lettered)
     left = placeholders("export default {\n  «scene_one»(s) { s.text('«이름표»'); },\n};")
     assert len(left) == 2 and left[0].startswith("scenes.js:2:"), left
     template = (Path(__file__).resolve().parent / "scenes.template.js").read_text(encoding="utf-8")
