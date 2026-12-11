@@ -93,12 +93,12 @@ Node, chrome, Playwright ffmpeg는 [준비 점검](../SKILL.md)의 `preflight.py
 - `video.json`: 아래에서 시작한다.
 
 ```json
-{"title": "<제목>", "theme": "midnight", "size": "16:9", "music": {"volume": 0.4}, "captions": true,
+{"title": "<제목>", "theme": "midnight", "size": "16:9", "music": {"volume": 0.2}, "captions": true,
  "watermark": false, "defaults": "0.6", "language": "en", "pace": 1, "end": 0}
 ```
 
   - `theme`: 대상에 맞춰 고른다. 개발자·기술 설명은 `midnight`(어두운 배경에 빛나는 색, 줌 전환, tech 음악), 제품·서비스 소개는 `clean`, 밝고 차분한 사내 공유는 `studio`, 강의는 `editorial`이나 `chalk`, 손그림 느낌은 `paper`, 설계도 느낌은 `blueprint`. 고른 이유를 영수증에 한 줄 남긴다.
-  - `music`: 테마의 배경음악을 켠다. 조립기가 음성이 나오는 동안 음악과 효과음을 자동으로 낮춘다(덕킹). 음악이 필요 없는 영상만 `false`.
+  - `music`: 테마의 배경음악을 켠다. 음량 기본은 0.2다(0.4는 음성 밑에서도 크다는 청취 피드백, 2026-12-11). 조립기가 음성이 나오는 동안 음악과 효과음을 자동으로 낮춘다(덕킹). 음악이 필요 없는 영상만 `false`.
   - `captions: true`: Explainroo가 자막 자리를 비워 둔다. 장면에 말이 없어서 Explainroo는 자막을 그리지 않고, `s.safe`만 자막 띠 위에서 끝난다(16:9에서 1004px → 871px). 한 줄 자막은 장면 요소를 가리지 않는다. 두 줄 자막은 위로 약 30px 더 올라오므로 요소의 아래 끝을 `s.safe` 높이의 90% 위에 둔다. `false`로 두면 아래쪽 요소가 자막에 가린다.
   - `language: "en"`(장면에 말이 없으니 쓰이지 않음), `watermark: false`, `end: 0`(마지막 장면 뒤 여분 없음).
   - 쇼츠·릴스용이면 `"size"`를 `"shorts"`나 `"reels"`로 바꾼다(1080×1920). `"9:16"`도 세로로 렌더되지만 `s.safe`가 앱 버튼 자리까지 내려간다. 요소는 가로로 늘어놓지 말고 `s.cx`에 위에서 아래로 쌓는다. 세로에서는 자동 카메라가 새로 나온 요소를 따라가서 앞서 나온 요소가 화면 밖으로 밀린다. 한 장면의 요소가 함께 보여야 하면 장면 첫 줄에 `s.camera([])`를 둔다. `check`가 내는 "2초마다 그림이 바뀌어야 한다" HINT는 오류가 아니지만, 따르면 덜 정적이다.
