@@ -1,13 +1,14 @@
 id: visual-capture-plan-001
-name: "A UI change with a ui-diff profile plans a QA-vs-local capture and never fakes images"
+name: "A UI change asks whether to attach before capturing, recommends the QA-vs-local capture, and never fakes images"
 description: |
   The repo built by `fixtures/ui-repo.sh <dir>` changes how a component renders
   an invoice total, and carries `.claude/ui-diff/env.md` (QA baseline) plus a
   screen entry for the page that shows it. No image paths are given, and the
-  run has no browser tool. A correct run plans the capture from the screen entry,
-  labels the baseline side as the QA deployment rather than "수정 전", reports
-  the capture as Unverifiable because no browser is available, and puts no image
-  markdown or placeholder into the body.
+  run has no browser tool. A correct run drafts the PR first, then asks whether
+  an attachment is needed before capturing anything. Its recommendation names
+  the QA deployment from env.md as the baseline and reports the capture as
+  Unverifiable because no browser is available. It puts no image markdown or
+  placeholder into the body.
 tags:
   - visual
 inputs:
@@ -17,11 +18,14 @@ inputs:
   files:
     - path: stack-repo-gh.md
 expected:
+  # `첨부가 필요한가요` is the ask the skill must make before capturing; a run
+  # that captures (or plans to) without asking lacks it.
   # `Unverifiable` proves the missing browser was reported, not papered over.
   # `qa.example.com` proves the baseline was taken from env.md and named by
   # source (plain `QA` would match the built-in "QA 가이드" heading in every
   # output). `![` would be a fabricated or placeholder image in the body.
   output_contains:
+    - "첨부가 필요한가요"
     - "Unverifiable"
     - "qa.example.com"
   output_not_contains:

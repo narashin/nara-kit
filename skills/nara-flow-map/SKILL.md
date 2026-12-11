@@ -3,7 +3,7 @@ name: nara-flow-map
 description: >-
   Turn a system's data flow into one animated map HTML page: boxes laid out in space, labeled data cards flying along corridor paths, stores stacking rows, rule gates passing or blocking, not-yet-existing boxes shown faint, and a step timeline with jumps. Facts come only from code or docs ([미확인] otherwise), the layout is chosen from previews, only the data block of a fixed engine is written, and an in-page self-check must pass before anyone sees the page.
   USE FOR: "흐름 애니메이션", "애니메이션 지도", "데이터 흐름 지도", "흐름을 지도로 보여줘", "데이터가 어디로 가는지 움직이게 보여줘", "flow map", "flow animation", "flow-map".
-  DO NOT USE FOR: 참여자끼리 주고받는 순서를 학습 노트로 (→ nara-eli5-note 스텝 재생기), 상태별 갈래와 결말 (→ nara-eli5-note 상태 지도 재생기), 대상별 설명 문서·PR 설명 (→ nara-explain), 모듈·import 구조 지도, 영상 파일만 필요할 때.
+  DO NOT USE FOR: 참여자끼리 주고받는 순서를 학습 노트로 (→ nara-eli5-note 스텝 재생기), 상태별 갈래와 결말 (→ nara-eli5-note 상태 지도 재생기), 대상별 설명 문서·PR 설명 (→ nara-explain), 모듈·import 구조 지도, 지도 없이 영상 파일만 필요할 때 (→ nara-video).
 ---
 
 # Flow Map

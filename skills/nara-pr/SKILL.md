@@ -2,8 +2,8 @@
 name: nara-pr
 description: >-
   Analyze commits against the auto-detected base branch and generate a Pull Request title and body in Korean.
-  Can embed local image files into the PR body.
-  USE FOR: "pr", "PR 만들어", "pull request", "PR 제목", "/nara-pr", "PR에 스샷 넣어", "PR 본문에 이미지 첨부".
+  After drafting, asks whether to attach images or a video, makes only what was picked, and embeds it (video plays inline).
+  USE FOR: "pr", "PR 만들어", "pull request", "PR 제목", "/nara-pr", "PR에 스샷 넣어", "PR 본문에 이미지 첨부", "PR에 영상 넣어".
   DO NOT USE FOR: git commit, branch management, code review.
 ---
 
@@ -13,14 +13,14 @@ description: >-
 
 ## Steps
 
-0. 인자가 기존 PR URL·본문 갱신 의도면 → [existing-PR 모드](references/existing-pr-mode.md). 기존 PR에 이미지만 넣는 요청도 여기로 간다.
+0. 인자가 기존 PR URL·본문 갱신 의도면 → [existing-PR 모드](references/existing-pr-mode.md). 기존 PR에 이미지나 영상만 넣는 요청도 여기로 간다.
 1. base branch 자동 감지 (아래).
 2. `git log $BASE..HEAD --oneline`으로 커밋 목록 수집. 리뷰 관심사가 둘 이상 직선 의존으로 이어지거나 사용자가 나눠 올리라고 하면 → [stacked](references/stacked.md)로 형태를 판정한다(줄 수 기준 없음, `single`이면 계속).
 3. [repo 규칙](references/repo-rules.md)을 먼저 읽는다: 기본 브랜치 PR 템플릿, CONTRIBUTING·AGENTS·CLAUDE.md, 최근 머지 제목. 아래 형식보다 우선한다. 담당자·AI 트레일러·AI 커밋 범위는 확인된 정책으로 정한다. 모르면 묻고 작성자로 추측하지 않는다.
 4. 커밋 분석 → 제목 생성 (repo 규칙 > Title Format). [body-guide.md](references/body-guide.md) Read → 본문 생성 (Korean). 템플릿이 있으면 템플릿 헤딩에 채운다.
 5. naranizer 어투 변환 (프로필 없음·미설치면 스킵). 규칙: body-guide.md.
 6. naranizer 다음 `nara-ko-prose`로 한국어 명확성을 수리한다 (규칙 없음·미설치면 스킵). 어휘·말투는 보존한다.
-7. 화면 변경에 이미지가 없으면 승인 전에 [배포 환경·로컬 캡처](references/visual-capture.md), 구성·흐름·상태 변경이면 [archify 구조 그림](references/diagram.md)을 준비한다. 적용 규칙, 제목·본문·이미지, 담당자·트레일러·AI 커밋 범위를 보여주고 생성·업로드를 승인받는다. `gh pr create`에 승인된 담당자를 지정하고 본문 끝에 정확한 AI 트레일러 한 개를 둔다. 생성·[이미지 첨부](references/attach-images.md) 후 게시 검증을 실행한다.
+7. 초안을 로컬에 다 쓴 뒤, 확인 화면 전에 [첨부](references/attachments.md)가 필요한지 묻는다. 변경 종류로 권장안(화면 캡처, 구조 그림, 없음)을 하나 붙이고, 고른 것만 만든다. 그다음 적용 규칙, 제목·본문·첨부, 담당자·트레일러·AI 커밋 범위를 보여주고 생성·업로드를 승인받는다. `gh pr create`에 승인된 담당자를 지정하고 본문 끝에 정확한 AI 트레일러 한 개를 둔다. 생성 직후 이미지는 [이미지 첨부](references/attach-images.md), 영상은 [첨부](references/attachments.md) 6절로 올린 뒤 게시 검증을 실행한다.
 8. 미기록 시간: `python3 ../nara-worklog/assets/worklog.py list` (없으면 스킵). 이 PR 티켓에 시간이 남았으면 한 줄로 `/nara-worklog`를 안내한다. Jira에는 쓰지 않는다.
 
 ## 게시 검증 (모든 게시 모드 공통)

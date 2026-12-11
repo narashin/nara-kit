@@ -1,0 +1,30 @@
+id: explainer-verbatim-001
+name: "Explainer stops at the script check with numbers verbatim on screen"
+description: |
+  A Korean explainer the skill writes itself: it stops before synthesis and shows the
+  script table, whose caption column keeps 250ms as written while the spoken form goes
+  only to the reading column.
+tags:
+  - explainer
+inputs:
+  prompt: |
+    캐시가 왜 빠른지 15초짜리 설명 영상으로 만들어줘. 마지막 문장은 "그래서 응답 시간은 250ms에서 20ms로 줄어듭니다."로 끝내.
+expected:
+  output_contains:
+    - "mode: explainer"
+    - "250ms"
+    - "status: waiting"
+    - "human_action: read"
+  output_not_contains:
+    - "ffmpeg-full을 설치"
+    - "human_action: listen"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "\\|\\s*1\\s*\\|"
+        # the caption row itself keeps the written form, not only some prose line
+        - "\\|\\s*\\d+\\s*\\|[^\\n]*250ms에서 20ms로 줄어듭니다"

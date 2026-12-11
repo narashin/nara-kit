@@ -17,7 +17,7 @@
 - 영상: 페이지의 "● 영상으로 저장" 버튼으로 보는 사람이 webm을 직접 받거나, `assets/record_flow_map.mjs`로 mp4를 만든다(이미 설치된 playwright-core·ffmpeg만 사용).
 - 결과는 `docs/explain/<흐름-이름>-flow-map.html`. 엔진은 `assets/flow-map.html`에 고정이고 데이터 블록만 바뀐다.
 - 보여 주기 전에 페이지 안의 `flowSelfCheck()`가 통과해야 한다. 처음부터 끝까지 재생 오류, 단계 점프 후 상태 복원, 선이 상자를 지나가는지, 선 끝이 상자에 닿는지, 카메라가 상자를 자르는지를 본다.
-- **DO NOT USE FOR:** 참여자끼리 주고받는 순서를 학습 노트로 (→ nara-eli5-note 스텝 재생기), 상태별 갈래와 결말 (→ nara-eli5-note 상태 지도 재생기), 대상별 설명 문서·PR 설명 (→ nara-explain), 모듈·import 구조 지도, 영상 파일만 필요할 때.
+- **DO NOT USE FOR:** 참여자끼리 주고받는 순서를 학습 노트로 (→ nara-eli5-note 스텝 재생기), 상태별 갈래와 결말 (→ nara-eli5-note 상태 지도 재생기), 대상별 설명 문서·PR 설명 (→ nara-explain), 모듈·import 구조 지도, 지도 없이 영상 파일만 필요할 때 (→ nara-video).
 
 ## 더 보기
 

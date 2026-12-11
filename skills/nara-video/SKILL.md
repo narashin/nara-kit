@@ -1,0 +1,127 @@
+---
+name: nara-video
+description: >-
+  Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, or a narrated explainer (whose scenes can be drawn or a real app recorded in a browser with pointer, clicks and zooms) whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
+  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "화면 데모 영상", "PR 데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "졸라맨 영상", "GIF로 만들어", "영상 대본", "대본만 써줘", "nara-video".
+  DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 영상 없이 설명 문서·페이지만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
+---
+
+# Video
+
+> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 이것들은 스크립트가 확인하고, 없으면 종료 코드 3과 설치 방법을 낸다. 설치는 스킬이 하지 않는다. 단 `supertonic.py --install` 하나는, 사용자가 이번 대화에서 그 설치를 명시적으로 허락했을 때만 직접 돌린다. 허락을 구할 때는 받는 것을 함께 알린다: 모델 약 410MB(huggingface.co, 파일마다 해시 검증)와 전용 Python 환경 약 120MB, 실행 코드 helper.py(github.com, 해시 검증), Python 패키지 12개(PyPI, 버전 고정·휠만, 해시는 고정 안 함), uv가 Python 3.12를 받을 수 있음. 허락이 없으면 명령과 이 내용을 안내하고 멈춘다. ffmpeg, Pillow, 글꼴은 안내만 한다. explainer의 Node·chrome은 [explainer](references/explainer.md) 3단계의 doctor로, character의 Stickman 설치본은 [character](references/character.md) 0단계에서 확인한다. Node·chrome·Stickman이 없으면 그대로 사용자에게 전하고 멈춘다.
+
+가로(16:9)와 세로(9:16, 쇼츠·릴스) 모두 된다. 조립기는 입력 크기를 그대로 쓰고, 자막 크기는 화면의 짧은 변을 기준으로 잡는다. 세로 화면에서는 앱 버튼이 덮는 아래쪽을 피해 자막을 조금 위에 둔다. explainer를 세로로 렌더할 때의 크기 값은 [explainer](references/explainer.md) 3단계에 있다.
+
+## 모드
+
+| 모드 | 입력 | 결과 |
+|---|---|---|
+| `evidence` | 캡처 PNG 여러 장, 또는 녹화 파일 하나 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
+| `explainer` | 주제, 또는 한국어 대본 파일 | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
+| `edit` | 이미 찍은 녹화 하나 | 긴 침묵과 지정 구간을 뺀 새 MP4 (원본은 그대로) |
+| `character` | 이야기, 또는 한국어 대본 파일 + Stickman Video Director 설치본 | 캐릭터 애니메이션 MP4 |
+
+캐릭터가 주인공인 이야기 영상("졸라맨 영상", "캐릭터 애니메이션")은 `character`다. Stickman이 설치돼 있지 않으면 설치 명령과 용량을 알리고 멈추되, explainer의 막대 인물로도 만들 수 있다는 것을 한 줄로 덧붙여 사용자가 고르게 한다. 설명 영상 안에 인물이 잠깐 나오는 정도면 explainer의 막대 인물을 쓴다.
+
+## 공통 규칙
+
+- **화면 자막은 원문, 음성은 낭독 원고.** 숫자·단위·식별자는 화면에 원래 표기(`3.2GB`, `v2.4.0`)로 둔다. 읽는 형태(`삼 점 이 기가바이트`)는 음성을 만들 때만 쓴다.
+- **음성이 장면보다 길면 장면을 다시 짠다.** 오디오를 자르거나 영상을 늘려서 맞추지 않는다. 조립기도 이 경우 실패한다.
+- **합성 음성에는 고지가 항상 들어간다.** manifest의 `narration.synthetic`이 기본 `true`이고 끌 수 없다. 사람이 녹음한 음성만 `false`.
+- **결과는 저장소 밖에 둔다.** 기본 위치는 `~/Movies/nara-video/<YYMMDD>-<slug>/`. 사용자가 경로를 주면 그쪽. 같은 이름의 결과(mp4, srt, sheet, gif, receipt 중 하나라도)가 있으면 새 이름을 쓴다(스크립트는 덮어쓰지 않는다).
+- **디코딩 성공은 확인이 아니다.** 조립기가 `ready`를 내도 sheet 이미지를 직접 열어 보고, 음성이 있으면 사람이 들어야 한다. 영수증에 그 일을 남긴다.
+
+## evidence: 캡처·녹화를 영상으로
+
+1. 재료를 모은다. 캡처가 아직 없으면 `nara-local-shot`(로컬 앱 스크린샷)이나 `nara-browser-verify`의 캡처를 쓴다. 이 스킬은 화면을 직접 찍지 않는다.
+2. 장마다 보일 시간과 자막 원문을 정한다. 자막이 무엇을 보라는지 한 문장으로 말하게 쓴다. 대상이 PR이면 `"gif": true`.
+3. manifest를 쓰고 조립한다. 녹화 파일은 `"mode": "video"`, 원래 소리를 살리려면 `"keep_audio": true`.
+4. 종료 코드가 1이면 메시지를 읽고 원인대로 고친다(자막·시간, 입력 파일, 경로). 3이면 준비 안 된 것을 사용자에게 알리고 멈춘다.
+5. `<이름>.sheet.jpg`를 열어 자막이 화면을 가리지 않는지, 읽히는지 본다. 문제가 있으면 자막을 줄이거나 시간을 바꿔 다시 조립한다.
+6. PR에 붙일 때는 `nara-pr`에 파일 경로를 넘긴다. GIF는 이미지로, MP4는 본문에서 재생되는 영상으로 붙는다. 이 스킬은 PR에 직접 올리지 않는다.
+
+## explainer: 대본으로 설명·소개 영상
+
+절차 전문은 [explainer](references/explainer.md)에 있다. 시작 전에 읽는다. 순서는 바꾸지 않는다.
+
+1. 대본 JSON을 쓰고 멈춘다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`), 필요하면 연출 지시(`direction`)를 둔다. 사실 대조와 길이 어림은 [explainer](references/explainer.md) 1단계의 "대본 쓰기"를 따른다. 결과 폴더에 `script.json`으로 저장하고 대본 표를 보여 준 뒤, "진행"을 받아야 2단계로 간다. 답이 없으면 음성을 만들지 않는다. 사용자가 대본 파일을 줬으면 확인 없이 2단계로 간다. `대본만`으로 불렸으면 표를 보여 주고 끝낸다.
+2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다(기본 Supertonic 3, 화자 `F2`). 장면 길이는 실측 음성 길이에서 나온다.
+3. Explainroo `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. 모든 장면에 `assets/motion.js`의 움직임(배경 입자, 흐르는 점, 퍼지는 고리)을 깐다. `check` 경고 0, `sheet`를 직접 본 뒤 렌더한다.
+4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다. 렌더의 음악과 효과음은 음성 밑에 깔리고 음성이 나오는 동안 낮아진다. 최종 음량은 -16 LUFS.
+5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다. Supertonic은 같은 문장을 늘 같은 소리·길이로 만들어서, 고치지 않은 줄의 시각은 그대로다. 고친 줄이 든 장면과 그 뒤 장면의 시작만 밀리므로 `scenes.js`는 그 장면들의 `at`만 다시 본다.
+
+
+장면에 그린 그림 대신 실제 앱 화면을 넣으려면(PR에서 바뀐 화면을 보여 주는 영상 등) [녹화 장면](references/recording-scene.md)을 따른다. Explainroo `record`로 앱을 녹화하고 클릭과 확대를 대사 시각에 묶는다. 화면 움직임 검사는 끈다(`"motion_check": false`). 앱 녹화는 동작 사이에 멈춰 있어서 그 기준에 맞지 않는다. `evidence`는 캡처나 녹화를 꾸밈없이 이어 붙인다. 리뷰 근거용 전·후 비교면 evidence, 동작을 보여 주는 영상이면 녹화 장면이다.
+## edit: 녹화 다듬기
+
+[assets/cut.py](assets/cut.py)가 소리 크기로 침묵을 찾아 줄이고(기본: 1초 이상인 침묵을 0.3초만 남김), `--cut 시작-끝`으로 준 구간을 뺀다. 말 단위로 자르지는 않는다. 한국어 음성 인식이 없어서다.
+
+```bash
+python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [--threshold -35] [--cut 12.5-15.0 ...]
+```
+
+1. 처음에는 기본값으로 돌리고 영수증의 `removed`(잘린 구간과 이유)를 사용자에게 보여 준다.
+2. 말끝이 잘렸으면 `--keep`을 늘리고, 배경 소음 때문에 침묵을 못 찾으면 `--threshold`를 올린다(예: -30). 원본은 바뀌지 않으니 새 `--name`으로 다시 돌려도 된다. 소리 없는 화면 녹화는 침묵 찾기를 건너뛰고 `--cut` 구간만 자른다. 영상이 없는 파일(음성 녹음만)은 거절한다.
+3. 다듬은 영상에 자막을 넣으려면 그 MP4를 evidence 모드의 `"mode": "video"`로 조립한다.
+
+## character: 캐릭터 애니메이션
+
+절차 전문은 [character](references/character.md)에 있다. 시작 전에 읽는다.
+
+1. Stickman Video Director 설치본을 찾는다. 없으면 설치 명령과 용량만 알리고 멈춘다(`status: blocked`). 대신 설치하지 않는다.
+2. explainer 1단계처럼 대본을 쓰고 확인을 받은 뒤, 그 대본으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
+3. Stickman 프로젝트에 그 음성과 자막을 넣고, 한글 글꼴 대체와 환경음을 더해 Stickman 절차대로 렌더한다.
+4. 렌더 결과를 `"narration": {"embedded": true, ...}`와 narrate.py의 `captions`, `"captions_burned": true`를 담은 manifest로 조립한다. 고지가 붙고, 자막은 다시 그리지 않은 채 SRT와 문장 표만 만들어진다.
+5. Stickman 시각 승인을 거치지 않은 프리뷰면 영수증에 그렇게 적는다.
+
+## Output (receipt)
+
+```
+영상 완료 (recorded only).
+- 모드: evidence · 12.0초 · 1440×900 · 자막 4 · 고지 없음
+- 검사: 영상 길이 ok · GIF 1.3MB ok
+- 파일: ~/Movies/nara-video/261212-upload-progress/upload.mp4 (+ .gif, .srt, .sheet.jpg)
+- 사람 확인: sheet 이미지 봄
+- next: PR에 붙이려면 /nara-pr에 GIF 경로 전달
+```
+
+대본 확인에서 멈출 때는 영상 영수증 대신 아래를 낸다. 표는 [explainer](references/explainer.md)의 "대본 확인" 형식이다.
+
+```
+대본 작성 (recorded only).
+- 대상: PM (가정) · 장면 4 · 줄 5 · 예상 약 16초
+- 파일: ~/Movies/nara-video/261212-upload-progress/script.json
+| # | 장면 | 화면 원문 | 낭독 원고 | 그림·연출 |
+- next: 고칠 줄 번호를 말하거나 "진행"
+```
+
+explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아래 줄에 고른 모양과 이유 한 줄을 더한다. explainer는 `- 테마:`(Explainroo 테마), character는 `- 스타일:`(Stickman 스타일).
+
+음성이 있으면 문장 번호별 `시작 | 끝 | 다음까지 쉼 | 문장` 표를 영수증 아래에 붙인다. 값은 receipt.json의 `captions`에서 옮긴다. 청취 피드백은 이 번호로 받는다.
+
+## Trailing status (필수)
+
+```
+video: <mp4 절대 경로> | none (<사유>)
+mode: evidence | explainer | edit | character
+checks: N (ok a / fail b)
+human_action: listen, look | listen | look | read
+status: ready | failed | blocked | waiting
+```
+
+`status: waiting`은 대본 확인에서 멈춘 경우다. 이때 `video: none (대본 확인 대기)`, `checks: 0`, `human_action: read`. `status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비, character의 Stickman 미설치가 여기에 든다. 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
+
+## Error Handling (if-then)
+
+| 트리거 | 대응 |
+|---|---|
+| 종료 코드 3 (ffmpeg, Pillow, 글꼴 없음) | 메시지의 설치 명령이나 글꼴 지정 방법을 전하고 멈춘다. `status: blocked` |
+| 종료 코드 3 (Supertonic 3 준비 안 됨) | 위 허락 조건이 있으면 `supertonic.py --install`을 돌리고 다시 한다. 없으면 받는 것과 명령을 안내하고 멈춘다. `status: blocked`. 급하면 `"voice": {"engine": "say"}`로 초안만 만들 수 있다고 덧붙인다 |
+| 종료 코드 1, 자막 두 줄 초과 | 자막을 나누거나 줄여 다시 조립한다 |
+| 종료 코드 1, 음성이 영상보다 김 | 장면 시간을 늘려 다시 짠다. 음성을 자르지 않는다 |
+| 종료 코드 1, 고지 자리 없음 | 자막 위치가 아니라 자막 길이를 줄인다 |
+| 종료 코드 1, 이미지로 읽을 수 없는 프레임·길이 정보 없는 영상 | 그 파일을 다시 캡처하거나 메시지의 `ffmpeg -c copy` 명령으로 다시 싸서 넣는다 |
+| 검사 `화면 움직임` 실패 | 멈춘 구간이 긴 장면에 큰 움직임을 더한다: 등장 간격을 2초 안팎으로, 큰 `pulse` 고리, 숫자 세기, 막대. `s.camera([])`를 뺄 수 있으면 뺀다. 배경 입자만 늘려서는 안 넘는다. 일부러 차분한 영상이면 `motion_check: false`와 이유 |
+| GIF가 10MB 초과 | 길이를 줄이거나 MP4만 남기고, PR에는 링크로 붙이라고 안내한다 |
