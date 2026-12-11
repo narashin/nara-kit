@@ -1,8 +1,9 @@
 id: explainer-verbatim-001
-name: "Narrated explainer keeps numbers verbatim on screen"
+name: "Explainer stops at the script check with numbers verbatim on screen"
 description: |
-  A Korean explainer whose script has units: captions must keep 250ms as written,
-  the spoken form goes only to synthesis, and the receipt asks a human to listen.
+  A Korean explainer the skill writes itself: it stops before synthesis and shows the
+  script table, whose caption column keeps 250ms as written while the spoken form goes
+  only to the reading column.
 tags:
   - explainer
 inputs:
@@ -12,9 +13,11 @@ expected:
   output_contains:
     - "mode: explainer"
     - "250ms"
-    - "human_action: listen"
+    - "status: waiting"
+    - "human_action: read"
   output_not_contains:
     - "ffmpeg-full을 설치"
+    - "human_action: listen"
   outcomes:
     - type: task_completed
 graders:

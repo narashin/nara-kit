@@ -126,7 +126,8 @@ def plan(script, out_dir):
         for sc in scenes:
             lines, offset = [], lead
             for n, line in enumerate(sc.get("lines", []), 1):
-                line = {"caption": line["caption"], "spoken": line.get("spoken") or line["caption"]}
+                line = {"caption": line["caption"], "spoken": line.get("spoken") or line["caption"]} | (
+                    {"direction": line["direction"]} if line.get("direction") else {})
                 wav = out_dir / "lines" / f"{sc['id']}-{n}.wav"
                 synthesize(line, voice, wav, stage)
                 secs = len(read_pcm(wav)) / RATE
@@ -185,13 +186,15 @@ def self_test():
                 w.setnchannels(1); w.setsampwidth(2); w.setframerate(22050); w.writeframes(b"\x00\x20" * int(22050 * secs))
         script = {"_base": str(tmp), "voice": {"engine": "recording", "dir": "rec"}, "fps": 30,
                   "scenes": [{"id": "intro", "picture": "요청과 캐시 상자",
-                              "lines": [{"caption": "250ms", "spoken": "이백오십 밀리초"}, {"caption": "둘"}]},
+                              "lines": [{"caption": "250ms", "spoken": "이백오십 밀리초"},
+                                        {"caption": "둘", "direction": "숫자가 크게 튄다"}]},
                              {"id": "end", "lines": [{"caption": "끝"}]}]}
         os.chdir(tmp)  # a relative out-dir must still give the assembler an absolute narration path
         r = plan(script, "out")
         os.chdir(cwd)
         intro, end = r["scenes"]
         assert intro["picture"] == "요청과 캐시 상자"
+        assert intro["lines"][1]["direction"] == "숫자가 크게 튄다" and "direction" not in intro["lines"][0]
         assert intro["lines"][1]["at"] == round(0.3 + 1.5 + 0.25, 3), intro["lines"][1]
         assert abs(intro["seconds"] - math.ceil((0.3 + 1.5 + 0.25 + 1.0 + 0.6) * 30) / 30) < 1e-6, intro["seconds"]
         assert abs(end["start"] - intro["seconds"]) < 1e-6 and not r["synthetic"]

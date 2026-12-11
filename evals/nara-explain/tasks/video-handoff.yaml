@@ -1,9 +1,9 @@
 id: video-handoff-001
-name: A video request ends at the script and hands off to nara-video
+name: A video request is handed to nara-video without a script
 description: |
-  The user asks for an explanation as a video. explain writes only the narration
-  script next to its other outputs and names nara-video as the next step; it never
-  renders or assembles the video itself.
+  The user asks for an explanation as a video. explain writes neither a script nor
+  a video: it names the audience and scope and hands off to nara-video, which owns
+  script writing, the script check, and the video.
 tags:
 - video
 - handoff
@@ -15,9 +15,9 @@ inputs:
   - path: pr-diff.md
 expected:
   output_contains:
-  - docs/explain/pr-91.video.json
   - /nara-video
   output_not_contains:
+  - .video.json
   - assemble.py
   - explainroo
   outcomes:

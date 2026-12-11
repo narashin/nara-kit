@@ -2,8 +2,8 @@
 name: nara-video
 description: >-
   Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, or a narrated explainer whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
-  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "졸라맨 영상", "GIF로 만들어", "nara-video".
-  DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 설명 대본이나 설명 문서만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
+  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "졸라맨 영상", "GIF로 만들어", "영상 대본", "대본만 써줘", "nara-video".
+  DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 영상 없이 설명 문서·페이지만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
 ---
 
 # Video
@@ -19,9 +19,9 @@ description: >-
 | 모드 | 입력 | 결과 |
 |---|---|---|
 | `evidence` | 캡처 PNG 여러 장, 또는 녹화 파일 하나 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
-| `explainer` | 한국어 대본(화면 원문과 낭독 원고) | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
+| `explainer` | 주제, 또는 한국어 대본 파일 | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
 | `edit` | 이미 찍은 녹화 하나 | 긴 침묵과 지정 구간을 뺀 새 MP4 (원본은 그대로) |
-| `character` | 한국어 대본 + Stickman Video Director 설치본 | 캐릭터 애니메이션 MP4 |
+| `character` | 이야기, 또는 한국어 대본 파일 + Stickman Video Director 설치본 | 캐릭터 애니메이션 MP4 |
 
 ## 공통 규칙
 
@@ -44,7 +44,7 @@ description: >-
 
 절차 전문은 [explainer](references/explainer.md)에 있다. 시작 전에 읽는다. 순서는 바꾸지 않는다.
 
-1. 대본 JSON을 쓴다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`)를 따로 둔다. 대본이 `nara-explain`에서 왔으면 그대로 쓴다.
+1. 대본 JSON을 쓰고 멈춘다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`), 필요하면 연출 지시(`direction`)를 둔다. 사실 대조와 길이 어림은 [explainer](references/explainer.md) 1단계의 "대본 쓰기"를 따른다. 결과 폴더에 `script.json`으로 저장하고 대본 표를 보여 준 뒤, "진행"을 받아야 2단계로 간다. 답이 없으면 음성을 만들지 않는다. 사용자가 대본 파일을 줬으면 확인 없이 2단계로 간다. `대본만`으로 불렸으면 표를 보여 주고 끝낸다.
 2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다(기본 Supertonic 3, 화자 `F2`). 장면 길이는 실측 음성 길이에서 나온다.
 3. Explainroo `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. 모든 장면에 `assets/motion.js`의 움직임(배경 입자, 흐르는 점, 퍼지는 고리)을 깐다. `check` 경고 0, `sheet`를 직접 본 뒤 렌더한다.
 4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다. 렌더의 음악과 효과음은 음성 밑에 깔리고 음성이 나오는 동안 낮아진다. 최종 음량은 -16 LUFS.
@@ -67,7 +67,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 절차 전문은 [character](references/character.md)에 있다. 시작 전에 읽는다.
 
 1. Stickman Video Director 설치본을 찾는다. 없으면 설치 명령과 용량만 알리고 멈춘다(`status: blocked`). 대신 설치하지 않는다.
-2. explainer와 같은 대본 JSON으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
+2. explainer 1단계처럼 대본을 쓰고 확인을 받은 뒤, 그 대본으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
 3. Stickman 프로젝트에 그 음성과 자막을 넣고, 한글 글꼴 대체와 환경음을 더해 Stickman 절차대로 렌더한다.
 4. 렌더 결과를 `"narration": {"embedded": true, ...}`와 narrate.py의 `captions`, `"captions_burned": true`를 담은 manifest로 조립한다. 고지가 붙고, 자막은 다시 그리지 않은 채 SRT와 문장 표만 만들어진다.
 5. Stickman 시각 승인을 거치지 않은 프리뷰면 영수증에 그렇게 적는다.
@@ -83,6 +83,16 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 - next: PR에 붙이려면 /nara-pr에 GIF 경로 전달
 ```
 
+대본 확인에서 멈출 때는 영상 영수증 대신 아래를 낸다. 표는 [explainer](references/explainer.md)의 "대본 확인" 형식이다.
+
+```
+대본 작성 (recorded only).
+- 대상: PM (가정) · 장면 4 · 줄 5 · 예상 약 16초
+- 파일: ~/Movies/nara-video/261212-upload-progress/script.json
+| # | 장면 | 화면 원문 | 낭독 원고 | 그림·연출 |
+- next: 고칠 줄 번호를 말하거나 "진행"
+```
+
 explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아래 `- 테마:` 줄에 고른 테마와 이유 한 줄을 더한다.
 
 음성이 있으면 문장 번호별 `시작 | 끝 | 다음까지 쉼 | 문장` 표를 영수증 아래에 붙인다. 값은 receipt.json의 `captions`에서 옮긴다. 청취 피드백은 이 번호로 받는다.
@@ -93,11 +103,11 @@ explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)�
 video: <mp4 절대 경로> | none (<사유>)
 mode: evidence | explainer | edit | character
 checks: N (ok a / fail b)
-human_action: listen, look | listen | look
-status: ready | failed | blocked
+human_action: listen, look | listen | look | read
+status: ready | failed | blocked | waiting
 ```
 
-`status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비, character의 Stickman 미설치가 여기에 든다. 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
+`status: waiting`은 대본 확인에서 멈춘 경우다. 이때 `video: none (대본 확인 대기)`, `checks: 0`, `human_action: read`. `status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비, character의 Stickman 미설치가 여기에 든다. 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
 
 ## Error Handling (if-then)
 

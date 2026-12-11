@@ -42,13 +42,11 @@ HTML로 낼 때만 쓴다. 기능, 프로젝트, 개념 설명은 대상과 상�
 
 ## 영상으로 낼 때
 
-사용자가 HTML 대신 영상을 원하면(또는 대상을 고를 때 영상을 고르면) explain은 대본까지만 만든다. 렌더와 조립은 `nara-video`가 맡는다. 대본 형식은 [nara-video explainer](../../nara-video/references/explainer.md)의 "대본 JSON"이 소유한다. 그 파일이 없으면(nara-video 미설치) 같은 내용을 장면마다 `picture`(그 장면에 그릴 것 한 문장)와 줄마다 `caption`(화면 원문)·`spoken`(낭독 원고) 쌍으로 적은 JSON으로 남기고, 영상은 만들지 못했다고 영수증에 적는다.
+사용자가 HTML 대신 영상을 원하면(또는 대상을 고를 때 영상을 고르면) explain은 대본도 쓰지 않는다. 대본 쓰기, 대본 확인, 음성, 렌더, 조립은 모두 `nara-video`가 맡는다. 대본이 영상 쪽 사정(장면 길이, 화면 함수 이름, 자막 한 줄 길이)에 묶여 있어서, 쓰는 곳과 확인하는 곳을 한 스킬에 둔다.
 
-- 저장 위치는 `docs/explain/<target>.video.json`이다.
-- 위 "explain에서 더 지킬 것"이 그대로 적용된다. 장면 문장마다 코드에서 확인한 사실과 대조하고, 발표·외부 공유 대상이면 사내 흔적을 지운다.
-- 화면 원문에는 식별자·숫자를 원래 표기로 둔다. 읽는 형태는 `spoken`에만 쓴다.
-- 장면은 위 표에서 고른 형식의 흐름을 따른다. 영상이라고 해서 형식 고르기를 건너뛰지 않는다.
-- 영수증의 next는 `/nara-video`(explainer 모드, 이 대본 경로)이다.
+- 영수증에는 고른 대상과 다룰 범위(PR이면 비교 기준)만 적고, next는 `/nara-video`(explainer 모드)다.
+- 이번 실행에서 설명 문서를 이미 만들었으면 그 경로를 next에 함께 적는다. nara-video는 그 문서의 사실만 대본 재료로 쓴다.
+- 위 "explain에서 더 지킬 것"은 nara-video가 대본을 쓸 때 그 절을 링크해 따른다. 그 절 이름을 바꾸면 nara-video [explainer](../../nara-video/references/explainer.md)의 링크 문구도 고친다.
 
 ## 평가 기록
 
