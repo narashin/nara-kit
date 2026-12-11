@@ -96,4 +96,4 @@ npx --yes explainroo@0.6.2 render .     # out/video.mp4
 
 `voice/manifest.json`의 `"video"`를 렌더 파일의 절대 경로(`<work>/proj/out/video.mp4`)로 바꿔 `assemble.py`에 넘긴다. 상대 경로를 쓰면 manifest가 있는 `voice/` 폴더 기준이라 `../proj/out/video.mp4`가 된다. manifest의 `keep_audio: true` 때문에 렌더의 음악과 효과음이 음성 밑에 깔리고, 음성이 나오는 동안 자동으로 낮아진다. 최종 음량은 약 -16 LUFS로 맞춘다. 조립 sheet는 문장마다 가운데 프레임만 보여 주므로, 문장 뒤쪽에 나오는 요소는 `npx --yes explainroo@0.6.2 still . <장면>@<초>`로 따로 본다. 결과의 문장 표를 영수증에 붙이고 `human_action: listen`을 남긴다.
 
-제품 화면을 실제로 녹화해 보여 주고 싶으면 Explainroo `record`와 `s.recording`(포인터, 클릭, 확대)을 같은 장면 안에서 쓴다. 절차는 `npx --yes explainroo@0.6.2 docs product-demos`.
+제품 화면을 실제로 녹화해 장면에 넣으려면 [녹화 장면](recording-scene.md)을 따른다.

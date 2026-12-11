@@ -1,7 +1,7 @@
 ---
 name: nara-video
 description: >-
-  Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, a narrated demo of the real app recorded in a browser with pointer, clicks and zooms, or a narrated explainer whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
+  Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, or a narrated explainer (whose scenes can be drawn or a real app recorded in a browser with pointer, clicks and zooms) whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
   USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "화면 데모 영상", "PR 데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "졸라맨 영상", "GIF로 만들어", "영상 대본", "대본만 써줘", "nara-video".
   DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 영상 없이 설명 문서·페이지만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
 ---
@@ -20,7 +20,6 @@ description: >-
 |---|---|---|
 | `evidence` | 캡처 PNG 여러 장, 또는 녹화 파일 하나 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
 | `explainer` | 주제, 또는 한국어 대본 파일 | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
-| `demo` | 이 컴퓨터에서 뜬 앱과 보여 줄 동작 | 실제 화면 녹화에 포인터·클릭·확대, 나레이션, 배경음악을 얹은 MP4 |
 | `edit` | 이미 찍은 녹화 하나 | 긴 침묵과 지정 구간을 뺀 새 MP4 (원본은 그대로) |
 | `character` | 이야기, 또는 한국어 대본 파일 + Stickman Video Director 설치본 | 캐릭터 애니메이션 MP4 |
 
@@ -51,18 +50,8 @@ description: >-
 4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다. 렌더의 음악과 효과음은 음성 밑에 깔리고 음성이 나오는 동안 낮아진다. 최종 음량은 -16 LUFS.
 5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다. Supertonic은 같은 문장을 늘 같은 소리·길이로 만들어서, 고치지 않은 줄의 시각은 그대로다. 고친 줄이 든 장면과 그 뒤 장면의 시작만 밀리므로 `scenes.js`는 그 장면들의 `at`만 다시 본다.
 
-## demo: 실제 앱 화면 데모
 
-절차 전문은 [demo](references/demo.md)에 있다. 시작 전에 읽는다. 기본값은 나레이션과 배경음악 모두 켬이고, 사용자가 끄라고 한 것만 끈다.
-
-1. explainer 1단계처럼 대본을 쓰고 표로 확인받는다. 녹화 장면의 줄마다 그동안 일어날 동작 하나를 `direction`에 적는다.
-2. `narrate.py`로 음성과 시간표를 만든다.
-3. Explainroo `record`로 앱을 녹화한다. 단계의 글자와 선택자는 `record --inspect`가 보여 준 값만 쓰고, 개인정보는 `blur`로 가린다.
-4. `s.recording`으로 재생하고 단계를 대사 시각(`cues`)에 묶어 렌더한다.
-5. manifest에 `"motion_check": false`를 두고 조립한다. 앱 녹화는 동작 사이에 멈춰 있어서 움직임 검사 기준에 맞지 않는다.
-
-`evidence`는 캡처나 녹화를 꾸밈없이 이어 붙인다. 리뷰 근거로 쓸 전·후 비교면 evidence, 보는 사람에게 동작을 보여 주는 영상이면 demo다.
-
+장면에 그린 그림 대신 실제 앱 화면을 넣으려면(PR에서 바뀐 화면을 보여 주는 영상 등) [녹화 장면](references/recording-scene.md)을 따른다. Explainroo `record`로 앱을 녹화하고 클릭과 확대를 대사 시각에 묶는다. 화면 움직임 검사는 끈다(`"motion_check": false`). 앱 녹화는 동작 사이에 멈춰 있어서 그 기준에 맞지 않는다. `evidence`는 캡처나 녹화를 꾸밈없이 이어 붙인다. 리뷰 근거용 전·후 비교면 evidence, 동작을 보여 주는 영상이면 녹화 장면이다.
 ## edit: 녹화 다듬기
 
 [assets/cut.py](assets/cut.py)가 소리 크기로 침묵을 찾아 줄이고(기본: 1초 이상인 침묵을 0.3초만 남김), `--cut 시작-끝`으로 준 구간을 뺀다. 말 단위로 자르지는 않는다. 한국어 음성 인식이 없어서다.
@@ -114,7 +103,7 @@ explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)�
 
 ```
 video: <mp4 절대 경로> | none (<사유>)
-mode: evidence | explainer | demo | edit | character
+mode: evidence | explainer | edit | character
 checks: N (ok a / fail b)
 human_action: listen, look | listen | look | read
 status: ready | failed | blocked | waiting

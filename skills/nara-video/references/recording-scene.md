@@ -1,21 +1,21 @@
-# demo: 실제 앱 화면 녹화에 나레이션·음악·포인터를 얹은 영상
+# 녹화 장면: explainer 장면을 실제 앱 화면으로 채운다
 
-PR이나 기능 소개에서 바뀐 화면을 실제로 보여 줄 때 쓴다. Explainroo `record`가 진짜 브라우저에서 앱을 눌러 가며 녹화하고, `s.recording`이 그 녹화를 브라우저 테두리 안에서 포인터, 클릭 링, 확대와 함께 재생한다. 음성과 자막과 고지는 explainer와 같은 방식으로 붙인다.
+explainer 영상의 한 장면에 그린 그림 대신 실제 앱 화면을 넣을 때 따른다. PR에서 바뀐 화면을 보여 주는 영상이 대표적이다. Explainroo `record`가 진짜 브라우저에서 앱을 눌러 가며 녹화하고, `s.recording`이 그 녹화를 브라우저 테두리 안에서 포인터, 클릭 링, 확대와 함께 재생한다.
 
-기본값은 나레이션과 배경음악 모두 켬이다. 사용자가 "소리 없이", "음악 빼고"라고 하면 그것만 끈다. 소리 없이 만들면 1단계의 음성 대신 장면 길이를 직접 정하고, 4단계 manifest의 `narration`을 뺀다.
+대본, 음성, 렌더, 조립은 [explainer](explainer.md)와 같다. 나레이션과 배경음악도 explainer처럼 기본으로 켜고, 사용자가 "소리 없이", "음악 빼고"라고 하면 그것만 끈다. 소리 없이 만들면 음성 대신 장면 길이를 직접 정하고, 조립 manifest의 `narration`을 뺀다. 이 문서는 녹화 장면 때문에 달라지는 것만 적는다.
 
 ## 1. 대본
 
-[explainer](explainer.md) 1단계와 같다. 대본을 쓰고 표로 보여 준 뒤 "진행"을 받아야 넘어간다. 장면은 보통 둘이다.
+[explainer](explainer.md) 1단계와 같다. PR 화면 영상이면 장면은 보통 둘이다.
 
 - `intro`: 무엇이 바뀌었는지 한 문장. 화면에는 제목 카드를 둔다.
-- `demo`: 녹화 장면. 줄마다 그 줄을 말하는 동안 일어날 동작 하나를 `direction`에 적는다(예: "상세 보기 클릭", "합계로 확대").
+- `screen`: 녹화 장면. 줄마다 그 줄을 말하는 동안 일어날 동작 하나를 `direction`에 적는다(예: "상세 보기 클릭", "합계로 확대").
 
 동작 설명은 실제로 녹화할 단계와 1:1로 맞춘다. 화면에 없는 버튼이나 결과를 대본에 쓰지 않는다. 숫자는 화면 원문 그대로 자막에 두고 낭독 원고만 읽는 형태로 쓴다.
 
 ## 2. 음성과 시간표
 
-[explainer](explainer.md) 2단계대로 `narrate.py`를 돌린다. `timeline.json`의 `demo` 장면 줄마다 `at`(장면 안 시작 시각)과 `seconds`가 나온다.
+[explainer](explainer.md) 2단계대로 `narrate.py`를 돌린다. `timeline.json`의 녹화 장면 줄마다 `at`(장면 안 시작 시각)과 `seconds`가 나온다.
 
 ## 3. 녹화
 
@@ -52,10 +52,10 @@ cd <work>/proj && npx --yes explainroo@0.6.2 record . <이름>
 
 `<work>/proj/`의 나머지 파일은 [explainer](explainer.md) 3단계와 같다(`video.json`, `script.md`, `motion.js`). 테마는 사내 공유면 `studio`, 제품 소개면 `clean`. `music`은 켠다.
 
-`scenes.js`의 `demo` 장면은 녹화를 재생하고, 단계를 대사 시각에 묶는다.
+`scenes.js`의 녹화 장면은 녹화를 재생하고, 단계를 대사 시각에 묶는다.
 
 ```js
-demo(s) {
+screen(s) {
   s.recording('<이름>', {
     frame: 'browser', url: '<보일 주소>',
     from: <녹화 로그 첫 단계의 start>,
