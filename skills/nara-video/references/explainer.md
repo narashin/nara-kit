@@ -148,7 +148,7 @@ Node, chrome, Playwright ffmpeg는 [준비 점검](../SKILL.md)의 `preflight.py
   - 세로 자막 한 줄은 공백과 영숫자를 섞어 23~27자다(1080 폭, 글자 49px, 줄 폭 929px에서 한글 한 자 약 42px). 2026-12-11 실측으로 51자는 두 줄에 들어갔고 55자와 58자는 두 줄을 넘어 조립이 실패했다. 처음부터 세로면 대본 줄을 50자 안쪽에서 끊는다. 가로 영상을 세로로 다시 만들 때는 음성을 그대로 두고, 조립용 manifest의 `captions`에서 긴 자막을 문장 가운데 가까운 쉼표나 마침표 자리에서 둘로 나누고 나눈 시각은 글자 위치 비율로 정한다.
 - `script.md`: `explainroo-script.md`를 그대로 복사한다. 장면마다 `## <id> {min=<초>}`(전환을 정했으면 `, transition=<이름>`)이고 본문은 비어 있다. 길이를 손으로 바꾸지 않는다.
 - `motion.js`: `<skill>/assets/motion.js`를 그대로 복사한다. `scenes.js`가 불러 쓰는 움직임 도우미다.
-- `scenes.js`: 장면 함수마다 `timeline.json`의 `picture`대로 그림을 그리고, 줄에 `direction`이 있으면 그 줄의 `at`에 맞춰 그 일을 일으킨다. 연출 기준은 [direction](direction.md)이고, 이 단계의 품질은 거의 여기서 갈린다. `script.md`에 말이 없으므로 요소의 `at`은 장면 시작부터의 초(숫자)로만 쓴다. scene-api 문서 예시의 단어 신호(`at: 'resolver'`)는 여기서 오류가 난다. 문법은 `npx --yes explainroo@0.6.2 docs scene-api`.
+- `scenes.js`: `<skill>/assets/scenes.template.js`를 복사해 시작한다. 장면 하나에 줄마다 박자(`beat`)를 두고 박자마다 화면에서 한 가지가 일어나는 구조, 장면 안에서 배경을 어둡게 바꿔 숫자를 그림으로 보여 주고 돌아오는 법, 재질 도우미 쓰는 법이 들어 있다. 구조는 두고 «»로 감싼 자리표시와 그림을 그 영상의 것으로 바꾼다. 자리표시가 하나라도 남으면 장면 검사가 실패한다. 장면 함수마다 `timeline.json`의 `picture`대로 그림을 그리고, 줄에 `direction`이 있으면 그 줄의 `at`에 맞춰 그 일을 일으킨다. 연출 기준은 [direction](direction.md)이고, 이 단계의 품질은 거의 여기서 갈린다. `script.md`에 말이 없으므로 요소의 `at`은 장면 시작부터의 초(숫자)로만 쓴다. scene-api 문서 예시의 단어 신호(`at: 'resolver'`)는 여기서 오류가 난다. 문법은 `npx --yes explainroo@0.6.2 docs scene-api`.
 
 ```bash
 cd <work>/proj

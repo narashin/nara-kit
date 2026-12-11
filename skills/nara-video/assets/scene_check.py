@@ -167,10 +167,17 @@ def explainroo_problems(project):
             for i in report.get("issues", []) if i.get("level") in ("error", "warn")]
 
 
+def placeholders(src):
+    """«...» left over from scenes.template.js, with line numbers."""
+    return [f"scenes.js:{src.count(chr(10), 0, m.start()) + 1}: 뼈대의 자리표시 {m.group(0)}가 남아 있습니다"
+            for m in re.finditer(r"«[^»\n]*»", src)]
+
+
 def check(project):
     project = Path(project).resolve()
     src = (project / "scenes.js").read_text(encoding="utf-8")
-    return explainroo_problems(project) + static_problems(src)
+    # A leftover placeholder is not valid JS either, so stop before Explainroo reports it as a syntax error.
+    return placeholders(src) or explainroo_problems(project) + static_problems(src)
 
 
 def self_test():
@@ -196,6 +203,12 @@ export default {
     many = rich.replace("s.draw({ at: -1 }", "s.draw({ at: -1, overlap: true }").replace(
         "s.number(2.7, {})", "s.number(2.7, { overlap: true })")
     assert any("overlap: true가 3곳" in x and "scenes.js:2" in x for x in static_problems(many)), static_problems(many)
+    left = placeholders("export default {\n  «scene_one»(s) { s.text('«이름표»'); },\n};")
+    assert len(left) == 2 and left[0].startswith("scenes.js:2:"), left
+    template = (Path(__file__).resolve().parent / "scenes.template.js").read_text(encoding="utf-8")
+    filled = re.sub(r"«scene_(\w+)»", r"scene_\1", template)
+    filled = re.sub(r"«[^»\n]*»", "x", filled)
+    assert placeholders(template) and static_problems(filled) == [], static_problems(filled)
     tmp = Path(tempfile.mkdtemp(prefix="nara-scene-check-"))
     try:
         (tmp / "scenes.js").write_text("export default { a(s) { s.box('x'); ", encoding="utf-8")
