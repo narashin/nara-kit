@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 """Make one WAV per spoken line, time scenes from the measured lengths, and write the narration track.
 
-Usage: narrate.py <script.json> <out-dir> | --self-test
+Usage: narrate.py <script.json> <out-dir> | --check <script.json> | --self-test
 Writes into <out-dir>: lines/<scene>-<n>.wav, narration.wav, timeline.json, explainroo-script.md, manifest.json.
-Exit: 0 ok, 1 check failed (input, overflow), 2 bad arguments, 3 missing prerequisite.
+--check runs only the script shape rules (no synthesis), for before the script table is shown.
+Exit: 0 ok, 1 check failed (input, overflow, shape), 2 bad arguments, 3 missing prerequisite.
 """
 import array
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +26,18 @@ DEFAULT_VOICE = {"engine": "supertonic", "voice": "F2"}
 # Explainroo 0.6.2 scene transitions; none given means the look's own.
 TRANSITIONS = ("fade", "slide", "push", "wipe", "zoom", "brush", "cut")
 
+# Shape rules. Calibrated 2026-12-12 on one prompt run twice: Claude Code wrote 26 lines in 7 scenes (113.5 s),
+# Codex 7 lines in 7 scenes (34.6 s), and Codex's how-it-works video put a title in caption and a sentence in spoken.
+# Rules in prose did not move Codex; failing checks did, so these live in code.
+LENGTH_TOLERANCE = 0.15   # measured length vs target_seconds
+ESTIMATE_TOLERANCE = 0.20  # --check estimate is ~9% short of measured, so it gets more room
+CHARS_PER_SECOND = 6.9     # F2 at speed 1.05, spaces removed (explainer.md)
+LINE_SECONDS = 4.5         # one caption = one beat; the reference video changes captions every 2.5-4 s
+# Spoken syllables a caption's non-Hangul characters may turn into: "36" -> "서른여섯", "0.43%" -> "영 점 사삼 퍼센트",
+# "API" -> "에이피아이". Per-character room, because Sino and native numerals share syllables with ordinary words.
+ROOM_PER_DIGIT, ROOM_PER_LETTER, ROOM_PER_SIGN, ROOM_ENDING = 2.5, 1.5, 4, 3
+READ_SIGNS = set("%×÷+=~/→<>≥≤&@#$*^")
+
 
 class CheckError(Exception):
     pass
@@ -31,6 +45,81 @@ class CheckError(Exception):
 
 class Missing(Exception):
     pass
+
+
+def caption_mismatch(caption, spoken):
+    """Why the caption is not the spoken sentence in its written form, or None.
+
+    The caption's Hangul must appear in the spoken line in order; what the spoken line adds must fit the room its
+    digits, Latin letters and signs give, plus a few syllables of ending ("원" -> "원입니다").
+    """
+    cap, said = re.findall(r"[가-힣]", caption), re.findall(r"[가-힣]", spoken)
+    i, extra = 0, []
+    for ch in said:
+        if i < len(cap) and ch == cap[i]:
+            i += 1
+        else:
+            extra.append(ch)
+    if i < len(cap):
+        return f"화면 원문의 \"{''.join(cap[i:i + 10])}\"가 낭독 원고에 없습니다"
+    room = (ROOM_ENDING + ROOM_PER_DIGIT * len(re.findall(r"[0-9]", caption))
+            + ROOM_PER_LETTER * len(re.findall(r"[A-Za-z]", caption)) + ROOM_PER_SIGN * sum(c in READ_SIGNS for c in caption))
+    if len(extra) > room:
+        return f"낭독 원고에만 있는 말이 {len(extra)}자입니다(허용 {int(room)}자: \"{''.join(extra[:12])}\")"
+    return None
+
+
+def scene_padding(script, count):
+    lead, hold, gap = (float(script.get(k, d)) for k, d in (("lead", 0.3), ("hold", 0.6), ("gap", 0.25)))
+    return lead + hold + gap * max(0, count - 1)
+
+
+def shape(script):
+    """Script shape problems found without synthesis: length target, beats per scene, caption = spoken."""
+    problems = []
+    scenes = script.get("scenes") or []
+    target = script.get("target_seconds")
+    if not isinstance(target, (int, float)) or isinstance(target, bool) or target <= 0:
+        problems.append("target_seconds(목표 길이, 초)가 없습니다. 사용자가 길이를 말했으면 그 값을, 아니면 "
+                        "explainer.md 1단계의 목적별 기본 길이를 적으세요")
+        target = None
+    single = [sc.get("id") for sc in scenes if len(sc.get("lines", [])) == 1]
+    allowed = max(1, len(scenes) // 4)
+    if len(single) > allowed:
+        problems.append(f"한 줄짜리 장면이 {len(single)}개입니다(허용 {allowed}개: {', '.join(map(str, single))}). "
+                        "장면은 주제 하나, 줄은 그 안의 박자 하나입니다. 장면을 합치거나 줄을 나누세요")
+    for sc in scenes:
+        for n, line in enumerate(sc.get("lines", []), 1):
+            if line.get("caption") and line.get("spoken"):
+                why = caption_mismatch(line["caption"], line["spoken"])
+                if why:
+                    problems.append(f"{sc.get('id')} {n}번째 줄: {why}. 화면 원문은 읽는 문장 그대로이고, "
+                                    "숫자·단위·영문만 원래 표기로 둡니다")
+    voice = script.get("voice", {})
+    if target and voice.get("engine", DEFAULT_VOICE["engine"]) != "recording":
+        cps = CHARS_PER_SECOND * float(voice.get("speed", 1.05)) / 1.05
+        guess = sum(max(1.0, scene_padding(script, len(sc.get("lines", []))) + sum(
+            len(re.sub(r"\s", "", l.get("spoken") or l.get("caption") or "")) / cps for l in sc.get("lines", [])))
+            for sc in scenes)
+        if abs(guess - target) > target * ESTIMATE_TOLERANCE:
+            problems.append(f"예상 길이 약 {guess:.0f}초가 목표 {target:g}초와 {ESTIMATE_TOLERANCE:.0%} 넘게 다릅니다. "
+                            + ("각도를 더하거나 줄을 늘리세요" if guess < target else "원고를 줄이세요"))
+    return problems
+
+
+def pace(script, result):
+    """Shape problems only the measured audio shows: a line too long for one beat, total off target."""
+    problems = []
+    if result["voice"].get("engine") != "recording":
+        for sc in result["scenes"]:
+            for n, l in enumerate(sc["lines"], 1):
+                if l["seconds"] > LINE_SECONDS:
+                    problems.append(f"{sc['id']} {n}번째 줄이 {l['seconds']:.1f}초입니다(최대 {LINE_SECONDS:g}초). "
+                                    f"쉼표나 마침표 자리에서 두 줄로 나누세요: {l['caption']}")
+    target = script.get("target_seconds")
+    if isinstance(target, (int, float)) and target > 0 and abs(result["total"] - target) > target * LENGTH_TOLERANCE:
+        problems.append(f"실측 길이 {result['total']:.1f}초가 목표 {target:g}초와 {LENGTH_TOLERANCE:.0%} 넘게 다릅니다")
+    return problems
 
 
 def to_wav(src, dst):
@@ -278,6 +367,28 @@ def self_test():
                 raise AssertionError("expected Missing for an unknown voice")
             except Missing as e:
                 assert "NoSuchVoice" in str(e), str(e)
+        # caption = spoken in written form; a title over a different sentence fails
+        assert caption_mismatch("누적 베팅액 1,000만 원이면, 기대 수익은 약 4만 3,000원.",
+                                "누적 베팅액 천만 원이면, 기대 수익은 약 사만 삼천 원입니다.") is None
+        assert caption_mismatch("룰렛에는 0부터 36까지 37칸이 있습니다.", "룰렛에는 영부터 서른여섯까지, 서른일곱 칸이 있습니다.") is None
+        assert caption_mismatch("Explainroo가 화면을 그립니다.", "익스플레인루가 화면을 그립니다.") is None
+        assert "없습니다" in caption_mismatch("입력마다 네 가지 제작 경로",
+                                              "캡처, 녹화, 주제, 이야기 중 무엇을 주느냐에 따라 네 가지 경로로 나뉩니다.")
+        assert "낭독 원고에만" in caption_mismatch("재시도", "외부 API가 실패하면 잠시 기다렸다가 재시도합니다.")
+        beat = {"caption": "주문이 들어옵니다."}
+        good = {"target_seconds": 6, "scenes": [{"id": "a", "lines": [beat, beat]}, {"id": "b", "lines": [beat]}]}
+        assert shape(good) == [], shape(good)
+        flat = dict(good, scenes=[{"id": f"s{k}", "lines": [beat]} for k in range(4)])
+        assert any("한 줄짜리 장면이 4개" in p for p in shape(flat)), shape(flat)
+        assert any("target_seconds" in p for p in shape({k: v for k, v in good.items() if k != "target_seconds"}))
+        assert any("예상 길이" in p for p in shape(dict(good, target_seconds=60)))
+        assert shape(dict(good, target_seconds=60, voice={"engine": "recording", "dir": "rec"})) == [], "no estimate for recordings"
+        measured = {"total": 10.0, "voice": {"engine": "supertonic"},
+                    "scenes": [{"id": "a", "lines": [{"seconds": 2.0, "caption": "짧다"}, {"seconds": 5.2, "caption": "길다"}]}]}
+        p = pace({"target_seconds": 10}, measured)
+        assert len(p) == 1 and "a 2번째 줄이 5.2초" in p[0], p
+        assert any("실측 길이" in q for q in pace({"target_seconds": 20}, measured))
+        assert pace({"target_seconds": 10}, dict(measured, voice={"engine": "recording"})) == []
         print("self-test ok")
     finally:
         os.chdir(cwd)
@@ -292,9 +403,18 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     try:
-        path = Path(argv[1]).resolve()
+        path = Path(argv[2 if argv[1] == "--check" else 1]).resolve()
         script = json.loads(path.read_text(encoding="utf-8")) | {"_base": str(path.parent)}
+        problems = shape(script)
+        if problems:
+            raise CheckError("대본 모양\n- " + "\n- ".join(problems))
+        if argv[1] == "--check":
+            print("대본 모양 ok")
+            return 0
         r = plan(script, argv[2])
+        problems = pace(script, r)
+        if problems:
+            raise CheckError("실측 음성\n- " + "\n- ".join(problems))
     except Missing as e:
         print(f"❌ 준비 안 됨: {e}", file=sys.stderr)
         return 3
