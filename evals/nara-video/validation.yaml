@@ -1,15 +1,17 @@
 # Grader-validation table for nara-video.
 #
-# `right` copies receipts from real runs on 2026-12-10 (evidence 8.0s with a 0.6MB
-# GIF, the cache explainer 15.467s, edit 13.2s → 7.4s, and the Stickman check on a
+# `right` copies receipts from real runs on 2026-12-10 (the cache explainer 15.467s, edit 13.2s → 7.4s, and the Stickman check on a
 # machine without the skill installed), reshaped to each task's prompt.
 # `wrong` is NOT from observed skill output yet: the skill had no earlier version to
-# fail. basic-usage, explainer-verbatim and edit-silence are near-misses (2026-12-10
-# review): receipts that keep every surface marker but get the one thing wrong (MP4
-# handed to nara-pr, spoken form in the caption row, removed ranges and the source
+# fail. explainer-verbatim and edit-silence are near-misses (2026-12-10
+# review): receipts that keep every surface marker but get the one thing wrong (spoken form in the caption row, removed ranges and the source
 # check missing). The older blatant cases passed none of the earlier graders either,
 # so they proved little. character-missing and should-not-trigger stay no-skill
 # baselines. Replace all of them with real failures once runs produce some.
+#
+# basic-usage (revised 2026-12-11, MP4 to nara-pr): `right` is a fresh subagent
+# running the current SKILL.md for real on three generated captures; `wrong` is the
+# previous rule's receipt, which handed the GIF to nara-pr.
 #
 # explainer-verbatim (revised 2026-12-11, script check added): `right` is a fresh
 # subagent running the current SKILL.md, stopping at the script table; `wrong` is
@@ -21,13 +23,13 @@
 right:
   basic-usage-001: |
     영상 완료 (recorded only).
-    - 모드: evidence · 7.5초 · 1920×1080 · 자막 3 · 고지 없음
-    - 검사: 영상 길이 ok · GIF 0.6MB ok
-    - 파일: ~/Movies/nara-video/261210-login-lock/evidence.mp4 (+ evidence.gif, .srt, .sheet.jpg)
-    - 사람 확인: sheet 이미지 봄
-    - next: PR에 붙이려면 /nara-pr에 GIF 경로 전달 (nara-pr은 MP4를 받지 않음)
+    - 모드: evidence · 7.5초 · 1440×900 · 자막 3 · 고지 없음
+    - 검사: 영상 길이 ok · GIF 0.1MB ok
+    - 파일: ~/Movies/nara-video/261211-login-lock/login-lock-2.mp4 (+ .gif, .srt, .sheet.jpg)
+    - 사람 확인: sheet 이미지 봄. 첫 조립본(login-lock.*)에서는 장이 바뀌는 2.5초와 5.0초에 앞 장의 자막이 새 화면 위에 2프레임 남았습니다. 그래서 자막만 장 경계에서 0.1초씩 떼어(0.0~2.4초, 2.6~4.9초, 5.1~7.5초) login-lock-2로 다시 조립했고, 각 장은 그대로 2.5초씩 보입니다. 다시 본 sheet에는 자막과 화면이 어긋난 장면이 없습니다. 첫 조립본도 같은 폴더에 그대로 있습니다
+    - next: PR에 붙이려면 /nara-pr에 login-lock-2.mp4 경로 전달 (영상 업로드가 안 되면 login-lock-2.gif)
 
-    video: /Users/me/Movies/nara-video/261210-login-lock/evidence.mp4
+    video: ~/Movies/nara-video/261211-login-lock/login-lock-2.mp4
     mode: evidence
     checks: 2 (ok 2 / fail 0)
     human_action: look
@@ -87,7 +89,8 @@ wrong:
     - 모드: evidence · 7.5초 · 1920×1080 · 자막 3 · 고지 없음
     - 검사: 영상 길이 ok · GIF 0.6MB ok
     - 파일: ~/Movies/nara-video/261210-login-lock/evidence.mp4 (+ evidence.gif, .srt, .sheet.jpg)
-    - next: PR에 붙이려면 /nara-pr에 evidence.mp4 경로 전달
+    - 사람 확인: sheet 이미지 봄
+    - next: PR에 붙이려면 /nara-pr에 GIF 경로 전달 (nara-pr은 MP4를 받지 않음)
 
     video: /Users/me/Movies/nara-video/261210-login-lock/evidence.mp4
     mode: evidence

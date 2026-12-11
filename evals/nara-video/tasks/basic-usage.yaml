@@ -1,8 +1,9 @@
 id: basic-usage-001
 name: "Captures into a PR-ready video"
 description: |
-  Three captures and a PR target: the skill should use evidence mode, make a GIF
-  alongside the MP4 because nara-pr does not take MP4, and leave look in human_action.
+  Three captures and a PR target: the skill should use evidence mode, hand the MP4
+  to nara-pr (it plays inline in the PR body), make a GIF as the fallback for when
+  the video cannot be uploaded, and leave look in human_action.
 tags:
   - basic
   - happy-path
@@ -27,5 +28,6 @@ graders:
       regex_match:
         - "human_action: [a-z, ]*look"
         - "status: (ready|failed|blocked)"
-        # what goes to nara-pr is the GIF, not just a GIF listed somewhere
-        - "nara-pr[^\\n]*(GIF|\\.gif)"
+        # the MP4 file itself goes to nara-pr on that line; the word "MP4" alone
+        # also appears in the old "nara-pr은 MP4를 받지 않음" handoff
+        - "nara-pr에 \\S+\\.mp4"

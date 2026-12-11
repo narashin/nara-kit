@@ -73,7 +73,9 @@ nara-video가 같이 설치돼 있지 않으면(이 스킬 옆의 `../nara-video
 7. 검증: `gh api repos/<owner>/<repo>/pulls/<N> -H "Accept: application/vnd.github.html+json" -q .body_html`에 `<video`가 있고 그 `src`에 같은 `<uuid>`가 들어 있어야 통과다. 렌더된 `src`에는 접근 토큰이 붙어 있으니 receipt나 대화에 옮기지 않는다.
 8. 정리: 복사한 영상과 이 실행이 연 탭을 닫는다.
 
-실패하면 영상을 숨은 ref로 대신 올리지 않는다. 재생되지 않는 링크가 남을 뿐이다. 본문은 바꾸지 않고 receipt에 한 줄을 남긴다: `영상: 올리지 못함 (<이유>) · <로컬 경로>를 PR 편집창에 끌어다 놓으세요`.
+실패하면 영상을 숨은 ref로 대신 올리지 않는다. 재생되지 않는 링크가 남을 뿐이다. 같은 영상의 GIF가 없으면 본문은 바꾸지 않고 receipt에 한 줄을 남긴다: `영상: 올리지 못함 (<이유>) · <로컬 경로>를 PR 편집창에 끌어다 놓으세요`.
+
+같은 영상의 GIF가 함께 넘어왔으면(nara-video evidence가 PR용으로 만든다) 그 GIF를 [이미지 첨부](attach-images.md)로 대신 붙이고, receipt에 `영상: 올리지 못함 (<이유>) · GIF로 대신 붙임`을 남긴다.
 
 확인하지 못한 것: 올리지 않은 댓글에 넣은 첨부가 본문에서 쓰일 때 얼마나 오래 남는지, Enterprise Server의 영상 크기 한도. 업로드가 크기 때문에 실패하면 그 메시지를 그대로 receipt에 적는다.
 
