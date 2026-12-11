@@ -2,7 +2,7 @@
 name: nara-video
 description: >-
   Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, or a narrated explainer (whose scenes can be drawn or a real app recorded in a browser with pointer, clicks and zooms) whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
-  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "화면 데모 영상", "PR 데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "막대 인물 영상", "GIF로 만들어", "영상 대본", "대본만 써줘", "nara-video".
+  USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "화면 데모 영상", "PR 데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "졸라맨 영상", "GIF로 만들어", "영상 대본", "대본만 써줘", "nara-video".
   DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 영상 없이 설명 문서·페이지만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
 ---
 
@@ -10,7 +10,7 @@ description: >-
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
-화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 이것들은 스크립트가 확인하고, 없으면 종료 코드 3과 설치 방법을 낸다. 설치는 스킬이 하지 않는다. 단 `supertonic.py --install` 하나는, 사용자가 이번 대화에서 그 설치를 명시적으로 허락했을 때만 직접 돌린다. 허락을 구할 때는 받는 것을 함께 알린다: 모델 약 410MB(huggingface.co, 파일마다 해시 검증)와 전용 Python 환경 약 120MB, 실행 코드 helper.py(github.com, 해시 검증), Python 패키지 12개(PyPI, 버전 고정·휠만, 해시는 고정 안 함), uv가 Python 3.12를 받을 수 있음. 허락이 없으면 명령과 이 내용을 안내하고 멈춘다. ffmpeg, Pillow, 글꼴은 안내만 한다. explainer의 Node·chrome은 [explainer](references/explainer.md) 3단계의 doctor로. Node·chrome이 없으면 그대로 사용자에게 전하고 멈춘다.
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 이것들은 스크립트가 확인하고, 없으면 종료 코드 3과 설치 방법을 낸다. 설치는 스킬이 하지 않는다. 단 `supertonic.py --install` 하나는, 사용자가 이번 대화에서 그 설치를 명시적으로 허락했을 때만 직접 돌린다. 허락을 구할 때는 받는 것을 함께 알린다: 모델 약 410MB(huggingface.co, 파일마다 해시 검증)와 전용 Python 환경 약 120MB, 실행 코드 helper.py(github.com, 해시 검증), Python 패키지 12개(PyPI, 버전 고정·휠만, 해시는 고정 안 함), uv가 Python 3.12를 받을 수 있음. 허락이 없으면 명령과 이 내용을 안내하고 멈춘다. ffmpeg, Pillow, 글꼴은 안내만 한다. explainer의 Node·chrome은 [explainer](references/explainer.md) 3단계의 doctor로, character의 Stickman 설치본은 [character](references/character.md) 0단계에서 확인한다. Node·chrome·Stickman이 없으면 그대로 사용자에게 전하고 멈춘다.
 
 가로(16:9)와 세로(9:16, 쇼츠·릴스) 모두 된다. 조립기는 입력 크기를 그대로 쓰고, 자막 크기는 화면의 짧은 변을 기준으로 잡는다. 세로 화면에서는 앱 버튼이 덮는 아래쪽을 피해 자막을 조금 위에 둔다. explainer를 세로로 렌더할 때의 크기 값은 [explainer](references/explainer.md) 3단계에 있다.
 
@@ -21,6 +21,9 @@ description: >-
 | `evidence` | 캡처 PNG 여러 장, 또는 녹화 파일 하나 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
 | `explainer` | 주제, 또는 한국어 대본 파일 | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
 | `edit` | 이미 찍은 녹화 하나 | 긴 침묵과 지정 구간을 뺀 새 MP4 (원본은 그대로) |
+| `character` | 이야기, 또는 한국어 대본 파일 + Stickman Video Director 설치본 | 캐릭터 애니메이션 MP4 |
+
+캐릭터가 주인공인 이야기 영상("졸라맨 영상", "캐릭터 애니메이션")은 `character`다. Stickman이 설치돼 있지 않으면 설치 명령과 용량을 알리고 멈추되, explainer의 막대 인물로도 만들 수 있다는 것을 한 줄로 덧붙여 사용자가 고르게 한다. 설명 영상 안에 인물이 잠깐 나오는 정도면 explainer의 막대 인물을 쓴다.
 
 ## 공통 규칙
 
@@ -63,6 +66,16 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 2. 말끝이 잘렸으면 `--keep`을 늘리고, 배경 소음 때문에 침묵을 못 찾으면 `--threshold`를 올린다(예: -30). 원본은 바뀌지 않으니 새 `--name`으로 다시 돌려도 된다. 소리 없는 화면 녹화는 침묵 찾기를 건너뛰고 `--cut` 구간만 자른다. 영상이 없는 파일(음성 녹음만)은 거절한다.
 3. 다듬은 영상에 자막을 넣으려면 그 MP4를 evidence 모드의 `"mode": "video"`로 조립한다.
 
+## character: 캐릭터 애니메이션
+
+절차 전문은 [character](references/character.md)에 있다. 시작 전에 읽는다.
+
+1. Stickman Video Director 설치본을 찾는다. 없으면 설치 명령과 용량만 알리고 멈춘다(`status: blocked`). 대신 설치하지 않는다.
+2. explainer 1단계처럼 대본을 쓰고 확인을 받은 뒤, 그 대본으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
+3. Stickman 프로젝트에 그 음성과 자막을 넣고, 한글 글꼴 대체와 환경음을 더해 Stickman 절차대로 렌더한다.
+4. 렌더 결과를 `"narration": {"embedded": true, ...}`와 narrate.py의 `captions`, `"captions_burned": true`를 담은 manifest로 조립한다. 고지가 붙고, 자막은 다시 그리지 않은 채 SRT와 문장 표만 만들어진다.
+5. Stickman 시각 승인을 거치지 않은 프리뷰면 영수증에 그렇게 적는다.
+
 ## Output (receipt)
 
 ```
@@ -84,7 +97,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 - next: 고칠 줄 번호를 말하거나 "진행"
 ```
 
-explainer 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아래 `- 테마:` 줄에 고른 테마와 이유 한 줄을 더한다.
+explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아래 줄에 고른 모양과 이유 한 줄을 더한다. explainer는 `- 테마:`(Explainroo 테마), character는 `- 스타일:`(Stickman 스타일).
 
 음성이 있으면 문장 번호별 `시작 | 끝 | 다음까지 쉼 | 문장` 표를 영수증 아래에 붙인다. 값은 receipt.json의 `captions`에서 옮긴다. 청취 피드백은 이 번호로 받는다.
 
@@ -92,13 +105,13 @@ explainer 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아�
 
 ```
 video: <mp4 절대 경로> | none (<사유>)
-mode: evidence | explainer | edit
+mode: evidence | explainer | edit | character
 checks: N (ok a / fail b)
 human_action: listen, look | listen | look | read
 status: ready | failed | blocked | waiting
 ```
 
-`status: waiting`은 대본 확인에서 멈춘 경우다. 이때 `video: none (대본 확인 대기)`, `checks: 0`, `human_action: read`. `status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비가 여기에 든다. 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
+`status: waiting`은 대본 확인에서 멈춘 경우다. 이때 `video: none (대본 확인 대기)`, `checks: 0`, `human_action: read`. `status: blocked`는 준비물이 없어 멈춘 경우에 쓴다. 스크립트의 종료 코드 3, explainer의 doctor에서 Node·chrome 미준비, character의 Stickman 미설치가 여기에 든다. 그 밖의 실패는 `failed`다. 조립기가 `ready`를 내도 sheet를 보지 않았으면 `human_action`에서 `look`을 지우지 않는다.
 
 ## Error Handling (if-then)
 

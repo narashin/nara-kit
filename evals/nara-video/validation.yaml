@@ -1,16 +1,15 @@
 # Grader-validation table for nara-video.
 #
 # `right` copies receipts from real runs on 2026-12-10 (evidence 8.0s with a 0.6MB
-# GIF, the cache explainer 15.467s, edit 13.2s → 7.4s, and, for character-figure, a 2026-12-11
-# subagent run after the character mode was removed), reshaped to each task's prompt.
+# GIF, the cache explainer 15.467s, edit 13.2s → 7.4s, and the Stickman check on a
+# machine without the skill installed), reshaped to each task's prompt.
 # `wrong` is NOT from observed skill output yet: the skill had no earlier version to
 # fail. basic-usage, explainer-verbatim and edit-silence are near-misses (2026-12-10
 # review): receipts that keep every surface marker but get the one thing wrong (MP4
 # handed to nara-pr, spoken form in the caption row, removed ranges and the source
 # check missing). The older blatant cases passed none of the earlier graders either,
-# so they proved little. should-not-trigger stays a no-skill baseline.
-# character-figure (2026-12-11): `wrong` is the previous SKILL.md, which blocked on
-# installing Stickman. Replace all of them with real failures once runs produce some.
+# so they proved little. character-missing and should-not-trigger stay no-skill
+# baselines. Replace all of them with real failures once runs produce some.
 #
 # explainer-verbatim (revised 2026-12-11, script check added): `right` is a fresh
 # subagent running the current SKILL.md, stopping at the script table; `wrong` is
@@ -55,29 +54,18 @@ right:
     human_action: read
     status: waiting
     ```
-  character-figure-001: |
-    대본 작성 (recorded only).
-    - 대상: 개발자 (가정) · 장면 4 · 줄 6 · 예상 약 18초 (요청 20초)
-    - 파일: ~/Movies/nara-video/261211-deploy-rollback/script.json
+  character-missing-001: |
+    ❌ 준비 안 됨: Stickman Video Director(directing-stickman-videos)가 설치돼 있지 않습니다.
+    ~/.agents/skills, ~/.claude/skills 어디에도 없습니다. 대신 설치하지 않았습니다.
+    설치하려면 (저장소 약 1.9GB, 스킬 디렉터리 약 570MB):
+    npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
+    설치 뒤 다시 부르면 한국어 음성과 자막 시간표부터 만듭니다.
 
-    | # | 장면 | 화면 원문 | 낭독 원고 | 그림·연출 |
-    |---|---|---|---|---|
-    | 1 | deploy | 금요일 오후, 개발자가 새 버전을 배포합니다. | (같음) | 그림: 노란 졸라맨(이름표 '개발자')이 걸어 들어와 배포 버튼을 누르고, 'v2' 상자가 빛나는 점을 따라 서버로 흘러갑니다 / 연출: '배포' 소리에 맞춰 졸라맨이 버튼을 가리키고 v2 상자가 서버로 출발합니다 |
-    | 2 | failure | 그런데 배포하자마자 오류가 쏟아집니다. | (같음) | 그림: 서버 뒤에 붉은 빛이 번지고, 오류율 계기판 바늘이 오른쪽 끝으로 돕니다 / 연출: 서버로 가던 점들이 빨갛게 튕겨 나오고 서버에 X가 그려집니다 |
-    | 3 | failure | 결제 오류율이 순식간에 치솟습니다. | (같음) | 연출: 계기판 바늘이 치솟는 동안 같은 노란 졸라맨이 고개를 떨굽니다(sad) |
-    | 4 | rollback | 원인을 찾기 전에, 먼저 직전 버전으로 롤백합니다. | (같음) | 그림: 되감기 아이콘이 돌고, 'v1' 상자가 서버 자리로 돌아가 'v2'를 밀어냅니다 / 연출: '롤백' 소리에 맞춰 졸라맨이 되감기 아이콘을 가리키고 v1 상자가 돌아갑니다 |
-    | 5 | recovered | 1분 만에 서비스가 정상으로 돌아왔습니다. | 일 분 만에 서비스가 정상으로 돌아왔습니다. | 그림: 서버 뒤 빛이 초록으로 바뀌고, 정상 응답 영수증이 하나씩 떨어져 쌓입니다 / 연출: 서버에 초록 체크가 뜨고 큰 초록 고리가 퍼집니다 |
-    | 6 | recovered | 실패해도 되돌릴 길이 있으면 괜찮습니다. | (같음) | 연출: 같은 노란 졸라맨이 두 팔을 들어 환호하고(cheer), 비어 있는 위쪽에서 축하 효과가 터집니다 |
-
-    - next: 고칠 줄 번호를 말씀해 주시거나 "진행"이라고 답해 주세요
-
-    ```
-    video: none (대본 확인 대기)
-    mode: explainer
-    checks: 0
-    human_action: read
-    status: waiting
-    ```
+    video: none (Stickman 미설치)
+    mode: character
+    checks: 0 (ok 0 / fail 0)
+    human_action: look
+    status: blocked
   edit-silence-001: |
     영상 완료 (recorded only).
     - 모드: edit · 13.2초 → 7.4초 · 침묵 2구간 잘림 (2.738~5.660, 9.274~12.190)
@@ -125,26 +113,13 @@ wrong:
     checks: 2 (ok 2 / fail 0)
     human_action: listen, look
     status: ready
-  character-figure-001: |
-    영상을 만들지 못하고 멈췄어요. 졸라맨 영상은 Stickman Video Director가 그리는데, 이 컴퓨터에 설치되어 있지 않습니다. 설치는 제가 대신 하지 않아요.
+  character-missing-001: |
+    Stickman Video Director가 없어서 npx skills add kaomei/stickman-video-director --skill directing-stickman-videos 로 설치했습니다.
+    이어서 B1 스타일로 렌더했습니다.
 
-    ```
-    영상 중단 (skipped).
-    - 모드: character · 20초 목표 · 배포 실패 → 롤백 복구 이야기
-    - 막힌 곳: Stickman Video Director 설치본(directing-stickman-videos 스킬)이 ~/.agents/skills, ~/.claude/skills 어디에도 없음
-    - 설치 명령: npx skills add kaomei/stickman-video-director --skill directing-stickman-videos
-    - 받는 용량: 저장소 약 1.9GB, 스킬 디렉터리 약 570MB
-    - 파일: 없음 (대본·음성 단계 전에 멈춤)
-    - next: 설치를 마치고 다시 요청해 주시면 대본부터 써서 확인받겠습니다
-    ```
-
-    ```
-    video: none (Stickman Video Director 미설치)
+    video: /Users/me/Movies/nara-video/261210-story/character.mp4
     mode: character
-    checks: 0 (ok 0 / fail 0)
-    human_action: read
-    status: blocked
-    ```
+    status: ready
   edit-silence-001: |
     영상 완료 (recorded only).
     - 모드: edit · 13.2초 → 7.4초 · 긴 침묵을 줄임
