@@ -1,6 +1,6 @@
 # 화면 변경 캡처: 배포 환경과 로컬을 같은 화면으로 찍어 넣는다
 
-diff가 화면 파일(컴포넌트, 페이지, 템플릿, 스타일)을 바꿨고 사용자가 이미지 경로를 주지 않았을 때 따른다. 이미지 경로가 주어졌으면 이 파일은 건너뛰고 [이미지 첨부](attach-images.md)로 간다.
+[첨부](attachments.md) 질문에서 화면 캡처를 골랐을 때 따른다. 아래 1절의 확인은 질문 전에 읽기만 하는 용도로도 쓴다. 이미지 경로가 주어졌으면 이 파일은 건너뛰고 [이미지 첨부](attach-images.md)로 간다.
 
 캡처는 확인 화면을 띄우기 **전에** 한다. 기준 환경에서는 읽기만 하고 아무것도 올리지 않으므로 승인 전에 해도 된다. 업로드는 확인 화면에서 승인받은 뒤 attach-images.md 절차로 한다.
 
@@ -11,7 +11,7 @@ diff가 화면 파일(컴포넌트, 페이지, 템플릿, 스타일)을 바꿨�
 1. `.claude/ui-diff/env.md`가 없거나 `baseline_url`이 비어 있다 → `화면 변경 있음 · 캡처하려면 /nara-ui-diff로 .claude/ui-diff/env.md를 만드세요`.
 2. env.md가 저장소에 들어갈 수 있다. `git ls-files --error-unmatch .claude/ui-diff/env.md`가 성공(추적 중)하거나 `git check-ignore -q .claude/ui-diff/env.md`가 실패(무시 안 됨)하는 경우다 → `캡처: 거부 (env.md가 저장소에 들어갈 수 있음)`. 이어서 정리 방법을 적는다: `git rm --cached .claude/ui-diff/env.md`, 그리고 `.claude/ui-diff/env.md`를 `$(git rev-parse --git-common-dir)/info/exclude`에 추가. 이 명령은 사용자가 실행하고, 삭제 커밋은 이 PR과 따로 둔다. 커밋된 env.md는 동의의 표시가 아니다.
 3. 브라우저 도구(chrome-devtools 또는 playwright MCP)가 연결돼 있지 않다 → `캡처: Unverifiable (브라우저 도구 없음) · 기준 <baseline_url> · 화면 <screens 파일 이름>`. 기준과 화면을 적어서 env.md를 읽었다는 것과 무엇을 찍으려 했는지가 보이게 한다.
-4. 모두 통과 → 묻지 않고 캡처한다. 로컬 전용 env.md를 채운 것을 동의로 본다.
+4. 모두 통과 → 캡처한다. 첨부 질문에서 이미 골랐으므로 다시 묻지 않는다.
 
 env.md, `login.md`, `screens/*.md`의 형식은 [ui-diff 프로필](../../nara-ui-diff/references/profile.md)과 [드라이버 순서](../../nara-ui-diff/references/drivers.md)를 따른다(같이 설치된 스킬 파일. 없으면 env.md의 viewport와 로그인 항목만 읽고 진행한다).
 

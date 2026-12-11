@@ -3,7 +3,7 @@
 > 사람용 문서. Claude는 런타임에 이 파일을 읽지 않음 (SKILL.md + references만 로드). 호출·용도 안내.
 
 Analyze commits against the auto-detected base branch and generate a Pull Request title and body in Korean.
-Can embed local image files into the PR body.
+After drafting, asks whether to attach images or a video, makes only what was picked, and embeds it (video plays inline).
 
 ## 호출
 
@@ -13,7 +13,7 @@ Can embed local image files into the PR body.
 
 ## 언제 쓰나
 
-- **USE FOR:** "pr", "PR 만들어", "pull request", "PR 제목", "/nara-pr", "PR에 스샷 넣어", "PR 본문에 이미지 첨부".
+- **USE FOR:** "pr", "PR 만들어", "pull request", "PR 제목", "/nara-pr", "PR에 스샷 넣어", "PR 본문에 이미지 첨부", "PR에 영상 넣어".
 - **DO NOT USE FOR:** git commit, branch management, code review.
 
 ## 더 보기
