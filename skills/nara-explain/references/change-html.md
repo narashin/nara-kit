@@ -4,6 +4,8 @@ A change (PR, branch, commit, range, working tree) is explained as one self-cont
 
 The template and the checker below are for Tech peer and New member audiences. For Non-tech and External audiences follow [formats-by-audience](formats-by-audience.md) instead: only the evidence rules and the claim check in this file still apply.
 
+nara-video maps the template's section names (배경, 직관, 흐름, 꼭 볼 곳, 이해 확인) to its script angles; when renaming one, update [nara-video explainer](../../nara-video/references/explainer.md) too.
+
 Start from [the template](../assets/change-template.html). Before delivery run `python3 <this skill>/assets/check_explain.py <file>`; a FAIL line means the file is not done. Save to `docs/explain/<target>.html` (`<target>` = short SHA, `pr-<N>`, or kebab-case feature name; add `-2` on collision, ask before overwriting a path the user named).
 
 ## Evidence before writing

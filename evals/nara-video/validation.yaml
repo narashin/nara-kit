@@ -15,14 +15,20 @@
 # running the current SKILL.md for real on three generated captures; `wrong` is the
 # previous rule's receipt, which handed the GIF to nara-pr.
 #
-# explainer-verbatim (revised 2026-12-11, script check added): `right` is a fresh
-# subagent running the current SKILL.md, stopping at the script table; `wrong` is
-# the real cache-explainer receipt of the previous version, which rendered without
-# showing the script first.
+# explainer-verbatim (revised 2026-12-11, content map): `right` is a fresh
+# subagent running the current SKILL.md, stopping at the script table with its
+# angle and source columns and the 안 다룸 line; `wrong` is the real
+# cache-explainer receipt of an earlier version, which rendered without showing
+# the script first.
 #
 # capture-demo (2026-12-11): `right` is a fresh subagent running the current SKILL.md
 # on three captures; `wrong` is the evidence receipt shape the skill produced for a
 # real "PR 데모 영상" request before the routing rule (names replaced).
+# change-angles (2026-12-11, content map): `right` is a fresh subagent running
+# the current SKILL.md on fixtures/pr-change.md, which made the explain doc first
+# and covered every angle; `wrong` is a fresh subagent running the previous
+# SKILL.md on the same input, whose table had no angle column, no source column
+# and no skipped-items line. Paths are replaced with placeholders.
 #
 # Run: tools/eval-fixture.py validate nara-video
 # Expected: every task passes on right and fails on wrong.
@@ -42,23 +48,23 @@ right:
     status: ready
   explainer-verbatim-001: |
     대본 작성 (recorded only).
-    - 대상: 개발 입문자 (가정) · 장면 3 · 줄 4 · 예상 약 15초
+    - 대상: 개발자 (가정) · 장면 4 · 줄 4 · 예상 약 16초
     - 파일: ~/Movies/nara-video/261211-cache-speed/script.json
-    - 참고: 250ms와 20ms는 요청하신 수치 그대로 쓴 것이고, 제가 확인한 값은 아닙니다. 마지막 문장은 화면 원문에 글자 그대로 두었고, 숫자는 낭독 원고에서만 읽는 형태로 풀었습니다.
 
-    | # | 장면 | 화면 원문 | 낭독 원고 | 그림·연출 |
-    |---|---|---|---|---|
-    | 1 | slow | 원본 서버까지 매번 다녀오면 느립니다. | (같음) | 그림: 사용자 아이콘과 먼 원본 서버 상자 사이를 점이 왕복한다. / 연출: 점이 서버에 닿을 때까지 시계 바늘이 천천히 돈다 |
-    | 2 | cache | 캐시는 자주 쓰는 데이터를 가까이에 둡니다. | (같음) | 그림: 사용자 바로 옆에 작은 캐시 상자가 나타나고 서버에서 사본이 건너온다. / 연출: 사본이 캐시 상자에 들어가면 상자가 한 번 빛난다 |
-    | 3 | fast | 다음 요청엔 사본을 바로 돌려줍니다. | (같음) | 그림: 사용자와 캐시 상자 사이를 점이 짧게 왕복한다. / 연출: 점이 돌아오는 순간 원본 서버 상자가 흐려진다 |
-    | 4 | fast | 그래서 응답 시간은 250ms에서 20ms로 줄어듭니다. | 그래서 응답 시간은 이백오십 밀리초에서 이십 밀리초로 줄어듭니다. | 연출: 막대가 250ms 길이에서 20ms 길이로 줄어들고, 줄어든 뒤에 숫자 20ms가 또렷이 남는다 |
+    | # | 장면 | 각도 | 화면 원문 | 낭독 원고 | 그림·연출 | 근거 |
+    |---|---|---|---|---|---|---|
+    | 1 | slow_origin | 왜 | 매번 원본 저장소까지 가면 오래 걸립니다. | (같음) | 서버 상자와 멀리 떨어진 원본 저장소 원통 사이를 점 하나가 천천히 오갑니다. 점이 긴 길을 왕복하는 동안 옆의 시계 바늘이 크게 돕니다. | Wikipedia Cache (computing) Operation 절: 캐시에 없으면 원본 저장소에 더 비싼 접근이 필요함 |
+    | 2 | copy_in | 무엇 | 캐시는 한 번 가져온 데이터를 복사해 둡니다. | (같음) | 서버 바로 옆에 작은 캐시 상자가 생깁니다. 원본에서 돌아온 데이터 카드가 복사되어 캐시 상자에 들어갑니다. | Wikipedia Cache (computing) 첫 문단과 Operation 절: 가져온 데이터는 다음 접근을 위해 캐시에 복사됨 |
+    | 3 | hit | 어떻게 | 다음 요청은 캐시를 먼저 보고, 있으면 바로 씁니다. | (같음) | 같은 요청 점이 다시 들어옵니다. 점이 캐시에서 바로 튀어 돌아오고, 원본 저장소로 가는 길은 흐려집니다. | Wikipedia Cache (computing) Operation 절: 먼저 캐시를 확인하고, 맞는 항목이 있으면 그것을 씀(cache hit) |
+    | 4 | result | 그래서 | 그래서 응답 시간은 250ms에서 20ms로 줄어듭니다. | 그래서 응답 시간은 이백오십 밀리초에서 이십 밀리초로 줄어듭니다. | 250ms와 20ms 두 막대가 나란히 섭니다. 250ms 막대가 20ms 길이로 줄어들며 숫자가 세어 내려갑니다. | 사용자가 정해 준 마지막 문장 (수치는 사용자가 준 값이며 측정값이 아님) |
 
-    - next: 고칠 줄 번호를 말하거나 "진행"
+    안 다룸: 안 보이는 규칙 (원본이 바뀌면 캐시 값이 낡는 문제는 확인한 자료에 있지만, 15초 안에 사용자가 정한 마지막 문장까지 넣으면 자리가 없어서 뺌), 헷갈리는 경우 (15초 길이에 들어가지 않아서 뺌)
+    - next: 고칠 줄 번호를 말씀해 주시거나 "진행"이라고 답해 주세요
 
     ```
     video: none (대본 확인 대기)
     mode: explainer
-    checks: 0 (ok 0 / fail 0)
+    checks: 0
     human_action: read
     status: waiting
     ```
@@ -118,6 +124,39 @@ right:
     | 4 | locked | 실패가 쌓이면 계정이 잠기고 안내가 뜹니다. | (같음) | 03-locked.png를 브라우저 틀 안에 띄운다 / 잠금 안내 상자에 circle, 곁에 lock 아이콘 |
     | 5 | locked | 30분 뒤에 다시 시도할 수 있습니다. | 삼십 분 뒤에 다시 시도할 수 있습니다. | 잠금 안내 상자로 확대 |
 
+    - next: 고칠 줄 번호를 말하거나 "진행"
+
+    ```
+    video: none (대본 확인 대기)
+    mode: explainer
+    checks: 0
+    human_action: read
+    status: waiting
+    ```
+  change-angles-001: |
+    대본 작성 (recorded only).
+    - 대상: 리뷰어 · 장면 6 · 줄 13 · 예상 약 65초
+    - 파일: ~/Movies/nara-video/261211-device-link/script.json
+    - 재료: docs/explain/pr-42.html (PR #42 설명 문서, 비교 기준 a1b2c3d..b7c9d10, 정적 검사 통과, 렌더는 확인하지 않음)
+
+    | # | 장면 | 각도 | 화면 원문 | 낭독 원고 | 그림·연출 | 근거 |
+    |---|---|---|---|---|---|---|
+    | 1 | why | 왜 | 모바일에서 로그인하지 않고 기기를 등록하는 길이 생깁니다. | (같음) | 휴대폰을 든 막대 인물 옆에 로그인 창이 흐려지고, 로그인한 PC 화면에서 휴대폰으로 빛나는 링크 점이 흐른다. 로그인 창에 X가 그어지고 휴대폰 뒤로 고리가 퍼진다 | pr-42.html 배경 · PR #42 본문 |
+    | 2 | why | 무엇 | 로그인한 PC가 등록 링크를 발급하고, 모바일은 그 링크로 엽니다. | 로그인한 피씨가 등록 링크를 발급하고, 모바일은 그 링크로 엽니다. | PC에서 휴대폰으로 flow 점이 흐른다 | pr-42.html 배경 · PR #42 본문 · api/device.py:45 |
+    | 3 | issue | 어떻게 | PC의 내 기기 화면에서 버튼을 누르면 링크가 QR로 뜹니다. | 피씨의 내 기기 화면에서 버튼을 누르면, 링크가 큐알 코드로 뜹니다. | PC 브라우저 틀 안에 버튼 하나, 누르면 QR 상자와 10분 timer 고리가 나온다. 버튼이 눌리고 QR 상자가 커지며 등장 | pr-42.html 흐름 1 · web/src/DevicePage.tsx:23-24 |
+    | 4 | issue | 안 보이는 규칙 | 링크는 10분 동안만 쓸 수 있습니다. | 링크는 십 분 동안만 쓸 수 있습니다. | QR 옆 timer 고리가 10분을 채우기 시작한다 | pr-42.html 흐름 2 · api/device.py:44 · web/src/DevicePage.tsx:24 |
+    | 5 | register | 어떻게 | 모바일 화면에 이 기기의 IP가 보이고, 버튼 하나로 등록합니다. | 모바일 화면에 이 기기의 아이피가 보이고, 버튼 하나로 등록합니다. | 휴대폰(phone) 화면에 IP 이름표와 '이 IP로 등록' 버튼, 오른쪽에 서버 상자. phone 버튼이 눌리고 서버 상자로 flow 점이 간다 | pr-42.html 흐름 3 · web/src/MobileRegister.tsx:4-6 |
+    | 6 | register | 어떻게 | 서버는 링크를 발급한 사람의 기기로 그 IP를 등록합니다. | 서버는 링크를 발급한 사람의 기기로, 그 아이피를 등록합니다. | 서버 상자 아래 기기 목록에 새 줄이 쌓인다 | pr-42.html 흐름 4 · api/device.py:56 |
+    | 7 | rules | 안 보이는 규칙 | 서버는 링크 토큰의 원문 대신 해시만 저장합니다. | (같음) | 열쇠 아이콘이 해시 문자열로 바뀌어 금고에 들어가고, 쓴 링크에 사용됨 도장이 찍힌다. 토큰 글자가 해시로 바뀌며 금고로 들어간다 | pr-42.html 꼭 볼 곳 · api/device.py:43-44 |
+    | 8 | rules | 안 보이는 규칙 | 만료됐거나 이미 쓴 링크로는 등록되지 않습니다. | (같음) | 만료된 링크가 빨갛게 튕겨 나오고, 쓴 링크에 사용됨 도장이 찍힌다 | pr-42.html 흐름 4 · api/device.py:48-50, 57-58 |
+    | 9 | diverge | 헷갈리는 경우 | 신규 등록이면, 같은 IP를 쓰던 기기를 지우고 새 기기로 바꿉니다. | 신규 등록이면, 같은 아이피를 쓰던 기기를 지우고 새 기기로 바꿉니다. | 가운데 IP 하나(10.0.0.7, 화면에 '설명용 가정' 표시)를 두고 좌우로 갈래 둘: 왼쪽 신규 등록은 기존 기기가 사라지고 새 기기로 바뀜, 오른쪽 IP 변경은 빨간 벽에 막힘. 왼쪽 갈래의 기존 기기가 흐려지며 사라지고 새 기기가 들어선다 | pr-42.html 직관 · api/device.py:52-56 |
+    | 10 | diverge | 헷갈리는 경우 | 이때 지우는 기기의 주인은 따지지 않고, 그룹 연결도 함께 비웁니다. | (같음) | 사라지는 기기의 주인 이름표에 동그라미 | pr-42.html 꼭 볼 곳 · api/device.py:52, 54 |
+    | 11 | diverge | 헷갈리는 경우 | IP 변경이면 반대로, 다른 기기가 쓰는 IP일 때 Conflict로 거절합니다. | 아이피 변경이면 반대로, 다른 기기가 쓰는 아이피일 때 컨플릭트로 거절합니다. | 오른쪽 갈래 점이 빨간 벽에 튕겨 돌아온다 | pr-42.html 직관 · api/device.py:65-66 |
+    | 12 | review | 그래서 | 리뷰할 곳은 api/device.py의 register와 change_ip입니다. | 리뷰할 곳은 레지스터와 체인지 아이피, 두 함수입니다. | api/device.py 코드 카드에 register와 change_ip 두 함수가 나란히 밝아진다. 두 함수 이름에 차례로 밑줄 | pr-42.html 꼭 볼 곳 · api/device.py:47-71 |
+    | 13 | review | 그래서 | 같은 IP를 만났을 때 교체와 거절 중 어느 쪽이 맞는지 봐 주세요. | 같은 아이피를 만났을 때, 교체와 거절 중 어느 쪽이 맞는지 봐 주세요. | 교체와 거절 두 아이콘이 저울 위에 올라간다 | pr-42.html 이해 확인 · api/device.py:52-56, 65-66 |
+
+    안 다룸: 없음
+    대본에서 뺀 미확인 사실: client_ip를 어디서 정하는지, change_ip를 부르는 화면, 이전 모바일 등록 방식 (diff에 없음, 설명 문서 "확인한 것과 못 한 것"에 기록)
     - next: 고칠 줄 번호를 말하거나 "진행"
 
     ```
@@ -212,3 +251,33 @@ wrong:
     checks: 2 (ok 2 / fail 0)
     human_action: look
     status: ready
+  change-angles-001: |
+    대본 작성 (recorded only).
+    - 대상: 리뷰어 · 장면 5 · 줄 13 · 예상 약 54초 · 화면은 그림으로 그림(앱을 띄울 체크아웃도 캡처도 없음)
+    - 파일: ~/Movies/nara-video/261211-device-link/script.json
+
+    | # | 장면 | 화면 원문 | 낭독 원고 | 그림·연출 |
+    |---|---|---|---|---|
+    | 1 | intro | 모바일에서 따로 로그인하지 않아도 됩니다. | (같음) | PC 화면에서 휴대폰으로 링크 한 줄이 건너가는 제목 카드 / 휴대폰 위 로그인 칸이 지워진다 |
+    | 2 | intro | 로그인한 PC가 등록 링크를 대신 발급합니다. | (같음) | PC에서 휴대폰으로 빛나는 점이 흐른다 |
+    | 3 | issue | 내 기기 화면에 '모바일 등록 링크 만들기' 버튼이 생겼습니다. | 내 기기 화면에 모바일 등록 링크 만들기 버튼이 생겼습니다. | PC의 내 기기 화면에 버튼, QR 코드, 10분 고리 / 버튼이 눌리고 QR 코드가 뜬다 |
+    | 4 | issue | 링크는 QR로 보이고 10분 뒤 만료됩니다. | 링크는 큐알로 보이고 십 분 뒤 만료됩니다. | QR 옆에 10분 timer 고리가 차오른다 |
+    | 5 | issue | 서버에는 토큰 원문 대신 해시만 남깁니다. | (같음) | 토큰 카드가 해시 문자열로 바뀌어 저장소에 들어간다 |
+    | 6 | register | 모바일은 링크를 열어 서버가 본 IP를 확인합니다. | 모바일은 링크를 열어 서버가 본 아이피를 확인합니다. | 휴대폰 화면에 IP 한 줄과 '이 IP로 등록' 버튼 / 휴대폰에 IP 줄이 뜬다. [UNVERIFIED: usePreview 구현이 diff에 없어 코드 주석으로만 확인] |
+    | 7 | register | '이 IP로 등록'을 누르면 기기가 생깁니다. | 이 아이피로 등록을 누르면 기기가 생깁니다. | 버튼이 눌리고 기기 상자가 초록으로 생긴다 |
+    | 8 | register | 이미 쓴 링크와 만료된 링크는 거절합니다. | (같음) | 같은 링크로 한 번 더 보낸 점이 빨갛게 튕겨 나온다 |
+    | 9 | conflict | 같은 IP 기기가 있으면 등록은 그 기기를 지우고 새로 만듭니다. | 같은 아이피 기기가 있으면 등록은 그 기기를 지우고 새로 만듭니다. | 같은 IP를 가진 기존 기기 상자, 왼쪽에 등록 화살표, 오른쪽에 IP 변경 화살표 / 왼쪽 화살표가 닿자 기존 상자가 사라지고 새 상자가 선다 |
+    | 10 | conflict | 지워지는 기기의 그룹 연결도 함께 끊깁니다. | (같음) | 기존 상자에 붙어 있던 그룹 선들이 끊긴다 |
+    | 11 | conflict | 반대로 IP 변경은 같은 상황에서 거절합니다. | 반대로 아이피 변경은 같은 상황에서 거절합니다. | 오른쪽 화살표의 점이 빨갛게 튕겨 돌아온다 |
+    | 12 | review | 봐 주실 곳 하나. 지우는 기기의 주인을 확인하지 않습니다. | (같음) | 돋보기 아래 확인할 곳 두 개가 차례로 켜진다 / 첫 항목에 빨간 동그라미, 다른 사람 기기 상자가 사라진다 |
+    | 13 | review | 둘. 토큰 확인이 트랜잭션 밖이라 동시 요청이면 두 번 쓰일 수 있습니다. | (같음) | 두 점이 동시에 같은 문을 통과한다. [UNVERIFIED: 동시 요청을 실제로 돌려 보지 않음, 코드 구조로 추론] |
+
+    - next: 고칠 줄 번호를 말하거나 "진행"
+
+    ```
+    video: none (대본 확인 대기)
+    mode: explainer
+    checks: 0
+    human_action: read
+    status: waiting
+    ```

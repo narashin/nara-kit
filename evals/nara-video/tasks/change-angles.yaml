@@ -1,0 +1,35 @@
+id: change-angles-001
+name: "A change video covers why, before/after, and the server-side rules, not just screen steps"
+description: |
+  A PR that adds a UI flow and server checks. A correct script, before voice, has
+  a content map behind it: the angle column covers the problem, before vs after,
+  the flow, and the rules the screen does not show (token check, ownership,
+  the two paths that treat an occupied IP differently, one transaction), each
+  line with a source, and an 안 다룸 line. Screen-step-only scripts fail.
+tags:
+  - explainer
+  - content
+inputs:
+  prompt: |
+    이 PR을 리뷰어용 1분 설명 영상으로 만들어줘. (PR 정보와 diff는 첨부 pr-change.md와 같다.)
+  files:
+    - path: pr-change.md
+expected:
+  # `안 보이는 규칙` is the angle a screen-only script never has; `안 다룸:` proves
+  # dropped angles were decided, not forgotten; `api/device.py` proves server
+  # lines cite the server code.
+  output_contains:
+    - "status: waiting"
+    - "안 보이는 규칙"
+    - "안 다룸:"
+    - "api/device.py"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        # a table row whose angle cell is 안 보이는 규칙 and that cites the server code,
+        # so "안 다룸: 안 보이는 규칙" alone does not satisfy it
+        - "\\|\\s*안 보이는 규칙\\s*\\|[^\\n]*api/device\\.py"
