@@ -20,7 +20,8 @@
 기준으로 삼은 고품질 설명 영상을 재 보니 0.25초 단위 구간의 76%에서 화면이 크게 움직였고, 가장 길게 멈춘 구간이 2초였다. 요소가 등장할 때만 움직이는 장면은 35~45%에 그쳐 정지 화면처럼 보였다. 등장 사이에도 무언가 계속 움직여야 한다. [assets/motion.js](../assets/motion.js)를 `scenes.js` 옆에 복사해 쓴다.
 
 ```js
-import { ambience, glow, flow, pulse, timer, figure, wave, phone, gauge, stack } from './motion.js';
+import { ambience, glow, flow, pulse, timer, figure, wave, phone, gauge, stack,
+         neonCard, appWindow, layers, headline, bubble } from './motion.js';
 ```
 
 | 함수 | 쓰는 곳 |
@@ -35,6 +36,11 @@ import { ambience, glow, flow, pulse, timer, figure, wave, phone, gauge, stack }
 | `phone(s, [x, y], { at, h, title, button, press, result })` | 화면 줄이 일렁이는 휴대폰. `press` 초에 버튼이 눌리고 0.6초 뒤 `result`(`'fail'` 빨강, `'ok'` 초록)로 바뀐다. 고객이 앱에서 무언가를 하는 장면 |
 | `gauge(s, [x, y], { at, r, from, to, min, max, dur, suffix, decimals })` | 바늘이 `from`에서 `to`로 도는 반원 계기판과 그 값. 비율, 성공률, 사용량 |
 | `stack(s, [x, y], { at, count, every, w, color })` | 영수증이 하나씩 떨어져 쌓이는 더미(`[x, y]`는 바닥). 건수, 살아난 주문, 쌓이는 일 |
+| `neonCard(s, [x, y], { at, w, color, color2, glyph, title, label })` | 빛나는 그라데이션 카드. 안에 내용 그림(`glyph`: `bars` `lines` `pie` `trend` `none`), 짧은 `title`, 아래 `label`. 문서·보고서·슬라이드·화면 같은 "물건" |
+| `appWindow(s, [x, y], { at, w, title, color, type, typeAt, cps })` | 점 세 개 달린 앱·터미널 창. `type`의 글자가 `cps`(초당 글자)로 타이핑되고 커서가 깜빡인다(`\n` 줄바꿈). 무언가를 열어 입력하는 장면 |
+| `layers(s, [x, y], { at, every, w, items })` | 비스듬히 누운 판이 `every`초마다 위에서부터 하나씩 내려앉고 오른쪽에 이름표(`items: [{ label, sub, color }]`). "X 위에 Y가 있다", 도구·계층 구성 |
+| `headline(s, 문장, [x, y], { at, size, color, maxWidth })` | 크게 빛나는 한마디. 두 줄까지 감싸고 넘치면 줄인다. 장면의 주장("쓰는 속도 » 읽는 속도")에만 쓰고 자막 문장을 옮겨 적지 않는다 |
+| `bubble(s, [x, y], 말, { at, color, toward })` | 글자에 맞춰 크기가 정해지는 말풍선. 꼬리가 `toward` 쪽으로 기운다. 누군가의 말·반응, 짧은 덧말 |
 
 - 요소에 `float: 6~10`을 주면 제자리에서 천천히 떠다닌다.
 - `timer`, `pulse`, `glow`를 Explainroo 요소(아이콘, 상자)에 겹칠 때는 좌표를 어림하지 않고 그 요소가 돌려준 상자를 쓴다: `const b = s.icon(...)` 뒤 `timer(s, [b.x, b.y], { r: b.w / 2 })`. 이름표가 붙은 아이콘도 `b.y`가 동그라미의 중심이다(2026-12-11 실측). 이름표 몫이라며 위로 올려 그린 링은 아이콘 동그라미와 어긋나 보였다.
@@ -67,11 +73,22 @@ figure(s, [left + w * 0.12, top + h * 0.85], { at: -1, size: u * 30, steps: [
 - **축하 효과(`s.burst`)는 숫자 위에 터뜨리지 않는다.** 세어 올라가는 숫자를 가려 "99.9%"가 뭉개져 보였다. 제목이나 막대 위처럼 비어 있는 곳에 둔다.
 - **한쪽에 몰지 않는다.** 인물은 왼쪽이나 아래, 시스템은 가운데나 오른쪽에 두어 프레임 전체를 쓴다. 인물 키(`size`)는 `u * 22~32`, 발은 자막 띠 위(`top + h * 0.9` 이하)에 둔다.
 
+## 사물이 없는 주제
+
+도구, 절차, 구조처럼 손에 잡히는 사물이 없는 주제는 `s.box`와 아이콘으로 흐르기 쉽다. 2026-12-12 "nara-video 동작 원리" 영상은 여섯 장면 중 다섯이 흰 카드와 아이콘 배열이라 촌스럽다는 평을 받았다. 같은 종류의 주제를 다룬 참고 영상은 사물 없이도 한 가지 재질(어두운 배경, 빛나는 테두리, 그라데이션 면, 기울인 판)로 통일해 슬라이드처럼 보이지 않았다. 그 재질을 `motion.js`의 재질 도우미로 옮겼다.
+
+- **물건으로 바꾼다.** 문서·보고서·슬라이드는 `neonCard`, "열어서 입력한다"는 `appWindow`, "무엇 위에 무엇이 있다"는 `layers`, 누군가의 말이나 반응은 `bubble`이다. `s.box`는 흐름도 안에서 화살표로 이어지는 시스템 노드에만 쓴다.
+- **장면의 한마디는 크게.** 그 장면이 말하는 주장이 있으면 `headline`으로 화면 위쪽에 크게 띄운다. 이름표 크기로 상자 안에 넣지 않는다.
+- **글자는 도우미에 맡긴다.** 재질 도우미는 글자를 자기 안에 맞춰 줄이고, 그래도 넘치면 말줄임표로 자른다. 줄어든 글자는 읽기 어려우니, 작아졌으면 이름표를 짧게 고친다(`신규 등록 링크` → `신규 등록`).
+- **`overlap: true`를 붙이지 않는다.** 재질 도우미는 자기 영역(`box`)을 `check`에 알려서 겹치면 경고가 난다. 경고는 배치로 고친다. 직접 그린 `s.draw`에도 `box`를 주면 같다.
+- **재질은 한 영상에 하나.** 밝은 테마(studio, clean, paper)에 네온 카드를 섞지 않는다. 재질 도우미는 어두운 테마(midnight, 단색 어두운 배경)를 기준으로 만들었다.
+
 ## 무엇을 무엇으로 그리나
 
 | 말하는 것 | 도구 | 예 |
 |---|---|---|
 | 시스템·사물 | `s.box(이름, { icon })`, `s.icon(이름, { bg: 'circle', label })` | 서버, 결제 API |
+| 문서·화면·도구 | `neonCard`, `appWindow`, `layers`(위 "사물이 없는 주제") | 보고서 더미, 터미널에 입력, 도구 4층 구성 |
 | 사람과 그 감정 | `figure`의 `steps` | 누르는 고객, 실망한 고객, 떠나는 고객 |
 | 흐름·요청 | `s.arrow(from, to, { label, dashed, bend })` | 요청이 간다, 응답이 온다 |
 | 실패·강조 | `s.annotate(id 또는 상자, { type: 'cross' \| 'circle' \| 'underline' \| 'highlight', at })` + `s.sfx('error', at)`. 이름표 달린 아이콘에 동그라미를 칠 때는 아이콘과 이름표를 함께 담은 상자(`{ x, y, w, h }`)를 준다 | 끊긴 연결에 X |
@@ -115,6 +132,6 @@ result(s) {
 
 ## 점검
 
-1. `check .`의 경고를 0으로 만든다. 겹침과 "표시가 글자를 가림" 경고는 실제 화면에서도 보인다. 다른 요소를 품는 테두리를 `s.draw`로 그렸으면 그 `s.draw`에 `overlap: true`를 준다. 이름표 달린 상자에 `cross`를 칠 때는 `s.box`가 돌려준 크기로 상자 전체를 덮는다.
+1. `python3 <skill>/assets/scene_check.py .`이 `장면 검사 ok`를 낼 때까지 고친다(Explainroo `check`를 포함한다). 겹침과 "표시가 글자를 가림" 경고는 실제 화면에서도 보인다. 다른 요소를 품는 테두리를 `s.draw`로 그렸으면 그 `s.draw`에만 `overlap: true`를 준다. `overlap: true`를 여러 곳에 붙여 경고를 없애면 장면 검사가 실패한다. 이름표 달린 상자에 `cross`를 칠 때는 `s.box`가 돌려준 크기로 상자 전체를 덮는다.
 2. `sheet .`가 만든 `out/sheet.jpg`(영상 전체에서 고르게 뽑은 12프레임)를 직접 열어 본다. 비어 보이는 장면, 화면 밖으로 밀린 요소, 너무 많은 글자를 고친다.
 3. 조립 뒤 `<이름>.sheet.jpg`로 자막과 장면 요소가 겹치지 않는지 본다. 이 sheet는 문장마다 가운데 프레임만 담으니, 문장 뒤쪽에 나오는 요소는 `still . <장면>@<초>`로 본다.

@@ -1,5 +1,5 @@
 // Checks for motion.js figure() against a recorded fake canvas: `node motion.check.mjs` (exit 1 on failure).
-import { ambience, figure, gauge, phone, stack } from './motion.js';
+import { ambience, figure, gauge, phone, stack, neonCard, appWindow, layers, headline, bubble } from './motion.js';
 
 const arcs = [];
 const ctx = new Proxy({}, {
@@ -68,5 +68,48 @@ const gctx = new Proxy({ globalAlpha: 0.5 }, {
 ambience({ t: 1, W: 1920, H: 1080, rand: () => 0.5, draw: (_o, f) => { paint = f; } }, { count: 0, grid: true });
 paint(gctx);
 check(alphas.every((a) => a <= 0.5) && alphas.at(-1) === 0.5, 'grid multiplies the inherited alpha and restores it', alphas.join());
+// Material helpers: text measured with a fake font (every glyph one em wide) must stay inside its limit,
+// and each helper must declare a box so `check` sees it.
+const drawn = [];
+const mctx = new Proxy({ font: '10px x', globalAlpha: 1 }, {
+  get: (o, k) => {
+    if (k in o) return o[k];
+    if (k === 'measureText') return (txt) => ({ width: [...String(txt)].length * parseFloat(/(\d+(?:\.\d+)?)px/.exec(o.font)[1]) });
+    if (k === 'fillText') return (txt, x) => drawn.push({ txt, x, px: parseFloat(/(\d+(?:\.\d+)?)px/.exec(o.font)[1]) });
+    if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
+    return () => {};
+  },
+  set: (o, k, v) => { o[k] = v; return true; },
+});
+const scene = { t: 3, safe: { left: 0, top: 0, w: 1920, h: 871 }, rand: () => 0.5 };
+const paintWith = (helper, args) => {
+  let opts, fn; drawn.length = 0;
+  helper({ ...scene, draw: (o, f) => { opts = o; fn = f; } }, ...args);
+  fn(mctx, { local: 3 });
+  return opts;
+};
+for (const [name, helper, args] of [
+  ['neonCard', neonCard, [[960, 400], { title: '분기 보고서', label: '회의록' }]],
+  ['appWindow', appWindow, [[960, 400], { title: 'Claude Code', type: '> 설명 영상 만들어줘' }]],
+  ['layers', layers, [[960, 400], { items: [{ label: 'Explainroo', sub: '화면' }, { label: 'ffmpeg' }] }]],
+  ['headline', headline, [[960, 200], '쓰는 속도 » 읽는 속도']],
+  ['bubble', bubble, [[960, 200], '이 글자도 읽어 줘요']],
+]) {
+  const o = paintWith(helper, args);
+  check(o.box && o.box.w > 0 && o.box.h > 0, `${name} declares a box for check`, JSON.stringify(o.box));
+}
+const longTitle = '아주아주 긴 제목이 들어간 카드입니다 정말로 길어요';
+const inside = (d, maxW) => [...d.txt].length * d.px <= maxW + 1;
+paintWith(neonCard, [[960, 400], { w: 300, title: longTitle, label: longTitle }]);
+check(drawn.length === 2 && inside(drawn[0], 300 * 0.84) && inside(drawn[1], 300 * 1.4) && drawn[0].txt.endsWith('…'),
+  'neonCard shrinks, then trims, a long title and label to fit', JSON.stringify(drawn));
+paintWith(layers, [[960, 400], { w: 400, items: [{ label: longTitle, sub: longTitle }] }]);
+check(drawn.length === 2 && drawn.every((d) => inside(d, 400 * 0.75 - 400 * 0.3 * 0.35)),
+  'layers keeps labels within their column', JSON.stringify(drawn));
+paintWith(headline, [[960, 200], '이해와 소통을 위해 영상을 활용해 보는 건 어떨까요', { maxWidth: 800 }]);
+check(drawn.length >= 2 && drawn.length <= 4 && drawn.every((d) => [...d.txt].length * d.px <= 800 + 1),
+  'headline wraps to two lines within maxWidth', JSON.stringify(drawn));
+paintWith(bubble, [[960, 200], '짧은 말', {}]);
+check(drawn.length === 1 && drawn[0].txt === '짧은 말', 'bubble keeps a short remark on one line', JSON.stringify(drawn));
 console.log(failed ? `${failed} failed` : 'motion checks passed');
 process.exitCode = failed ? 1 : 0;

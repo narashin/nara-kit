@@ -21,7 +21,7 @@ VIEW_WIDTH = 960  # an embedded player; Explainroo then warns on text under 16 p
 # on screen (7 of 7 drawings had overlap: true, pulse was 7 of 8 emphasis calls); the Claude Code scenes had 2 and 10 of 25.
 PICTURE_CALLS = {"draw", "path", "line", "number", "bars", "pie", "lineChart", "clip", "image", "recording", "code",
                  "terminal", "ui", "burst"}
-PICTURE_HELPERS = {"figure", "gauge", "phone", "stack", "wave", "timer"}
+PICTURE_HELPERS = {"figure", "gauge", "phone", "stack", "wave", "timer", "neonCard", "appWindow", "layers"}
 SHELL_CALLS = {"box", "icon", "arrow", "circle", "text", "note", "title", "list"}
 EMPHASIS_CALLS = {"annotate", "number", "burst", "sfx", "focus", "mark"}
 EMPHASIS_HELPERS = {"pulse", "timer"}
