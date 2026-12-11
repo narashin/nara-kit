@@ -15,7 +15,7 @@ Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, i
     {"id": "problem", "picture": "외부 API 상자에 빨간 X가 뜬다",
      "lines": [{"caption": "외부 API는 가끔 실패합니다.", "direction": "말이 끝날 때 X가 크게 흔들린다",
                 "angle": "왜", "source": "docs/explain/retry.html 배경"}]},
-    {"id": "retry", "seconds": 7, "transition": "push", "picture": "0.5초·1초·2초 시계 세 개가 차례로 켜진다",
+    {"id": "retry", "seconds": 7, "transition": "fade", "picture": "0.5초·1초·2초 시계 세 개가 차례로 켜진다",
      "lines": [{"caption": "0.5초, 1초, 2초 간격으로 다시 시도합니다.",
                 "spoken": "영 점 오 초, 일 초, 이 초 간격으로 다시 시도합니다."}]}
   ]
@@ -31,7 +31,7 @@ Explainroo `0.6.2`는 한국어를 받지 않는다(언어 목록 `en, es, fr, i
   - `supertonic`(기본): 로컬 신경망 음성 Supertonic 3. 화자는 여성 `F1`~`F5`, 남성 `M1`~`M5`, 기본 `F2`. `voice` 안의 `"speed"`(기본 1.05)로 빠르기를 조절한다. 같은 문장은 실행마다 같은 소리·길이로 나온다. 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(모델과 전용 Python 환경 약 530MB, 해시 검증). 설치를 누가 언제 돌리는지는 SKILL.md 첫 문단을 따른다. 준비가 안 됐으면 narrate가 종료 코드 3과 이 명령을 낸다.
   - `say`: macOS 내장(기본 화자 `Yuna`). 설치가 필요 없지만 억양이 기계적이라 초안 확인용으로만 쓴다.
   - `recording`: 사람 녹음. `"dir": "rec/"` 안에 `<장면id>-<줄번호>.wav|m4a|mp3|aiff|flac`.
-- `transition`은 장면 전환(`fade`, `slide`, `push`, `wipe`, `zoom`, `brush`, `cut`). 주지 않으면 테마의 전환을 쓴다. 전환이 있어도 장면 길이와 영상 전체 길이는 바뀌지 않는다(2026-12-11 실측: 5장면 29.5초 그대로).
+- `transition`은 장면 전환(`fade`, `slide`, `push`, `wipe`, `zoom`, `brush`, `cut`). 주지 않으면 테마의 전환을 쓴다. 글자가 있는 장면은 비우거나 `fade`로 둔다([direction](direction.md)). 이 예시가 `push`였을 때 그대로 베껴 쓴 대본이 나왔다. 전환이 있어도 장면 길이와 영상 전체 길이는 바뀌지 않는다(2026-12-11 실측: 5장면 29.5초 그대로).
 - `seconds`를 주면 그 장면은 그 길이 이상이다. 음성이 넘치면 실패한다. 주지 않으면 `lead + 음성 + 줄 사이 gap + hold`를 프레임 단위로 올린 길이다(최소 1초).
 - 길이는 narrate 뒤 `timeline.json`의 `total`로 본다(Supertonic 한국어는 초당 약 7~8글자). 목표보다 15% 넘게 길면 원고를 줄이고, 15% 넘게 짧으면 문장을 더하거나 장면 `seconds`로 여백을 늘린다.
 

@@ -77,7 +77,7 @@ screen(s) {
 ```js
 // scenes.js. 캡처 크기가 다르면 장면마다 FW, FH를 그 파일의 픽셀 크기로 넘긴다
 function shot(s, file, FW = 1440, FH = 900) {
-  const box = s.image(`assets/${file}`, { h: 680, frame: 'browser', url: '<보일 주소>', enter: 'fade' });
+  const box = s.image(`assets/${file}`, { h: 600, y: s.safe.top + s.safe.h * 0.47, frame: 'browser', url: '<보일 주소>', enter: 'fade' });
   // box는 브라우저 막대까지 포함한 가운데·크기라서 그림은 box 아래쪽에 붙여 계산한다
   const map = (x0, y0, x1, y1) => {
     const k = box.w / FW, left = box.x - box.w / 2, top = box.y + box.h / 2 - FH * k;
@@ -90,13 +90,15 @@ export default {
   error(s) {
     const r = shot(s, '02-error.png')(555, 470, 865, 505);
     s.focus(r, { at: 0.4 });
-    s.annotate(r, { type: 'highlight', color: 'red', at: 1.2 });
+    s.annotate(r, { type: 'box', color: 'red', padding: 6, at: 1.2 });
   },
 };
 ```
 
-- `h: 680`이면 16:9에서 브라우저 틀이 자막 띠 위에 들어간다. `s.focus`로 당기면 그림이 자막 띠까지 내려가 `check`가 "runs into the caption band" 경고를 내는데, 당긴 동안의 경고라 그대로 둔다. 강조한 곳이 자막에 가리지 않는지는 sheet로 본다.
-- 표시는 `s.annotate`의 `box`(입력 칸), `highlight`(문구), `circle`(결과 상자)로 고르고, 결과를 말하는 장면에는 그 뜻의 아이콘 하나를 곁에 둔다(잠금이면 `lock`).
+- `h: 600`에 `y`를 `s.safe` 높이의 0.47로 두면 16:9에서 브라우저 틀이 자막 띠 위에 들어가고 `check` 경고가 없다. `h: 680`은 첫 프레임부터 자막 띠에 걸려 "runs into the caption band" 경고가 났다. 강조한 곳이 자막에 가리지 않는지는 sheet로 본다.
+- 세로로 긴 캡처(대화상자, 모바일 화면)는 그대로 두면 화면 가운데 작게 놓여 글자가 읽히지 않는다. 장면 시작 1초 안에 첫 볼 곳 둘레로 `s.focus(map(...), { at, out })`를 걸고, 볼 곳이 바뀔 때마다 다음 `focus`로 옮긴다.
+- 표시는 `s.annotate`의 `box`(입력 칸, 문구)와 `circle`(결과 상자)로 고르고, 결과를 말하는 장면에는 그 뜻의 아이콘 하나를 곁에 둔다(잠금이면 `lock`). `highlight`는 캡처 위에서 보이지 않는다(2026-12-11 PR 영상에서 경고 문구와 남은 시간 표시가 둘 다 안 보였다).
+- 붙어 있는 두 곳을 차례로 표시하면 앞 상자와 뒤 상자의 테두리가 겹쳐 보인다. 앞 표시에 다음 표시의 `at` 직전 `out`을 주고 `padding: 6`으로 줄여 한 번에 상자 하나만 남긴다.
 - 첫 장면(보통 "왜")에 무엇에 대한 영상인지 한 줄을 둔다. 캡처로 바로 시작하면 무엇에 대한 영상인지 모른다.
 - 좌표가 맞는지는 렌더 전에 `npx --yes explainroo@0.6.2 still . <장면>@<초>`로 확인한다. 표시가 한 줄 위나 아래에 그려지면 브라우저 막대 계산을 빼먹은 것이다.
 
