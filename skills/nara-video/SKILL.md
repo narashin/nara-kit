@@ -110,7 +110,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 대본 작성 (recorded only).
 - 대상: PM (가정) · 장면 4 · 줄 5 · 예상 약 16초
 - 파일: ~/Movies/nara-video/261212-upload-progress/script.json
-모양: 테마 studio (사내 공유라 밝고 차분하게) · 음악 upbeat · 음량 0.2
+모양: 테마 studio (사내 공유라 밝고 차분하게) · 음악 upbeat · 음량 0.05
 다른 후보: 테마 midnight · clean · paper · editorial · chalk · blueprint · 단색 / 음악 warm · calm · tech · playful · 없음
 | # | 장면 | 각도 | 화면 원문 | 낭독 원고 | 그림·연출 | 근거 |
 - next: 고칠 줄 번호, 바꿀 테마·음악을 말하거나 "진행"

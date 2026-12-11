@@ -117,7 +117,7 @@ def plan(script, out_dir):
                      for sc in scenes for n, line in enumerate(sc.get("lines", []), 1)]
             try:
                 supertonic.run_synth(batch, stage / "supertonic", voice.get("voice", "F2"),
-                                     float(voice.get("speed", 1.2)))
+                                     float(voice.get("speed", 1.05)))
             except supertonic.Missing as e:
                 raise Missing(str(e))
             except RuntimeError as e:
