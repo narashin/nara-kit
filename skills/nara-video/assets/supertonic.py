@@ -3,7 +3,7 @@
 
 Usage: supertonic.py --install          create the venv and download the pinned model (~410MB), verifying every hash
        supertonic.py --status           print ready | missing <reason>; exit 0 when ready, 3 otherwise
-       supertonic.py --synth <batch.json> <out-dir> [--voice F2] [--speed 1.05] [--steps 8]
+       supertonic.py --synth <batch.json> <out-dir> [--voice F2] [--speed 1.2] [--steps 8]
                                         batch.json: [{"name": "intro-1", "text": "읽을 문장"}] -> <out-dir>/<name>.wav
        supertonic.py --self-test
 The model is OpenRAIL-M and its upstream is archived; synthesized speech must carry the AI-voice notice.
@@ -165,7 +165,7 @@ def install():
     return status()
 
 
-def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
+def synth(batch_path, out_dir, voice="F2", speed=1.2, steps=8):
     """Runs inside the venv. One model load for the whole batch."""
     import numpy as np
     import soundfile
@@ -214,7 +214,7 @@ def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
     return results
 
 
-def run_synth(items, out_dir, voice="F2", speed=1.05, steps=8):
+def run_synth(items, out_dir, voice="F2", speed=1.2, steps=8):
     """Called from narrate.py with the system Python: re-enters this file under the venv."""
     check_root()
     if voice not in VOICES:
@@ -289,7 +289,7 @@ def main(argv):
             opts = dict(zip(args[3::2], args[4::2]))
             # The upstream helper prints progress to stdout; keep stdout for the JSON result only.
             with contextlib.redirect_stdout(sys.stderr):
-                result = synth(args[1], args[2], opts.get("--voice", "F2"), float(opts.get("--speed", 1.05)),
+                result = synth(args[1], args[2], opts.get("--voice", "F2"), float(opts.get("--speed", 1.2)),
                                int(opts.get("--steps", 8)))
             print(json.dumps(result, ensure_ascii=False))
             return 0
