@@ -432,7 +432,10 @@ export function appWindow(s, center, { at = 0, out, w, h, title = '', color = '#
 export function layers(s, center, { at = 0, out, every = 0.5, w, items = [] } = {}) {
   const u = unit(s);
   w = w ?? u * 46;
-  const d = w * 0.3, gap = d * 0.95, labelPx = Math.max(u * 6.5, d * 0.28), labelW = w * 0.75;
+  const d = w * 0.3, labelPx = Math.max(u * 6.5, d * 0.28), labelW = w * 0.75;
+  // The label keeps a readable floor while d shrinks with w, so the spacing must also fit label + sub line,
+  // or a small w stacks the labels onto each other (2026-12-12 Codex render).
+  const gap = Math.max(d * 0.95, labelPx * (items.some((it) => it.sub) ? 1.9 : 1.25));
   const total = gap * (items.length - 1) + d;
   const left = center[0] - (w + d + labelW) / 2, top = center[1] - total / 2;
   s.draw({ at, out, camera: false, sfx: false, enter: 'fade', box: { x: center[0], y: center[1], w: w + d + labelW, h: total } }, (ctx) => {

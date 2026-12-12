@@ -75,7 +75,7 @@ const mctx = new Proxy({ font: '10px x', globalAlpha: 1 }, {
   get: (o, k) => {
     if (k in o) return o[k];
     if (k === 'measureText') return (txt) => ({ width: [...String(txt)].length * parseFloat(/(\d+(?:\.\d+)?)px/.exec(o.font)[1]) });
-    if (k === 'fillText') return (txt, x) => drawn.push({ txt, x, px: parseFloat(/(\d+(?:\.\d+)?)px/.exec(o.font)[1]) });
+    if (k === 'fillText') return (txt, x, y) => drawn.push({ txt, x, y, px: parseFloat(/(\d+(?:\.\d+)?)px/.exec(o.font)[1]) });
     if (k === 'createLinearGradient' || k === 'createRadialGradient') return () => ({ addColorStop() {} });
     return () => {};
   },
@@ -106,6 +106,11 @@ check(drawn.length === 2 && inside(drawn[0], 300 * 0.84) && inside(drawn[1], 300
 paintWith(layers, [[960, 400], { w: 400, items: [{ label: longTitle, sub: longTitle }] }]);
 check(drawn.length === 2 && drawn.every((d) => inside(d, 400 * 0.75 - 400 * 0.3 * 0.35)),
   'layers keeps labels within their column', JSON.stringify(drawn));
+// A small w once stacked 캡처/주제/녹화/이야기 and their sub lines onto each other: text lines must not overlap.
+paintWith(layers, [[960, 400], { w: 120, items: ['캡처', '주제', '녹화', '이야기'].map((label) => ({ label, sub: '설명' })) }]);
+const rows = [...drawn].sort((a, b) => a.y - b.y);
+check(rows.length === 8 && rows.every((r, i) => i === 0 || rows[i - 1].y + rows[i - 1].px / 2 <= r.y - r.px / 2 + 1),
+  'layers with a small w keeps label and sub lines apart', JSON.stringify(rows.map((r) => [r.txt, Math.round(r.y), Math.round(r.px)])));
 paintWith(headline, [[960, 200], '이해와 소통을 위해 영상을 활용해 보는 건 어떨까요', { maxWidth: 800 }]);
 check(drawn.length >= 2 && drawn.length <= 4 && drawn.every((d) => [...d.txt].length * d.px <= 800 + 1),
   'headline wraps to two lines within maxWidth', JSON.stringify(drawn));
