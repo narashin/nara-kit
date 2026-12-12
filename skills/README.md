@@ -1,12 +1,10 @@
 # nara-kit skills
 
-**60 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
+하고 싶은 일에 맞춰 **60개 스킬** 중 하나를 고르세요. 어디서 시작할지 모르겠다면 [nara-now](nara-now/README.md)가 현재 상태를 보고 다음 행동을 추천합니다.
 
 ← Back to [root README](../README.md).
 
 ## Catalog / 카탈로그
-
-묶음은 **하고 싶은 일** 기준이다(라이프사이클 단계가 아니라). 한 스킬은 한 묶음에만 있다. 묶음 ↔ 디렉터리 ↔ 스킬 수의 정합성은 `tools/check-docs.py`가 검사한다.
 
 ### 준비·기획 / Prepare & Plan
 
@@ -93,7 +91,7 @@
 | `nara-explain` | Shareable explanations for different audiences / 대상별 설명 문서 생성 |
 | `nara-eli5-note` | ELI5-or-practitioner note into Obsidian with mandatory HTML/SVG diagrams (never ASCII/mermaid) — tone asked first, vault conventions respected / 쉬운 설명 + HTML/SVG 그림을 Obsidian 노트로 저장 |
 | `nara-flow-map` | One system flow as an animated map HTML: facts from code/docs only, layout picked from previews, fixed engine + data block, in-page self-check (overlap, dangling lines, camera framing, unused boxes, playback, jump restore) before showing; split/merge with pair colors; webm save button + mp4 recorder / 시스템 흐름을 애니메이션 지도 HTML로 (자체 검사 통과 후 공개, 영상 export) |
-| `nara-video` | Korean MP4 (and PR-ready GIF) from screenshots or a recording: burned-in captions and synthetic-voice notice, pre-encode layout check, contact sheet and sentence timing table / 캡처·녹화를 자막 붙은 한국어 영상으로 |
+| `nara-video` | Create narrated explainers, PR demos from captures, or character animation; trim existing recordings. Exports Korean-captioned MP4 and optional PR GIF / 설명·PR 데모·캐릭터 영상을 만들거나 기존 녹화를 다듬어 한국어 자막 MP4로 출력 (PR용 GIF 선택) |
 | `nara-humanizer` | Detect AI writing patterns in Korean text and rewrite as natural prose (KatFishNet 94.88% AUC, 41 patterns) / 한국어 AI 작문 패턴 감지 + 윤문 |
 | `naranizer` | Rewrite AI-drafted Korean text into the user's own measured style from a local profile (register auto-detect, fact-preserving) / 실측 프로필 기반 개인 말투 변환 |
 | `nara-ko-prose` | Repair Korean prose in shared artifacts — restore dropped particles/endings, complete noun-phrase sentence breaks, replace em-dashes. Applies snflkd/fluent-korean (MIT) by reading the installed rules file; ships no copy / 공유 문서 한국어 명확성 수리 |
@@ -126,138 +124,10 @@ Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron,
 
 ## Usage / 사용법
 
-**Slash command (명시 호출)** — 정확히 그 스킬만: `/nara-now`, `/nara-ac-draft PROJ-1234`, `/nara-code-review`.
+Claude Code에서는 `/nara-<skill>`, Codex에서는 `$nara-<skill>`로 직접 호출합니다. 지원하는 스킬은 "요구사항 정리해줘"처럼 자연어로도 요청할 수 있습니다.
 
-**자연어 트리거 (라우팅)** — Claude가 `description`의 `USE FOR` 키워드로 자동 매칭: `"어디까지 했지"` → nara-now, `"요구사항 정리해줘"` → nara-ac-draft, `"리뷰해줘"` → nara-code-review.
+Confluence 문서 게시·개정(`nara-publish-spec`, `nara-spec-revision`), Jira 티켓 생성·작업 시간 기록(`nara-slack-to-jira`, `nara-worklog`), 릴리즈 마무리(`nara-release-finalize`)는 직접 호출해야 합니다.
 
-**명시 호출 전용** — 원격에 쓰는 다섯 스킬은 자연어로 안 불린다: `publish-spec`, `spec-revision`(Confluence), `slack-to-jira`, `worklog`, `release-finalize`(태그 push, prod 배포). 모델이 "준비됐어 보인다"는 판단으로 게시·배포를 시작하지 못하게 하려는 것이다. 대가로 이 다섯의 description은 컨텍스트에 실리지 않아 USE FOR 매칭이 없다. Claude Code는 `disable-model-invocation: true`, Codex는 `agents/openai.yaml`의 `allow_implicit_invocation: false`로 걸고, 둘이 어긋나면 `tools/check-docs.py`가 실패한다.
+요구사항 검토부터 구현과 리뷰까지 한 번에 진행하려면 [nara-deliver](nara-deliver/README.md)를 사용하세요. 이 스킬은 변경을 스테이징한 뒤 커밋하지 않고 멈춥니다.
 
-**워크플로우 진입**: **`nara-now`** — 상태를 보고 다음 행동을 명령 형태로 제시한다. 워크플로우 진입용 별도 스킬은 없다.
-
-**첫 사용 권장 순서**: `nara-now` (상태 점검) → `nara-ac-draft <TICKET>` (요구사항 정리) → `nara-plan` (작업 단위) → `nara-implement` → `nara-gap` (verify) → `nara-code-review` → `nara-pr` → `nara-worklog` (Jira 시간 기록, 미기록분은 `nara-pr`이 알려준다).
-
-`nara-pr`은 PR 생성·수정·이미지 첨부의 마지막 원격 변경 후 `nara-publish-verify`로 담당자·AI 기여 표시를 검증한다. 이미 게시된 PR을 확인할 때는 별도로 호출할 수도 있다. 검증은 원격 상태를 수정하지 않으며 코드 리뷰·머지·배포 승인을 대신하지 않는다.
-
-## Workflow / 워크플로우
-
-아래는 **권장 흐름이지 실행되는 스킬이 아니다.** 각 단계는 개별 스킬을 직접 호출(`/nara-<name>`)하며, "지금 어디고 다음이 뭔지"는 `nara-now`가 답한다.
-
-> 2026-08-14: 흐름을 소유하던 메타 스킬 4종(`orchestrator`·`dev-mode`·`doc-mode`·`viz`)을 제거했다. 실사용 측정 결과 60일간 합계 1회 호출(3종은 0회)이었던 반면, 실제로 도는 것은 개별 스킬 직접 호출과 `nara-now`(74회)였다. 입력 없이 다음 할 일만 안내하는 스킬은 아무도 부르지 않는다는 것이 측정의 결론이다. `dev-mode`가 들고 있던 Implementation Notes Gate 계약은 `nara-implement`로 이관됐다.
->
-> 2026-12-03: `deliver`는 예외다. 요구사항 원본 하나를 받아 아래 개발 흐름(ac-draft부터 code-review까지)을 한 세션에서 실행하고 staged에서 멈춘다. 안내가 아니라 실행이고, 스케줄로 `--auto`를 붙여 돌리는 용도다.
-
-> 아래 다이어그램·표의 스킬 이름은 짧은 표기 — 실제 설치·호출명은 `nara-<name>` (예: `gap` = `nara-gap`).
-
-### 개발 흐름 (권장 순서)
-
-**핵심 5단계 (각 단계가 인간 검증 재료를 산출):** `plan → execute → verify → code-review → retro`
-
-```mermaid
-flowchart LR
-    E["ac-draft<br>(entry · AC 확정)"] --> P["plan<br>(nara-plan)"] --> X["execute<br>(nara-implement)"] --> V["verify<br>2-track"] --> R[code-review] --> RF[retro] --> F([finish])
-    B["grill<br>large/greenfield"] -. 조건부 .-> P
-    G["gap<br>brownfield 인수인계"] -. 조건부 .-> P
-    V --- V1["코드 AC → gap"]
-    V --- V2["browser-visible AC → browser-verify"]
-    V -. Needs Confirm / Unverifiable .-> Q["qa-sheet<br>(사람에게 인계)"]
-    RF -. 구조 결정 .-> A[adr] -.-> F
-    X -. 세션을 끊을 때 .-> H["handoff<br>(다음 nara-now가 읽음)"]
-
-    style P fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
-    style X fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
-    style V fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
-    style R fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
-    style RF fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
-```
-
-- **진입**: `ac-draft`. 외부 원본이 있으면 가져와 옮기고, 한 줄 의도면 초안을 쓴다. AC Gate 통과 후 아래 순서. 원본이 있고 끝까지 한 번에 가려면 `deliver`가 이 순서를 대신 돌린다(retro는 하지 않는다).
-- **조건부 satellites**: `grill`(large/greenfield 설계 검증), `gap`(brownfield 인수인계 — 구현 전 진행률 파악이 먼저 필요할 때만), `adr`(구조 결정 시), impl-notes(medium/large — `nara-implement`가 소유). `small`/bugfix는 전부 skip하고 5단계 직행.
-- **verify는 2-track**: 코드 AC는 `gap`(이 시점에 `gap.md` 생성+판정 1회), `browser-visible: yes` AC는 `browser-verify`(런타임 증거 기반 축별 판정). 두 트랙이 판정 못 한 항목(gap의 `Needs Confirm`, browser-verify의 `Unverifiable`)은 `qa-sheet`가 사람이 볼 체크리스트로 넘긴다(판정이 아니라 인계). gap이 spine 맨 앞에서 빠진 이유는 `docs/adr/0001-verify-browser-ac-at-runtime.md` (repo-local, 배포 대상 아님).
-- **plan = `nara-plan`** (수직 작업 단위 → `docs/plan.md`), **execute = `nara-implement`** (검증 게이트 + TDD 옵션, 자동 커밋 없음 → `/nara-commit`).
-- **plan 승인**은 plan 단계에 흡수 (별도 pre-execution phase 없음). 완료 전 AI 점수 판정 단계는 제거됨 (AI-as-judge 안티패턴 — `verify` + `code-review`가 검증 담당).
-
-### 기획 흐름 (권장 순서)
-
-```mermaid
-flowchart LR
-    RM["roadmap<br>방향·마일스톤"] -. 방향이 없을 때 .-> C
-    RS["research<br>외부 선행 사례"] -. 조건부 .-> B
-    C{clarity?} -->|clear| B["grill"] --> AC[ac-draft]
-    C -->|vague| AC
-    AC --> AG{AC Gate}
-    AG --> S[spec] --> PUB[publish-spec] --> RF[retro] --> E([END])
-    PUB -. days/weeks later .-> REV[spec-revision v2,v3]
-
-    style AG fill:#fff9c4
-    style REV fill:#e1f5fe
-```
-
-- **Revision loop**: `publish-spec` 이후 피드백 수집되면 별개 세션에서 `/nara-spec-revision <URL>` — 라운드마다 버전 append (워크플로 재진입 아닌 standalone).
-- `adr`(구조 결정), `rfc`(기술 결정)는 필요 시 spec 산출 후 호출.
-- `roadmap`은 방향 자체가 아직 없을 때 기획 흐름 맨 앞에서 부른다. 대화로 끝나는 것이 기본이고, 저장하면 `docs/plan/roadmap-<slug>.md`. 고른 단계는 `ac-draft`·`grill`·`plan`으로 이어진다.
-- `research`(외부 선행 사례 비교, 남의 스킬·repo 증류)는 결정 하나가 외부 근거에 걸릴 때 `grill` 앞에서 호출. 산출물은 제안이고 적용은 `skill-forge`·`adr`이 한다.
-
-**Legend**: 🟢 green border = 핵심 5단계 · 🟡/🔴 = gate / block. 전부 개별 스킬 직접 호출이다.
-
-## Gates / 게이트
-
-워크플로우 강제 지점. 통과 못하면 다음 단계 진입 차단.
-
-| Gate | Where | Mechanism | 강도 |
-|------|-------|-----------|------|
-| **AC Gate** | `ac-draft` (plan 진입 전) | `## Acceptance Criteria` 비면 차단. Gherkin 빈 템플릿만 제시. SoT에 AC 있으면 자동 통과 | ★★★★ |
-| **P0 Hard Gate** | `gap` | P0 Missing ≥ 1이면 점수 무관 차단. 점수 ≥ 80 + P0 0건만 review-ready | ★★★★ |
-| **Plan Approval** (folded) | `plan` (단계 내) | plan에 흡수된 AskUserQuestion 승인 전 코드 변경 금지. 별도 phase 아님 | ★★★★ |
-| **Implementation Notes Gate** (scope-scaled) | `implement` (medium/large) | medium/large만: impl-notes 생성 + `📝 notes:` trailing + verify 빈 notes reject. `small` skip | ★★★ |
-| **Fix-Ledger Verification** | `code-review` (fix 라운드마다) | 라운드 시작 파일 hash 스냅샷 → issue 단위 hunk·validation proof 대조 (claimed-but-unchanged / changed-but-unclaimed / changed-but-unresolved), mismatch → escalate + trailing status | ★★★ |
-| **Notes Reconciliation** | `gap --verify` | impl-notes Deviations ↔ gap Missing 매칭 → Agreed Exception 후보. Open Q [revise] → Spec Revise Candidates | ★★★ |
-
-강도: ★★ 텍스트 룰 · ★★★ trailing/preflight · ★★★★ state file/AskUserQuestion · ★★★★★ hook (shell 강제).
-
-## Artifacts / 산출물
-
-워크플로우가 `docs/`에 생성하는 파일들 (gitignore — per-project 작업물).
-
-| File | Generated by | Purpose |
-|------|--------------|---------|
-| `docs/requirements.md` | `ac-draft` | 외부 원본 로컬화 또는 초안 + `## Acceptance Criteria`. 모든 후속 스킬의 입력 SoT |
-| `docs/gap.md` | `gap` | 요구 vs 구현 갭. P0/P1/P2 + Score + Hard Gate. AC 본문 = 자동 P0 |
-| `docs/gap-history.md` | `gap` | append-only score-trend 로그 (gen/verify). gap.md 덮어써져도 점수 추이 보존 |
-| `docs/plan.md` | `plan` (nara-plan) | 구현 계획 — 독립 검증 가능한 수직 작업 단위 (T-N + AC + 요구사항 추적). `nara-implement`의 입력. (기획 산출물 `docs/plan/*.md` 디렉터리와 구분) |
-| `docs/implementation-notes.md` | `implement` (medium/large) | 구현 중 drift log. 4 카테고리: Design / Deviations / Tradeoffs / Open Q. `small`은 skip |
-| `docs/handoff.md` | `handoff` | 다음 세션 인계 9-섹션 (검증 상태 + 재현 명령 포함). In Progress + Open Questions surface |
-| `docs/test-scenarios/*.md` | `test-discover` / `golden-path-discover` | AC↔시나리오 1:1 매핑, Playwright-ready E2E export |
-| `docs/incident-report.md` | `incident` | root cause 가설 + 증거 + 제안 수정 |
-| `docs/plan/*.md` | 기획 흐름 | spec / RFC / design artifact (AC 박힌 채) |
-| `docs/research/YYMMDD-<slug>.md` | `research` | 결정 하나의 외부 선행 사례 비교 또는 증류 제안. 출처 revision 고정, 인용된 주장, keep/adapt/omit 표. 재조사는 갱신 절 append |
-
-**AC lifecycle**: AC는 모든 스킬의 공유 SoT. `ac-draft`가 외부 원본의 AC를 **verbatim 보존** → `docs/requirements.md`의 `## Acceptance Criteria`에 박힘 → `gap`(P0 자동분류) / `test-discover`(시나리오 1:1) 가 소비. 원본에 AC가 없으면 `ac-draft`가 `[draft]`로 초안을 쓰고 사용자 확정을 받는다.
-
-## Output Contract / 출력 규약
-
-모든 스킬은 공통 출력 규약을 따름 — 응답은 **영수증(3-6라인)**이며 산출물 자체가 아님. 상태 라벨 (`recorded only` / `applied` / `pending escalation` / `skipped`), MCP 부수효과, 격상 신호 (`→ ESCALATE:`)가 표준화됨. See [nara-now/references/output-contract.md](nara-now/references/output-contract.md). 설치본에도 실리도록 스킬 폴더 안에 두고, 모든 SKILL.md가 제목 아래 한 줄로 이 파일을 가리킨다.
-
-## Project Override Convention / 프로젝트 오버라이드
-
-nara-kit 스킬은 **제너럴 워크플로우 엔진**. 프로젝트 특화 룰은 소비 repo의 `.claude/overrides/` 아래에 둠. 스킬이 Step 0에서 로드하여 base에 병합 (존재 시). Override는 base check를 끌 수 없고 **추가 / 격상 / 범위 축소만** 한다. Trailing status에 `overrides: applied (path)` 또는 `none` 명시. 지원하는 스킬과 읽는 파일:
-
-| 스킬 | override 파일 |
-|---|---|
-| `nara-code-review`, `nara-pr-review` | `.claude/overrides/code-review.md` |
-| `nara-gap` | `.claude/overrides/gap.md` |
-| `nara-ui-diff` | `.claude/overrides/ui-diff.md` |
-| `nara-browser-verify` | `.claude/overrides/browser-verify.md` |
-| `nara-design-studio` | `.claude/overrides/nara-design-studio.md` |
-| `nara-planning` | `.claude/overrides/nara-planning.md` (공유 기획서 게시 칸만 정한다. 없으면 물어서 만들고, 상태는 `overrides:` 대신 `checks:`의 `publish`로 보인다) |
-
-대부분 `nara-` 접두사 이전 이름을 그대로 쓴다. 이미 있는 소비 repo의 파일이 깨지지 않게 하려는 것이다. 목록은 `grep -l overrides/ skills/*/SKILL.md`로 다시 확인한다.
-
-## External Plugin Dependencies / 외부 의존성
-
-모든 외부 스킬은 **선택적 강화** — 없으면 수동 대안으로 동작. 이제 남은 외부 참조는 `codex:adversarial-review` 하나뿐 (code-review의 반론 패스, 없으면 skip).
-
-> **superpowers 의존 전부 제거됨.** design exploration → `nara-grill`, plan → `nara-plan`, execution(SDD/TDD) → `nara-implement`, branch finish → 네이티브 git 시퀀스, receiving-code-review 원칙 → `nara-pr-respond` 본문 인라인. nara-kit은 이제 superpowers 없이 완결.
-
-| External Skill | Plugin | Referenced By | Stage |
-|----------------|--------|---------------|-------|
-| `codex:adversarial-review` | codex | code-review | Adversarial final review (선택) |
+승인 조건, 산출물, 프로젝트별 설정은 각 스킬 문서를 참고하세요. 응답 형식은 [공통 출력 규약](nara-now/references/output-contract.md)에 있습니다.

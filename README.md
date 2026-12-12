@@ -58,12 +58,10 @@ v0.16까지는 Claude Code 플러그인으로 배포. 스킬 포맷 전환에 �
 
 | 위치 | 내용 |
 |------|------|
-| **[skills/README.md](skills/README.md)** | 60개 스킬 카탈로그 + 권장 흐름(mermaid) + Gates + Artifacts + Override 규약 |
+| **[skills/README.md](skills/README.md)** | 60개 스킬의 용도와 호출 방법 |
 | **[CHANGELOG.md](CHANGELOG.md)** | 버전별 변경. 각 git tag = 여기 한 섹션 (breaking은 업그레이드 절차 포함) |
 | **[skills/nara-now/references/output-contract.md](skills/nara-now/references/output-contract.md)** | 모든 스킬이 따르는 공통 출력 규약 (영수증 형식, 상태 라벨, 격상 신호) |
 | `docs/`, `evals/` | per-project 작업물·평가 (gitignore — 설치 대상 아님) |
-
-스킬 한눈에 보기 + 워크플로우 다이어그램 → **[skills/README.md](skills/README.md)**.
 
 ### Skills by intent / 묶음별 스킬
 
