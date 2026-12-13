@@ -12,7 +12,7 @@ nara-video는 대본, 한국어 음성, 시간표, 합성 음성 고지, 음량,
 | 캐릭터 이야기 (`character`) | Stickman Video Director `c39778a` | 승인 절차가 있는 졸라맨 연출. 절차는 [character](character.md) |
 | | claude-animation-skills `stick-figure` (`53f914f`) | 만화풍 졸라맨과 방·소품, 효과음 합성, 말에 맞춰 튀어나오는 자막 |
 
-추천은 내용으로 정하고, [제작 계획](plan.md)의 화면 분위기 질문에서 후보를 미리보기와 함께 보여 준다. 사용자가 엔진 이름을 말하면 그 엔진을 쓴다.
+추천은 내용으로 정하고, [제작 계획](plan.md)의 화면 분위기 질문에서 후보를 미리보기와 함께 보여 준다. 사용자가 엔진 이름을 말하면 그 엔진을 쓴다. 엔진별 전체 스타일(HyperFrames 템플릿·블록, Stickman 미리보기, claude-animation-skills 스타일, Explainroo 테마, 지난 결과)은 `assets/catalog.py`가 한 페이지로 모은다. 아래 엔진별 "미리보기" 항목은 그 스크립트가 쓰는 출처다. Stickman은 설치본의 `assets/readme/previews/*.gif`, 없으면 고정 commit의 같은 파일을 GitHub에서 읽는다.
 
 **목록에 올리지 않는 것:** 특정 창작자나 브랜드 이름을 단 스타일(claude-animation-skills의 `zach-d-films`, `zach-3d-films`, `kurzgesagt`, `dan-koe`, `minecraft`, HyperFrames `style-sampling`의 시리즈 템플릿)은 후보와 미리보기에 넣지 않는다. 사용자가 이름으로 요청하면 그 이유를 한 줄로 말하고 이름 없는 비슷한 후보를 권한다. claude-animation-skills의 `graph`, `map-route`, `breakdown`, `minimalistic-graphics`, `low-poly`는 이 경로로 돌려 보지 않았다. 쓰면 영수증에 "검증하지 않은 렌더러"라고 적는다.
 
