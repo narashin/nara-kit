@@ -8,7 +8,7 @@ spec.json, full catalog (catalog.py writes it):
   {"title": str, "sections": [{"title": str, "note": str, "candidates": [card, ...]}]}
 card: {"key": str, "label": str, "engine": str, "image": path | https-url (optional), "crop": [l, t, r, b]
        (fractions, local images only), "link": https-url, "tags": [str], "fits": str, "note": str,
-       "recommended": bool}
+       "status": str, "recommended": bool}
 Local images are embedded so the page opens anywhere; web images are linked and must be https.
 A catalog page gets a search box and section filters, and lazy-loads web images.
 Exit: 0 written, 1 bad input, 2 bad arguments, 3 Pillow missing for a local image.
@@ -184,6 +184,8 @@ def card(c, src, catalog, lazy):
     for field in ("fits", "note"):
         if c.get(field):
             parts.append(f'<div class="note">{html.escape(c[field])}</div>')
+    if c.get("status"):
+        parts.append(f'<div class="tags">{html.escape(c["status"])}</div>')
     if c.get("tags"):
         parts.append(f'<div class="tags">{html.escape(" · ".join(c["tags"][:6]))}</div>')
     if c.get("link"):
