@@ -21,19 +21,21 @@ description: >-
 | `evidence` | 화면 그대로 영상 | 캡처 PNG 여러 장, 또는 녹화 파일 하나를 꾸밈 없이 이어 붙일 때 | 자막 붙은 MP4. PR이 대상이면 GIF도 |
 | `explainer` | 설명 영상 | 주제, 또는 한국어 대본 파일 | 그림이 말에 맞춰 나오는 설명·소개 MP4 |
 | `edit` | 녹화 다듬기 | 이미 찍은 녹화 하나 | 긴 침묵과 지정 구간을 뺀 새 MP4 (원본은 그대로) |
-| `character` | 캐릭터 애니메이션 | 이야기, 또는 한국어 대본 파일 + Stickman Video Director 설치본 | 캐릭터 애니메이션 MP4 |
+| `character` | 캐릭터 애니메이션 | 이야기, 또는 한국어 대본 파일 | 캐릭터 애니메이션 MP4 |
 
 영상 대본과 화면 글자에서 모드를 말할 때는 "사람에게 부르는 이름"만 쓴다. 영어 모드 이름이나 이 문서의 설명을 줄인 말("캡처 잇기")은 보는 사람이 알아듣지 못한다(2026-12-12 두 에이전트가 같은 줄임말을 썼다).
 
 캡처나 녹화를 주면서 "PR 영상", "데모 영상", "설명 영상"을 원하면 `explainer`다. 그 화면을 장면 재료로 쓰고 확대, 강조 표시, 내레이션, 배경음악을 얹는다([화면 장면](references/recording-scene.md)). `evidence`는 꾸밈 없는 결과를 원할 때만 쓴다. 신호는 "그대로 이어 붙여", "순서대로 이어서", "장마다 2.5초씩"처럼 장마다 시간을 정해 주는 말(explainer는 장면 길이를 음성이 정해서 이걸 지킬 수 없다), "증거용", 리뷰 근거로 쓸 전·후 비교다. 애매하면 evidence로 좁히지 말고 explainer로 간다.
 
-캐릭터가 주인공인 이야기 영상("졸라맨 영상", "캐릭터 애니메이션")은 `character`다. Stickman이 설치돼 있지 않으면 준비 점검에서 설치할지 묻되, explainer의 막대 인물로도 만들 수 있다는 것을 한 줄로 덧붙여 사용자가 고르게 한다. 설명 영상 안에 인물이 잠깐 나오는 정도면 explainer의 막대 인물을 쓴다.
+캐릭터가 주인공인 이야기 영상("졸라맨 영상", "캐릭터 애니메이션")은 `character`다. 그리는 엔진이 설치돼 있지 않으면 준비 점검에서 설치할지 묻되, explainer의 막대 인물로도 만들 수 있다는 것을 한 줄로 덧붙여 사용자가 고르게 한다. 설명 영상 안에 인물이 잠깐 나오는 정도면 explainer의 막대 인물을 쓴다.
+
+장면을 그리는 엔진(렌더러)은 내용에 맞춰 고른다. 설명 영상은 Explainroo(기본, 추가 설치 없음), HyperFrames, motionmaxxing, 캐릭터 영상은 Stickman, claude-animation-skills `stick-figure`다. 고르는 기준, 엔진마다 넘기는 것과 건너뛰는 단계, 한글 글꼴 처리, 목록에 올리지 않는 스타일은 [렌더러](references/renderers.md)에 있다. 외부 엔진은 그 엔진의 절차를 따르되 음성·시간표·고지·음량·검사는 이 스킬이 맡는다. 고른 엔진은 [제작 계획](references/plan.md)에서 미리보기와 함께 확인받는다.
 
 ## 준비 점검 (모든 모드의 첫 단계)
 
-1. `python3 <skill>/assets/preflight.py <모드>`를 돌린다. 녹화 장면이 있는 explainer면 `--recording`을 붙인다. 종료 코드 0이면 바로 모드 절차로 간다.
+1. `python3 <skill>/assets/preflight.py <모드>`를 돌린다. 녹화 장면이 있는 explainer면 `--recording`을 붙인다. 기본이 아닌 렌더러를 쓰면 `--renderer hyperframes|motionmaxxing|stick-figure`를 붙인다. 렌더러가 제작 계획에서 바뀌면 그때 다시 돌린다. 종료 코드 0이면 바로 모드 절차로 간다.
 2. 없는 것이 있으면 표를 그대로 보여 주고 두 묶음으로 나눠 말한다.
-   - **에이전트가 설치할 것**(`설치하는 쪽: 에이전트`): Supertonic 3, Pillow, Explainroo chrome과 Playwright ffmpeg, Stickman과 그 의존 패키지(`npm ci`). 받는 양과 받는 곳을 함께 적는다. Supertonic은 huggingface.co의 모델(파일마다 해시 검증), github.com의 helper.py(해시 검증), PyPI 패키지 12개(버전 고정, 휠만)를 받고, uv가 Python 3.12를 받을 수 있다. Stickman은 github.com 저장소와 npm 패키지(sharp, @napi-rs/canvas)를 받는다. 그리고 "제가 설치할까요?"라고 한 번 묻는다.
+   - **에이전트가 설치할 것**(`설치하는 쪽: 에이전트`): Supertonic 3, Pillow, Explainroo chrome과 Playwright ffmpeg, Stickman과 그 의존 패키지(`npm ci`), 고른 외부 렌더러(HyperFrames, motionmaxxing, claude-animation-skills, 받는 곳과 크기는 [렌더러](references/renderers.md)). 받는 양과 받는 곳을 함께 적는다. Supertonic은 huggingface.co의 모델(파일마다 해시 검증), github.com의 helper.py(해시 검증), PyPI 패키지 12개(버전 고정, 휠만)를 받고, uv가 Python 3.12를 받을 수 있다. Stickman은 github.com 저장소와 npm 패키지(sharp, @napi-rs/canvas)를 받는다. 그리고 "제가 설치할까요?"라고 한 번 묻는다.
    - **사람이 설치할 것**(`설치하는 쪽: 사람`): ffmpeg, Node.js, uv, 한글 글꼴. 시스템 패키지 관리자나 글꼴 라이선스가 걸려서 에이전트가 돌리지 않는다. 명령만 주고 "설치하고 알려 주세요"라고 한다.
 3. 답을 기다리며 멈춘다. `video: none (준비 대기)`, `status: waiting`, `human_action: read`. 침묵이나 다른 주제의 답은 허락이 아니다.
 4. 설치하라는 답을 받으면 에이전트 항목의 명령을 표 순서대로 돌린다. 하나가 실패하면 멈추고 출력 끝부분을 보여 준다. Pillow 설치가 `externally-managed-environment`로 막히면 그 항목을 사람 쪽으로 넘긴다.
@@ -61,9 +63,9 @@ description: >-
 
 절차 전문은 [explainer](references/explainer.md)에 있다. 시작 전에 읽는다. 순서는 바꾸지 않는다.
 
-1. 내용 지도(왜, 무엇, 어떻게, 안 보이는 규칙, 헷갈리는 경우, 그래서, 맺음)를 재료에서 먼저 채우고, 그걸로 대본 JSON을 쓰고 멈춘다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`), 필요하면 연출 지시(`direction`)를 두고, 그 줄의 각도(`angle`)와 근거(`source`)를 단다. 사실 대조와 길이 어림은 [explainer](references/explainer.md) 1단계의 "대본 쓰기"를 따른다. 장면은 주제 하나, 줄은 그 안의 박자 하나라서 한 장면에 보통 2~6줄을 둔다. 목표 길이(`target_seconds`)를 적고, 화면 테마와 배경음악(`look`)도 내용에 맞춰 골라 함께 적는다. 결과 폴더에 `script.json`으로 저장하고 `python3 <skill>/assets/narrate.py --check script.json`이 `대본 모양 ok`를 낼 때까지 고친 뒤, 대본 표와 고른 모양, 다른 후보를 보여 준 뒤, "진행"을 받아야 2단계로 간다. 답이 없으면 음성을 만들지 않는다. 사용자가 대본 파일을 줬으면 확인 없이 2단계로 간다. `대본만`으로 불렸으면 표를 보여 주고 끝낸다.
+1. 내용 지도(왜, 무엇, 어떻게, 안 보이는 규칙, 헷갈리는 경우, 그래서, 맺음)를 재료에서 먼저 채우고, 그걸로 대본 JSON을 쓰고 멈춘다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`), 필요하면 연출 지시(`direction`)를 두고, 그 줄의 각도(`angle`)와 근거(`source`)를 단다. 사실 대조와 길이 어림은 [explainer](references/explainer.md) 1단계의 "대본 쓰기"를 따른다. 장면은 주제 하나, 줄은 그 안의 박자 하나라서 한 장면에 보통 2~6줄을 둔다. 목표 길이(`target_seconds`)를 적고, 화면 테마와 배경음악(`look`)도 내용에 맞춰 골라 함께 적는다. 결과 폴더에 `script.json`으로 저장하고 `python3 <skill>/assets/narrate.py --check script.json`이 `대본 모양 ok`를 낼 때까지 고친 뒤, [제작 계획](references/plan.md)대로 제작 계획, 대본 표, 화면 분위기 미리보기(`assets/gallery.py`), 질문을 보여 주고 멈춘다. 승인을 받아야 2단계로 간다. 답이 없으면 음성을 만들지 않는다. 사용자가 대본 파일을 줬으면 대본 표만 빼고 같은 확인을 받는다. "묻지 말고", "바로 만들어"라고 했거나 스케줄 실행이면 추천대로 진행하고 영수증에 남긴다. `대본만`으로 불렸으면 계획과 표를 보여 주고 끝낸다.
 2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다(기본 Supertonic 3, 화자 `F2`). 장면 길이는 실측 음성 길이에서 나온다.
-3. Explainroo `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. 모든 장면에 `assets/motion.js`의 움직임(배경 입자, 흐르는 점, 퍼지는 고리)을 깐다. `python3 <skill>/assets/scene_check.py .`이 `장면 검사 ok`를 내고(`explainroo check`를 대신한다), `sheet`를 직접 본 뒤 렌더한다.
+3. 렌더러가 Explainroo가 아니면 이 단계 대신 [렌더러](references/renderers.md)의 그 엔진 절을 따라 화면을 렌더하고 4단계로 간다. Explainroo면 `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. 모든 장면에 `assets/motion.js`의 움직임(배경 입자, 흐르는 점, 퍼지는 고리)을 깐다. `python3 <skill>/assets/scene_check.py .`이 `장면 검사 ok`를 내고(`explainroo check`를 대신한다), `sheet`를 직접 본 뒤 렌더한다.
 4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다. 렌더의 음악과 효과음은 음성 밑에 깔리고 음성이 나오는 동안 낮아진다. 최종 음량은 -16 LUFS.
 5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다. Supertonic은 같은 문장을 늘 같은 소리·길이로 만들어서, 고치지 않은 줄의 시각은 그대로다. 고친 줄이 든 장면과 그 뒤 장면의 시작만 밀리므로 `scenes.js`는 그 장면들의 `at`만 다시 본다.
 
@@ -83,10 +85,10 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 
 ## character: 캐릭터 애니메이션
 
-절차 전문은 [character](references/character.md)에 있다. 시작 전에 읽는다.
+Stickman 절차 전문은 [character](references/character.md)에, `stick-figure` 절차는 [렌더러](references/renderers.md)에 있다. 시작 전에 고른 쪽을 읽는다. 아래 3~5는 Stickman 기준이고, `stick-figure`는 렌더러 문서의 그 절을 따른 뒤 4처럼 조립한다.
 
-1. Stickman Video Director 설치본과 의존 패키지는 준비 점검이 확인하고, 없으면 거기서 설치할지 묻는다.
-2. explainer 1단계처럼 대본을 쓰고 확인을 받은 뒤, 그 대본으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
+1. 고른 엔진의 설치본과 의존 패키지는 준비 점검이 확인하고, 없으면 거기서 설치할지 묻는다.
+2. explainer 1단계처럼 대본을 쓰고 제작 계획과 질문으로 승인을 받은 뒤, 그 대본으로 `narrate.py`를 돌려 한국어 음성과 자막 시간표를 만든다.
 3. Stickman 프로젝트에 그 음성과 자막을 넣고, 한글 글꼴 대체와 환경음을 더해 Stickman 절차대로 렌더한다.
 4. 렌더 결과를 `"narration": {"embedded": true, ...}`와 narrate.py의 `captions`, `"captions_burned": true`를 담은 manifest로 조립한다. 고지가 붙고, 자막은 다시 그리지 않은 채 SRT와 문장 표만 만들어진다.
 5. Stickman 시각 승인을 거치지 않은 프리뷰면 영수증에 그렇게 적는다.
@@ -106,7 +108,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 - next: PR에 붙이려면 /nara-pr에 upload.mp4 경로 전달 (영상 업로드가 안 되면 upload.gif)
 ```
 
-대본 확인에서 멈출 때는 영상 영수증 대신 아래를 낸다. 표는 [explainer](references/explainer.md)의 "대본 확인" 형식이다.
+대본 확인에서 멈출 때는 영상 영수증 대신 아래를 낸다. 표는 [explainer](references/explainer.md)의 "대본 확인" 형식이고, 그 위에 [제작 계획](references/plan.md) 블록, 아래에 미리보기 경로와 질문이 붙는다.
 
 ```
 대본 작성 (recorded only).
@@ -118,7 +120,7 @@ python3 <skill>/assets/cut.py <녹화> <out-dir> [--silence 1.0] [--keep 0.3] [-
 - next: 고칠 줄 번호, 바꿀 테마·음악을 말하거나 "진행"
 ```
 
-explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아래 줄에 고른 모양과 이유 한 줄을 더한다. explainer는 `- 테마:`(Explainroo 테마), character는 `- 스타일:`(Stickman 스타일).
+explainer와 character 영수증은 `- 모드:` 줄에 음성(엔진과 화자)을, 그 아래 줄에 렌더러와 고른 모양, 이유 한 줄을 더한다. explainer는 `- 테마:`(Explainroo 테마, 다른 렌더러면 `- 렌더러:` 엔진과 템플릿), character는 `- 스타일:`(엔진과 스타일). 검증하지 않은 렌더러·버전, 단어 시각 추정, 확인 없이 추천대로 진행한 것은 그 줄 끝에 적는다.
 
 음성이 있으면 문장 번호별 `시작 | 끝 | 다음까지 쉼 | 문장` 표를 영수증 아래에 붙인다. 값은 receipt.json의 `captions`에서 옮긴다. 청취 피드백은 이 번호로 받는다.
 

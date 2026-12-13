@@ -1,0 +1,59 @@
+# 렌더러: 장면을 누가 그리나
+
+nara-video는 대본, 한국어 음성, 시간표, 합성 음성 고지, 음량, 검사를 맡는다. 장면 그림은 내장 Explainroo나 외부 엔진이 그린다. 외부 엔진의 코드는 nara-kit에 복사하지 않는다. 사용자 컴퓨터에 그 엔진을 설치하고, 그 엔진의 SKILL.md 절차를 따르되 아래 "넘기는 것"과 "건너뛰는 단계"만 바꾼다.
+
+## 고르는 기준
+
+| 영상 | 후보 | 고를 때 |
+|---|---|---|
+| 설명·개념·절차 (`explainer`) | Explainroo `0.6.2` | 추가 설치가 없고 가장 많이 돌려 봤다. 테마 8개. 어두운 기술 설명에 강하다 |
+| | HyperFrames `0.10.40` | 밝은 평면 일러스트, 휴대폰 화면, 데이터 그래프처럼 다듬은 화면. 디자인 템플릿 13개와 블록 약 450개 |
+| 차분한 브랜드·제품 소개 (`explainer`) | motionmaxxing `8c8ec0f` | 절제된 연출, 한 화면에 주인공 하나. 정보가 많은 설명 영상에는 움직임이 모자랐다(아래 "알려진 한계") |
+| 캐릭터 이야기 (`character`) | Stickman Video Director `c39778a` | 승인 절차가 있는 졸라맨 연출. 절차는 [character](character.md) |
+| | claude-animation-skills `stick-figure` (`53f914f`) | 만화풍 졸라맨과 방·소품, 효과음 합성, 말에 맞춰 튀어나오는 자막 |
+
+추천은 내용으로 정하고, [제작 계획](plan.md)의 화면 분위기 질문에서 후보를 미리보기와 함께 보여 준다. 사용자가 엔진 이름을 말하면 그 엔진을 쓴다.
+
+**목록에 올리지 않는 것:** 특정 창작자나 브랜드 이름을 단 스타일(claude-animation-skills의 `zach-d-films`, `zach-3d-films`, `kurzgesagt`, `dan-koe`, `minecraft`, HyperFrames `style-sampling`의 시리즈 템플릿)은 후보와 미리보기에 넣지 않는다. 사용자가 이름으로 요청하면 그 이유를 한 줄로 말하고 이름 없는 비슷한 후보를 권한다. claude-animation-skills의 `graph`, `map-route`, `breakdown`, `minimalistic-graphics`, `low-poly`는 이 경로로 돌려 보지 않았다. 쓰면 영수증에 "검증하지 않은 렌더러"라고 적는다.
+
+## 공통 넘기기 규칙
+
+1. **음성과 시간표는 nara-video가 만든다.** `script.json` → `narrate.py` → `narration.wav`, `timeline.json`, `manifest.json`. 엔진은 장면을 `timeline.json`의 줄 시각(`start`, `end`)에 맞춰 그린다. 엔진의 음성 합성(Kokoro, ElevenLabs)과 받아쓰기·단어 정렬(Parakeet, whisper)은 건너뛴다. 셋 다 한국어를 못 하거나 틀린다. HyperFrames 받아쓰기는 한국어에서 줄마다 0~0.7초 어긋났고, 말이 없는 끝부분에 없는 문장을 지어냈다(2026-12-13).
+2. **단어 시각이 꼭 필요한 엔진**(motionmaxxing `sync.mjs`, stick-figure 자막)에는 추정값을 넘긴다. 줄의 실측 구간 안에서 어절마다 한글 음절 수에 비례해 시간을 나누고, 쉼표·마침표 뒤에 0.22초 쉼을 둔다. 문장 경계는 실측이라 정확하고, 문장 안 어절은 ±0.2초쯤 어긋날 수 있다. 영수증에 "단어 시각 추정"이라고 적는다.
+3. **자막은 한 곳에서만 넣는다.** 엔진 자막이 스타일의 일부면(stick-figure의 튀어나오는 자막) 엔진 자막을 쓰고, 조립 manifest에 `"captions_burned": true`를 둔다. 그 밖에는 엔진 화면에 자막을 넣지 않고 `assemble.py`가 줄 자막을 넣는다. 어느 쪽이든 자막 문장은 음성과 같다.
+4. **합성 음성 고지는 엔진 화면에 넣지 않는다.** `assemble.py`가 붙인다. 그래서 motionmaxxing `lint.mjs`의 화면 고지 금지 규칙(C1)에 걸리지 않는다.
+5. **한글 글꼴:** 엔진 번들 글꼴에 한글이 없으면 엔진이 쓰는 글꼴 이름 그대로 `@font-face`를 하나 더 선언하고 `unicode-range: U+AC00-D7A3, U+1100-11FF, U+3130-318F`로 한글만 받게 한 뒤, `src: local("Apple SD Gothic Neo")`나 Pretendard 파일을 가리킨다. 첫 프레임 전에 `document.fonts.load('700 40px <글꼴>', '한글')`을 기다린다.
+6. **조립은 `assemble.py`가 한다.** 엔진 렌더를 narrate.py manifest의 `video`에 넣는다. 엔진 렌더에 음성이 들어 있으면 `"narration": {"embedded": true, ...}`. 고지, -16 LUFS, SRT, sheet, 움직임 검사가 여기서 붙는다. 외부 엔진 렌더를 이 방식으로 조립하는 것은 Stickman 말고는 아직 돌려 보지 않았다 [미검증: 첫 실제 실행에서 확인].
+7. **사용 통계와 로그인은 쓰지 않는다.** 엔진이 "사용 기록을 보낼까요"를 묻게 하는 단계(HyperFrames `events`)는 건너뛰고, 로그인이 필요한 기능(HyperFrames 음악·`share`·Pro 템플릿)은 후보에서 뺀다.
+8. **확인한 버전이 아니면** 영수증에 "검증하지 않은 <엔진> 버전"이라고 적는다.
+
+## HyperFrames
+
+- 확인: 2026-12-13, CLI `hyperframes@0.10.40`, "블루투스의 원리" 설명 영상 1편. 프레임 검토에서 세 엔진 중 가장 다듬어 보였다.
+- 설치(에이전트, 준비 점검에서 묻는다): `npx --yes skills add heygen-com/hyperframes --skill hyperframes -g -y`. CLI는 실행할 때 `npx --yes hyperframes@0.10.40`로 받는다(npm 약 120MB). Node.js 22.19 이상.
+- 모든 CLI 호출에 `DO_NOT_TRACK=1 HYPERFRAMES_NO_TELEMETRY=1`.
+- 넘기는 것: `timeline.json` 줄 시각. 컴포지션 길이는 `total`.
+- 건너뛰는 단계: Kokoro 음성(한국어 없음), `transcribe`, 음악 추가(로그인 필요). 배경음악은 계획에 "없음"으로 적는다.
+- 자막: 화면에 넣지 않는다(`assemble.py`가 넣는다).
+- 미리보기: 디자인 템플릿 이미지 `https://static.heygen.ai/hyperframes-oss/docs/images/design-templates/<이름>.png`. 이름은 `biennale-yellow`, `blockframe`, `blue-professional`, `bold-poster`, `broadside`, `capsule`, `cartesian`, `cobalt-grid`, `code-editorial`, `coral`, `creative-mode`, `daisy-days`, `editorial-forest`. 설치본의 `assets/frame-presets/<이름>/frame-showcase.html`을 열어도 된다. 블록 미리보기는 `https://static.heygen.ai/hyperframes-oss/docs/images/catalog/<종류>/<이름>.png`(예: `blocks/data-chart`).
+
+## motionmaxxing
+
+- 확인: commit `8c8ec0f`, 2026-12-13에 "블루투스의 원리"(가로)와 "실내운동 작심삼일"(세로 쇼츠) 2편.
+- 설치(에이전트): `git clone https://github.com/Tejashmakwana/motionmaxxing ~/.cache/nara-video/motionmaxxing && git -C ~/.cache/nara-video/motionmaxxing checkout 8c8ec0f` (약 46MB). 사용자가 이미 `~/.claude/skills/motionmaxxing`에 설치했으면 그것을 쓴다. 렌더에 Google Chrome이 필요하다.
+- 넘기는 것: 음성 `narration.wav`, 단어 시각 추정값(공통 규칙 2)을 엔진 `voice.py`의 `words.json` 형식으로. 그 뒤 `voice.py refine`, `split`, `sync.mjs`는 엔진 그대로.
+- 건너뛰는 단계: ElevenLabs 음성·음악·효과음(키 필요). 음악이 없으면 문장 사이가 비어 들리니 계획의 음향 줄에 그렇게 적는다.
+- 자막: 엔진은 말을 전부 자막으로 쓰지 말라고 하지만 nara-video 규칙이 우선한다. 화면에는 넣지 않고 `assemble.py`가 넣는다.
+- 알려진 한계: 움직임 평균이 0.8~1.3/255로 엔진 자신의 사람 영상 기준(중앙값 6.8)보다 한참 낮았다. 설명 영상에서는 비어 보였고, 전파 호가 자막 글자 위를 지나가는 겹침이 엔진 검사를 통과한 채 남았다. Homebrew ffmpeg 8에는 `drawtext`가 없어 `look.py`의 시트 생성이 실패한다. 이때 시트 타임코드만 빼고 돌린다.
+- 미리보기: 엔진 자체에 스타일 목록이 없다(영상마다 연출을 새로 정한다). 이전 결과의 시트를 쓴다: `~/Movies/nara-video/261213-bluetooth-compare/hyperframes-motionmaxxing/contact-sheet.jpg`처럼 사용자 컴퓨터에 있는 것만.
+
+## claude-animation-skills `stick-figure`
+
+- 확인: commit `53f914f`, 2026-12-13 "실내운동 작심삼일" 세로 쇼츠 1편(58.4초, 렌더 74초).
+- 설치(에이전트): `git clone https://github.com/artemnovitckii/claude-animation-skills ~/.cache/nara-video/claude-animation-skills && git -C ~/.cache/nara-video/claude-animation-skills checkout 53f914f && bash ~/.cache/nara-video/claude-animation-skills/kit/setup.sh`. three.js·Playwright(`kit/node_modules` 약 43MB)와 Chromium(약 450MB)을 받는다. 저장소의 `install.sh`는 돌리지 않는다. 목록에서 뺀 스타일까지 `~/.claude/skills`에 링크하기 때문이다. `setup.sh --voice`도 돌리지 않는다(Kokoro·Parakeet 약 1GB, 둘 다 한국어 불가). 대신 `make.sh`와 `audio.py`가 쓰는 `kit/.venv`를 만든다: `uv venv -p 3.12 kit/.venv && uv pip install --python kit/.venv/bin/python numpy scipy soundfile`.
+- 넘기는 것: 엔진 `tools/tts_kokoro.py`와 같은 규약의 파일. 문장 사이 0.12초로 이은 `audio/vo_kokoro.wav`와 `audio/lines.json`을 narrate.py 결과로 만들고, `make.sh`의 `keep` 모드가 그대로 받게 한다. 단어 시각은 공통 규칙 2로 `words_new.json`, `words_ref.json`, `warp.json`, `web/words.js`, `web/warp.js`를 만든다(엔진 `align.py` 출력과 같은 형식).
+- 건너뛰는 단계: `tts_kokoro.py`, `align.py`.
+- 자막: 엔진 자막(최대 2어절, 13자 묶음)을 쓴다. 조립은 `"captions_burned": true`.
+- 한글 글꼴: 자막 글꼴 Poppins에 공통 규칙 5를 적용하고, `engine/tools/render.js`의 글꼴 대기에 한글 한 구절을 더한다.
+- 소품: 엔진 예제(해적)는 바꾼다. 이야기에 맞는 소품을 엔진의 `env` 그리기 방식으로 새로 그리고, 캐릭터 리그·카메라·전환·효과음 함수는 엔진 것을 쓴다.
+- 미리보기: 설치본 `docs/skills.jpg`의 두 번째 칸(가로 6등분 중 `crop: [0.1667, 0, 0.3333, 1]`), 또는 이전 결과의 시트.
