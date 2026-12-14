@@ -12,7 +12,7 @@ nara-video는 대본, 한국어 음성, 시간표, 합성 음성 고지, 음량,
 | 캐릭터 이야기 (`character`) | Stickman Video Director `c39778a` | 승인 절차가 있는 졸라맨 연출. 절차는 [character](character.md) |
 | | claude-animation-skills `stick-figure` (`53f914f`) | 만화풍 졸라맨과 방·소품, 효과음 합성, 말에 맞춰 튀어나오는 자막 |
 
-추천은 내용으로 정하고, [제작 계획](plan.md)의 화면 분위기 질문에서 후보를 미리보기와 함께 보여 준다. 사용자가 엔진 이름을 말하면 그 엔진을 쓴다. 엔진별 전체 스타일(HyperFrames 템플릿·블록, Stickman 스타일, claude-animation-skills 스타일, Explainroo 테마, 지난 결과)은 `assets/catalog.py`가 설명·어울리는 주제·확인 상태와 함께 모으고, 에이전트가 그중 이 대본에 맞는 것을 골라 맨 위에 올린다([제작 계획](plan.md) 2절). 아래 엔진별 "미리보기" 항목은 그 스크립트가 쓰는 출처다. HyperFrames 템플릿 설명은 설치본(없으면 `v0.10.40` 태그)의 `FRAME.md`에서, Stickman 스타일 설명과 그림은 설치본(없으면 고정 commit)의 `references/style-selection.md`와 `assets/style-previews/<ID>.jpg`에서 읽는다. Stickman A 묶음은 외부 영상 생성 모델이 그리는 스타일이라 nara-video로 확인하지 않았고, A8은 스튜디오 이름을 단 스타일이라 뺀다.
+추천은 내용으로 정하고, [제작 계획](plan.md)의 화면 분위기 질문에서 후보를 미리보기와 함께 보여 준다. 사용자가 엔진 이름을 말하면 그 엔진을 쓴다. 엔진별 전체 스타일(HyperFrames 템플릿, Stickman 스타일, claude-animation-skills 스타일, Explainroo 테마, 지난 결과)은 `assets/catalog.py`가 설명·어울리는 주제·확인 상태와 함께 모으고, 에이전트가 그중 이 대본에 맞는 것을 골라 맨 위에 올린다([제작 계획](plan.md) 2절). 아래 엔진별 "미리보기" 항목은 그 스크립트가 쓰는 출처다. HyperFrames 템플릿 설명은 설치본(없으면 `v0.10.40` 태그)의 `FRAME.md`에서, Stickman 스타일 설명과 그림은 설치본(없으면 고정 commit)의 `references/style-selection.md`와 `assets/style-previews/<ID>.jpg`에서 읽는다. Stickman A 묶음은 외부 영상 생성 모델이 그리는 스타일이라 nara-video로 확인하지 않았고, A8은 스튜디오 이름을 단 스타일이라 뺀다.
 
 **목록에 올리지 않는 것:** 특정 창작자나 브랜드 이름을 단 스타일(claude-animation-skills의 `zach-d-films`, `zach-3d-films`, `kurzgesagt`, `dan-koe`, `minecraft`, HyperFrames `style-sampling`의 시리즈 템플릿)은 후보와 미리보기에 넣지 않는다. 사용자가 이름으로 요청하면 그 이유를 한 줄로 말하고 이름 없는 비슷한 후보를 권한다. claude-animation-skills의 `graph`, `map-route`, `breakdown`, `minimalistic-graphics`, `low-poly`는 이 경로로 돌려 보지 않았다. 쓰면 영수증에 "검증하지 않은 렌더러"라고 적는다.
 
@@ -35,7 +35,8 @@ nara-video는 대본, 한국어 음성, 시간표, 합성 음성 고지, 음량,
 - 넘기는 것: `timeline.json` 줄 시각. 컴포지션 길이는 `total`.
 - 건너뛰는 단계: Kokoro 음성(한국어 없음), `transcribe`, 음악 추가(로그인 필요). 배경음악은 계획에 "없음"으로 적는다.
 - 자막: 화면에 넣지 않는다(`assemble.py`가 넣는다).
-- 미리보기: 디자인 템플릿 이미지 `https://static.heygen.ai/hyperframes-oss/docs/images/design-templates/<이름>.png`. 이름은 `biennale-yellow`, `blockframe`, `blue-professional`, `bold-poster`, `broadside`, `capsule`, `cartesian`, `cobalt-grid`, `code-editorial`, `coral`, `creative-mode`, `daisy-days`, `editorial-forest`. 설치본의 `assets/frame-presets/<이름>/frame-showcase.html`을 열어도 된다. 블록 미리보기는 `https://static.heygen.ai/hyperframes-oss/docs/images/catalog/<종류>/<이름>.png`(예: `blocks/data-chart`).
+- 블록: 장면에 넣을 부품(전환, 그래프, 자막 꾸밈, 3D, 약 450개)은 에이전트가 HyperFrames 스킬 절차대로 장면마다 `catalog --query`(영어)로 찾아 고른다. 사용자에게 묻지 않고, 손으로 그리기 전에 먼저 찾는다. 고른 블록은 영수증의 렌더러 줄에 이름만 적는다.
+- 미리보기: 디자인 템플릿 이미지 `https://static.heygen.ai/hyperframes-oss/docs/images/design-templates/<이름>.png`. 이름은 `biennale-yellow`, `blockframe`, `blue-professional`, `bold-poster`, `broadside`, `capsule`, `cartesian`, `cobalt-grid`, `code-editorial`, `coral`, `creative-mode`, `daisy-days`, `editorial-forest`. 설치본의 `assets/frame-presets/<이름>/frame-showcase.html`을 열어도 된다.
 
 ## motionmaxxing
 

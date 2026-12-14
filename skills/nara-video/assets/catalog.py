@@ -3,15 +3,14 @@
 
 Usage: catalog.py <out.html> [options] | catalog.py --list [options] | --self-test
   --list             print whole-video looks one per line (key | engine | name | look | good for | status)
-                     for the agent to choose from; blocks are left out, they are scene parts
+                     for the agent to choose from
   --picks <f.json>   {"topic": str, "picks": [{"key": str, "reason": str}]}: these cards move to a first
                      section with the reason shown, in the given order
   --shortlist <f>    also write the picks as a gallery.py shortlist (keys a, b, c ...) for the question
-  --query <english>  HyperFrames block search for the topic's key scenes; matches go to their own section
   --json <f>         also write the page spec
-  --engines a,b,...  hyperframes, hyperframes-blocks, explainroo, motionmaxxing, stick-figure, stickman, past
+  --engines a,b,...  hyperframes, explainroo, motionmaxxing, stick-figure, stickman, past
   --past <dir>       another folder of finished videos to sample, besides ~/Movies/nara-video (repeatable)
-  --offline          no network: skips web previews, the HyperFrames block list and GitHub files
+  --offline          no network: skips web previews and GitHub files
 Images come only from each engine's own published previews, its installed files, or the user's past
 results under ~/Movies/nara-video (one frame per video, cached). Styles named after a creator or brand
 are never listed. Exit: 0 written, 1 failed, 2 bad arguments, 3 Pillow or ffmpeg missing.
@@ -23,9 +22,7 @@ import re
 import shutil
 import subprocess
 import sys
-import time
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -34,14 +31,12 @@ import gallery  # noqa: E402
 CACHE = Path(os.path.expanduser("~/.cache/nara-video/previews"))
 PAST_ROOT = Path(os.path.expanduser("~/Movies/nara-video"))
 UA = {"User-Agent": "nara-video-catalog"}
-ENGINES = ("hyperframes", "hyperframes-blocks", "explainroo", "motionmaxxing", "stick-figure", "stickman", "past")
+ENGINES = ("hyperframes", "explainroo", "motionmaxxing", "stick-figure", "stickman", "past")
 
-HF_CLI = ["npx", "--yes", "hyperframes@0.10.40", "catalog", "--json"]
 HF_RAW = "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.40/skills/hyperframes"
 HF_SKILL_DIRS = ("~/.agents/skills/hyperframes", "~/.claude/skills/hyperframes")
 HF_BOILERPLATE = ("video-first companion", "the unit is the frame", "composition + frame scale", "composition, frame scale",
                   "motion out of scope", "motion is out of scope")
-HF_ENV = {"DO_NOT_TRACK": "1", "HYPERFRAMES_NO_TELEMETRY": "1"}
 HF_TEMPLATES = ("biennale-yellow", "blockframe", "blue-professional", "bold-poster", "broadside", "capsule",
                 "cartesian", "cobalt-grid", "code-editorial", "coral", "creative-mode", "daisy-days",
                 "editorial-forest")
@@ -98,32 +93,6 @@ def cached_text(url):
     return cached_download(url).read_text(encoding="utf-8")
 
 
-def published(urls, max_age=7 * 86400):
-    """Which preview URLs exist; most HyperFrames blocks have none. Cached a week so a rebuild costs nothing."""
-    store = CACHE / "published.json"
-    try:
-        known = json.loads(store.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        known = {}
-    now = time.time()
-    todo = [u for u in urls if now - known.get(u, {}).get("at", 0) > max_age]
-
-    def head(u):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(u, method="HEAD", headers=UA), timeout=15) as r:
-                return u, r.status == 200
-        except OSError:
-            return u, False
-
-    with ThreadPoolExecutor(24) as pool:
-        for u, ok in pool.map(head, todo):
-            known[u] = {"ok": ok, "at": now}
-    if todo:
-        store.parent.mkdir(parents=True, exist_ok=True)
-        store.write_text(json.dumps(known), encoding="utf-8")
-    return {u for u in urls if known.get(u, {}).get("ok")}
-
-
 def github_files(repo, sha, prefix):
     data = json.loads(fetch(f"https://api.github.com/repos/{repo}/git/trees/{sha}?recursive=1"))
     return sorted(t["path"] for t in data.get("tree", []) if t.get("path", "").startswith(prefix + "/"))
@@ -167,35 +136,6 @@ def hyperframes_templates(offline):
                       "status": "엔진은 확인함(0.10.40), 이 템플릿은 확인 안 함", "install": "HyperFrames",
                       "link": f"https://hyperframes.studio/design/{n}"})
     return section("HyperFrames 디자인 템플릿", cards, "영상 전체의 색·글꼴·구도를 정하는 틀. 확인한 버전 0.10.40")
-
-
-def hyperframes_blocks(offline):
-    if offline:
-        return section("HyperFrames 블록", [], "오프라인이라 목록을 읽지 않았다")
-    try:
-        proc = subprocess.run(HF_CLI, capture_output=True, text=True, timeout=300, env={**os.environ, **HF_ENV})
-        items = json.loads(proc.stdout)
-    except (subprocess.TimeoutExpired, ValueError, OSError) as e:
-        return section("HyperFrames 블록", [], f"카탈로그를 읽지 못했다: {e}")
-    cards = []
-    for it in items if isinstance(items, list) else []:
-        kind = it.get("type")
-        name = it.get("name", "")
-        if kind not in ("block", "component") or not re.match(r"^[a-z0-9-]+$", name):
-            continue
-        desc = (it.get("description") or "").strip()
-        cards.append({"key": f"hf{kind[0]}-{name}", "label": it.get("title") or name,
-                      "engine": f"HyperFrames {'블록' if kind == 'block' else '컴포넌트'}",
-                      "image": f"{HF_IMG}/catalog/{kind}s/{name}.png",
-                      "link": f"https://hyperframes.heygen.com/catalog/{kind}s/{name}",
-                      "tags": it.get("tags", []), "note": desc[:180] + ("…" if len(desc) > 180 else "")})
-    have = published([c["image"] for c in cards])
-    for c in cards:
-        if c["image"] not in have:
-            c["image"] = ""
-    cards.sort(key=lambda c: not c["image"])
-    return section("HyperFrames 블록", cards,
-                   "장면 하나에 넣는 부품(전환, 그래프, 자막 꾸밈, 3D). 공개 이미지가 없는 것은 원본 링크에서 움직임을 본다")
 
 
 def anim_styles(offline):
@@ -345,8 +285,6 @@ def collect(engines, offline, past_roots=(PAST_ROOT,)):
         past, by_theme = past_section(past_roots)
     if "hyperframes" in engines:
         sections.append(hyperframes_templates(offline))
-    if "hyperframes-blocks" in engines:
-        sections.append(hyperframes_blocks(offline))
     if "explainroo" in engines:
         sections.append(explainroo_section(by_theme))
     if "motionmaxxing" in engines:
@@ -358,19 +296,6 @@ def collect(engines, offline, past_roots=(PAST_ROOT,)):
     if "past" in engines and past:
         sections.append(past)
     return [s for s in sections if s["candidates"]], [f"{s['title']}: {s['note']}" for s in sections if not s["candidates"]]
-
-
-def query_section(query, sections):
-    """HyperFrames' own block search; matching cards leave the full block list so no key repeats."""
-    try:
-        proc = subprocess.run(HF_CLI + ["--query", query], capture_output=True, text=True, timeout=300,
-                              env={**os.environ, **HF_ENV})
-        names = [f"hf{r['type'][0]}-{r['name']}" for r in json.loads(proc.stdout).get("results", [])
-                 if r.get("type") in ("block", "component")]
-    except (subprocess.TimeoutExpired, ValueError, OSError, AttributeError, KeyError) as e:
-        return section(f"블록 검색: {query}", [], f"검색하지 못했다: {e}")
-    picked = take(sections, names)
-    return section(f"블록 검색: {query}", picked, "HyperFrames 카탈로그 검색 결과. 장면마다 넣을 부품 후보")
 
 
 def take(sections, keys):
@@ -415,8 +340,6 @@ def shortlist(topic, cards):
 def list_lines(sections):
     rows = []
     for sec in sections:
-        if sec["title"] == "HyperFrames 블록":
-            continue
         for c in sec["candidates"]:
             rows.append(" | ".join([c["key"], c["engine"], c["label"], c.get("note", ""), c.get("fits", ""),
                                     c.get("status", "")]))
@@ -490,7 +413,7 @@ def main(argv):
         return 0
     args, opts = [], {}
     rest = argv[1:]
-    valued = ("--json", "--engines", "--past", "--picks", "--shortlist", "--query")
+    valued = ("--json", "--engines", "--past", "--picks", "--shortlist")
     while rest:
         a = rest.pop(0)
         if a in valued:
@@ -511,8 +434,6 @@ def main(argv):
     if (len(args) != (0 if listing else 1)) or any(e not in ENGINES for e in engines):
         print(__doc__, file=sys.stderr)
         return 2
-    if listing:
-        engines = tuple(e for e in engines if e != "hyperframes-blocks")
     sections, empty = collect(engines, bool(opts.get("--offline")), (PAST_ROOT, *opts.get("--past", [])))
     if listing:
         print("\n".join(list_lines(sections)))
@@ -528,8 +449,6 @@ def main(argv):
             front.append(top)
             if "--shortlist" in opts:
                 gallery.write(shortlist(picks.get("topic") or "이 영상", cards), opts["--shortlist"])
-        if "--query" in opts and not opts.get("--offline"):
-            front.append(query_section(opts["--query"], sections))
         spec = {"title": "영상 스타일 전체 보기", "sections": [x for x in front + sections if x["candidates"]]}
         if "--json" in opts:
             Path(opts["--json"]).write_text(json.dumps(spec, ensure_ascii=False, indent=1), encoding="utf-8")
