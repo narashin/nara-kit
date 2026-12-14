@@ -135,7 +135,6 @@ h2{font-size:18px;margin:32px 0 2px}
 .count{color:var(--muted);font-size:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--min,260px),1fr));gap:16px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
-.card.rec{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
 .shot{background:var(--line);display:flex;align-items:center;justify-content:center;height:var(--shot,320px);color:var(--muted);font-size:14px;text-align:center;padding:0 12px}
 .shot img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .body{padding:12px 14px 16px;display:flex;flex-direction:column;gap:4px}
