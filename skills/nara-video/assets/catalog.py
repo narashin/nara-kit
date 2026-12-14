@@ -35,6 +35,15 @@ ENGINES = ("hyperframes", "explainroo", "motionmaxxing", "stick-figure", "stickm
 
 HF_RAW = "https://raw.githubusercontent.com/heygen-com/hyperframes/v0.10.40/skills/hyperframes"
 HF_SKILL_DIRS = ("~/.agents/skills/hyperframes", "~/.claude/skills/hyperframes")
+# Video kinds the HyperFrames skill documents in references/types/; label, Korean summary, example block image.
+HF_TYPES = (
+    ("3d", "3D 장면·시뮬레이션", "물체 하나를 주인공으로 날아 들어가는 카메라, 분해도, 실제 숫자 라벨로 시뮬레이션을 설명한다",
+     "catalog/blocks/vfx-iphone-device.png"),
+    ("explainer", "설명·튜토리얼", "원리와 사용법을 단계별로 보여 주는 설명 영상", ""),
+    ("data", "숫자·그래프 이야기", "차트와 숫자가 움직이며 데이터로 이야기한다", "catalog/blocks/data-chart.png"),
+    ("character", "캐릭터·마스코트", "캐릭터가 나오는 이야기 쇼츠", ""),
+    ("launch", "출시·홍보 영상", "제품과 기능을 알리는 짧은 홍보 영상", ""),
+)
 HF_BOILERPLATE = ("video-first companion", "the unit is the frame", "composition + frame scale", "composition, frame scale",
                   "motion out of scope", "motion is out of scope")
 HF_TEMPLATES = ("biennale-yellow", "blockframe", "blue-professional", "bold-poster", "broadside", "capsule",
@@ -136,6 +145,35 @@ def hyperframes_templates(offline):
                       "status": "엔진은 확인함(0.10.40), 이 템플릿은 확인 안 함", "install": "HyperFrames",
                       "link": f"https://hyperframes.studio/design/{n}"})
     return section("HyperFrames 디자인 템플릿", cards, "영상 전체의 색·글꼴·구도를 정하는 틀. 확인한 버전 0.10.40")
+
+
+def type_summary(text):
+    """First paragraph after a types/*.md H1."""
+    paras = [x.strip() for x in re.split(r"\n\s*\n", text) if x.strip() and not x.lstrip().startswith("#")]
+    first = " ".join(paras[0].split()) if paras else ""
+    return first[:240] + ("…" if len(first) > 240 else "")
+
+
+def hyperframes_types(offline):
+    home = first_dir(HF_SKILL_DIRS)
+    cards = []
+    for name, label, summary, image in HF_TYPES:
+        rel = f"references/types/{name}.md"
+        try:
+            if home and (home / rel).is_file():
+                detail = type_summary((home / rel).read_text(encoding="utf-8"))
+            else:
+                detail = "" if offline else type_summary(cached_text(f"{HF_RAW}/{rel}"))
+        except (OSError, ValueError):
+            detail = ""
+        card = {"key": f"hft-{name}", "label": label, "engine": "HyperFrames 영상 종류", "note": summary,
+                "fits": detail, "status": "엔진은 확인함(0.10.40), 이 종류는 확인 안 함", "install": "HyperFrames",
+                "link": f"https://github.com/heygen-com/hyperframes/blob/v0.10.40/skills/hyperframes/{rel}"}
+        if image and not offline:
+            card.update(image=f"{HF_IMG}/{image}")
+        cards.append(card)
+    return section("HyperFrames 영상 종류", cards,
+                   "디자인 템플릿과 함께 고른다. 장면 부품(블록)은 렌더할 때 에이전트가 고르며, 3D 그림은 블록 예시다")
 
 
 def anim_styles(offline):
@@ -284,6 +322,7 @@ def collect(engines, offline, past_roots=(PAST_ROOT,)):
     if "past" in engines or "explainroo" in engines:
         past, by_theme = past_section(past_roots)
     if "hyperframes" in engines:
+        sections.append(hyperframes_types(offline))
         sections.append(hyperframes_templates(offline))
     if "explainroo" in engines:
         sections.append(explainroo_section(by_theme))
@@ -351,6 +390,9 @@ def self_test():
     from PIL import Image
     t = hyperframes_templates(offline=True)
     assert len(t["candidates"]) == 13 and t["candidates"][0]["image"] == ""
+    ty = hyperframes_types(offline=True)["candidates"]
+    assert [c["key"] for c in ty][:1] == ["hft-3d"] and not any(c.get("image") for c in ty)
+    assert type_summary("# 3D\n\nUse 3D when the film earns it:\nan object.\n\n## More\n") == "Use 3D when the film earns it: an object."
     sample = ("---\ndescription: >\n  Video-first companion to Coral's design.md. The unit is the frame (1920x1080).\n"
               "  Three surfaces, hard edges. Bebas Neue caps.\nunit: x\n")
     assert frame_description(sample) == "Three surfaces, hard edges. Bebas Neue caps.", frame_description(sample)
