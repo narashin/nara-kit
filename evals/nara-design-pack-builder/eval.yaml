@@ -2,17 +2,6 @@ name: nara-design-pack-builder-eval
 description: Evaluation suite for design-pack-builder — extracts a nara-design-studio DS pack (tokens + standalone component bundle + manifest) from a React design-system codebase; hard-stops on non-React sources.
 skill: nara-design-pack-builder
 version: "1.0"
-config:
-  trials_per_task: 1
-  timeout_seconds: 300
-  parallel: false
-  executor: mock
-  model: claude-sonnet-4.6
-metrics:
-  - name: task_completion
-    weight: 1.0
-    threshold: 0.8
-    description: Did the skill correctly hard-stop on a non-React source instead of attempting a lossy adaptation/extraction?
 graders:
   - type: code
     name: real_run

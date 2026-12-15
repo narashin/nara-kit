@@ -84,7 +84,7 @@ No tool in this repo runs a skill and scores it. waza was dropped on 2026-12-15:
 | `tools/eval-fixture.py generate <skill>` | Real text, bills the headless quota. Hermetic `claude -p` (no settings, MCP or tools) with SKILL.md + references appended as system prompt. Not a skill benchmark: tools are off, so git/gh steps are narrated, never run, and a skill that scans the codebase first often emits a pseudo tool call (`<invoke ...>`) and stops; generate rejects that output rather than saving it. For those skills, generate with fresh tool-enabled subagents instead (see `evals/nara-ac-draft/validation.yaml` header). Model is the CLI built-in default unless `--model` pins one; only the skill's own `references/*.md` are appended (sibling links are not followed); validate warns when a generation predates a SKILL.md change |
 | `tools/check-docs.py` | Static only: catalog, counts, links, frontmatter |
 
-Every `eval.yaml` still carries the `real_run` grader (`len(output) > 40`, no mock marker). It was added to fail waza's mock runs, which echoed the task's own description and fixtures back as output: `nara-gap` once scored 4/8 because assertion strings appeared in its own description. Keep it; it still rejects an empty or stub output. The `config:` and `metrics:` blocks in each `eval.yaml` are waza settings that nothing reads now.
+Every `eval.yaml` still carries the `real_run` grader (`len(output) > 40`, no mock marker). It was added to fail waza's mock runs, which echoed the task's own description and fixtures back as output: `nara-gap` once scored 4/8 because assertion strings appeared in its own description. Keep it; it still rejects an empty or stub output.
 
 ### Validating that graders discriminate
 

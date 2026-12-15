@@ -2,17 +2,6 @@ name: nara-roadmap-eval
 description: Evaluation suite for frontier-round roadmap interviews that never fabricate dates or capacity and keep recurring operations apart from milestones.
 skill: nara-roadmap
 version: "1.0"
-config:
-  trials_per_task: 1
-  timeout_seconds: 600
-  parallel: false
-  executor: mock
-  model: claude-sonnet-4.6
-metrics:
-  - name: task_completion
-    weight: 1.0
-    threshold: 0.8
-    description: Did the skill ask the answerable frontier in one numbered round, tag unsourced deadlines or capacity as UNVERIFIED instead of filling them, draft milestones with completion evidence and dependencies plus a separate recurring-operations section, and redirect code work splitting to nara-plan?
 graders:
   - type: code
     name: real_run

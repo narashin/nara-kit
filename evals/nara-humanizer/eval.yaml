@@ -2,17 +2,6 @@ name: nara-humanizer-eval
 description: Evaluation suite for Korean AI text humanizer skill.
 skill: nara-humanizer
 version: "1.0"
-config:
-  trials_per_task: 1
-  timeout_seconds: 300
-  parallel: false
-  executor: mock
-  model: claude-sonnet-4.6
-metrics:
-  - name: task_completion
-    weight: 1.0
-    threshold: 0.8
-    description: Did the skill detect AI patterns with severity labels and produce a rewritten natural version?
 graders:
   - type: code
     name: real_run
