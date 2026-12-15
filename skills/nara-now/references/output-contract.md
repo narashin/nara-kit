@@ -250,15 +250,6 @@ vs 단순 추천:
 - next: 팀 공유 또는 /nara-rfc 작성
 ```
 
-### /nara-commit
-```
-커밋 메시지 생성 완료 (recorded only — 사용자 확인 대기).
-- message: `<TICKET-ID> <type>: <subject>`
-- staged: <N> files
-- 분리 제안: <yes — N개 관심사 섞임 | no>
-- next: 사용자가 직접 `git commit` 실행
-```
-
 ### /nara-pr
 ```
 PR 본문 생성 완료 (recorded only — gh pr create 대기).
@@ -275,7 +266,7 @@ multi-agent 리뷰 완료.
 - findings: <N>건 (blocking <n>, suggestion <n>, nitpick <n>)
 - auto-fix rounds: <N>/3 (converged | max-reached | no-progress)
 - adversarial review: <applied | skipped — codex unavailable>
-- next: 보고서 검토 후 /nara-commit 또는 수정 보완
+- next: 보고서 검토 후 커밋 또는 수정 보완
 ```
 
 ### /nara-pr-respond
@@ -355,7 +346,7 @@ EPT 완료 (applied).
 ## 13. 점진 적용
 
 - ✅ 1차 (워크플로우 골격): `/nara-now`, `/nara-ac-draft`, `/nara-gap`, `/nara-retro`, `/nara-handoff`
-- ✅ 2차 (코드 라이프사이클): `/nara-commit`, `/nara-pr`, `/nara-code-review`, `/nara-pr-respond`, `/nara-publish-spec`
+- ✅ 2차 (코드 라이프사이클): `/nara-pr`, `/nara-code-review`, `/nara-pr-respond`, `/nara-publish-spec`
 - ✅ 3차 선별 (문서·메타): `/nara-rfc`, `/nara-adr`, `/nara-skill-forge`, `/nara-empirical-prompt-tuning`
 - 일반 원칙 흡수 (명시 receipt 없이 CLAUDE.md 4요소 자동 적용): `/nara-explain`, `/nara-incident`, `/nara-incident-fix`, `/nara-test-discover`, `/nara-test-verify`, `/nara-test-implement`, `/nara-design-md`, `/nara-spec-revision`
 

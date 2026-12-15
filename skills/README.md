@@ -1,6 +1,6 @@
 # nara-kit skills
 
-**60 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
+**59 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
 
 ← Back to [root README](../README.md).
 
@@ -35,7 +35,6 @@
 |-------|---------------------|
 | `nara-implement` | Gated code implementation (strategy stated, not approved → TDD option → verify → independent verifier → commit the unit, never push or open a PR) — 구현 단계 / 검증 게이트 구현 (전략은 묻지 않고 기록·TDD 옵션·독립 검증자·유닛 커밋, PR 없음) |
 | `nara-deliver` | One requirement source (Jira, wiki, URL) → readiness → plan → implement → gap → code-review → commit, never opens a PR; `--auto` for scheduled runs / 요구사항 하나를 리뷰된 커밋까지 (PR 없음, 스케줄은 `--auto`) |
-| `nara-commit` | Generate conventional commit message with ticket ID / 커밋 메시지 생성 |
 | `nara-wt` | Create git worktree for a Jira ticket (`{repo}-{ticket}-{slug}`) — fetches summary, generates slug, asks for git type prefix / Jira 티켓 기반 worktree 생성 |
 | `nara-merge-conflict` | Resolve merge/rebase conflicts by reconstructing ours/theirs intent per hunk, human-decided / 머지·리베이스 충돌 의도 기반 해결 |
 | `nara-incident` | Structured incident analysis report with red-capable reproduction gate (no code changes) / 재현 게이트 기반 장애 분석 리포트 (코드 수정 없음) |

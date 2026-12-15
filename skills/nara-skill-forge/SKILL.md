@@ -119,7 +119,8 @@ One theme per iteration.
   plateaus.
 
 🛑 STOP at verdict — present the final SKILL.md diff + per-iteration ratchet log
-(kept/restored). The user decides whether to commit; never auto-commit.
+(kept/restored). Commit only the converged result after the verdict; never commit
+mid-loop, because the ratchet restores from the working tree.
 
 ## Reporting
 
@@ -128,7 +129,7 @@ step-by-step worked example: [reporting.md](references/reporting.md).
 
 ## Example
 
-`"nara-commit 강화해줘"` → the full six-phase trace (check → converge) is walked
+`"nara-plan 강화해줘"` → the full six-phase trace (check → converge) is walked
 step by step in [reporting.md](references/reporting.md#worked-example).
 
 ## Troubleshooting

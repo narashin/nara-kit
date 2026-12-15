@@ -1,7 +1,7 @@
 # Working-Tree Regression Ratchet
 
-nara-kit skills never auto-commit (the user commits manually), so the ratchet
-operates on the **uncommitted working tree**, not git history.
+The ratchet operates on the **uncommitted working tree**, not git history, so
+nothing is committed until the loop converges.
 
 ## Mechanic
 

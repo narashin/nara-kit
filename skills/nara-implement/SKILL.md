@@ -4,7 +4,7 @@ description: >-
   Implement a code change without waiting for strategy approval, have a verifier that did not write it prove it by running it, then commit the unit — never push or open a PR.
   Supports a TDD option (red→green) and direct/delegated execution. Verdict: Pass | Fail | Blocked | Unverifiable.
   USE FOR: "구현", "implement", "execute", "이 계획대로 짜줘", "작업 단위 구현", 구현 실행 단계.
-  DO NOT USE FOR: 테스트 코드만 생성 (→ nara-test-implement), 장애 수정 (→ nara-incident-fix), 커밋 메시지 (→ nara-commit), 원인 불명 버그 (→ nara-incident).
+  DO NOT USE FOR: 테스트 코드만 생성 (→ nara-test-implement), 장애 수정 (→ nara-incident-fix), 원인 불명 버그 (→ nara-incident).
 ---
 
 # nara-implement — 검증 게이트 구현
@@ -44,7 +44,7 @@ execute 진입 시 scope를 먼저 판정한다. `small`(1-2 files, 단일 관�
 상태가 `Pass`면 이 유닛의 변경을 커밋한다. 유닛 하나에 커밋 하나다.
 
 - 이 유닛이 바꾼 파일만 stage한다. 작업 트리에 있던 다른 변경은 건드리지 않는다.
-- 메시지 형식은 프로젝트 규칙(CLAUDE.md·AGENTS.md)이 정하면 그것을 따르고, 없으면 [nara-commit](../nara-commit/SKILL.md)의 Commit Message Format을 따른다. 그 파일도 없으면(단독 설치) `<type>: <subject>` 한 줄로 쓴다. 티켓 키는 요청에 있으면 그것을, 없으면 계획이나 요구사항의 소스 줄에 적힌 것을 쓴다.
+- 메시지 형식은 프로젝트 규칙(CLAUDE.md·AGENTS.md)이 정하면 그것을 따르고, 없으면 `<티켓 키> <type>: <subject>` 한 줄로 쓴다(type은 feat·fix·docs·refactor·perf·test·chore 중 하나, 72자 이내, 파일 경로가 아니라 목적을 적는다). 티켓 키는 요청에 있으면 그것을, 없으면 계획이나 요구사항의 소스 줄에 적힌 것을 쓰고, 어디에도 없으면 뺀다.
 - 커밋 훅이 실패하면 `--no-verify`로 넘기지 않는다. 변경을 staged로 두고 훅 출력을 보고에 옮긴다.
 - 사용자나 호출한 스킬이 커밋을 모아 달라고 했으면(예: `nara-deliver`) 커밋하지 않고 staged에서 멈춘다.
 - `Fail`·`Blocked`·`Unverifiable`이면 커밋하지 않는다.
