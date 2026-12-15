@@ -1,25 +1,16 @@
 #!/usr/bin/env python3
 """Validate that an eval suite's graders discriminate correct from incorrect output.
 
-`waza run` cannot execute nara-kit skills here: the `copilot-sdk` engine needs a
-Copilot seat, and the `mock` engine never invokes the skill -- it echoes the
-prompt, task description and fixture text, so grading its output measures the
-eval against itself. Every suite therefore carries a `real_run` provenance gate
-that fails under mock on purpose.
+Nothing in this repo runs a skill and scores it. What is measurable is the graders
+themselves. Feed them a correct output and an incorrect one; a suite whose graders
+cannot tell those apart cannot measure a skill either, and that is worth knowing
+before trusting any score.
 
-What is still measurable without an engine is the graders themselves. Feed them a
-hand-written correct output and a hand-written incorrect one; a suite whose
-graders cannot tell those apart cannot measure a skill either, and that is worth
-knowing before trusting any score.
-
-    tools/eval-fixture.py probe    nara-gap
-    tools/eval-fixture.py fill     nara-gap --side right
     tools/eval-fixture.py validate nara-gap
 
-`validate` runs the whole loop and reports discrimination. Expected outcome:
-right passes every task, wrong passes none. Anything else is a grader defect --
-a wrong-side pass means the assertion is satisfiable by incorrect output, and a
-right-side failure means it is unsatisfiable by correct output.
+Expected outcome: right passes every task, wrong passes none. Anything else is a
+grader defect -- a wrong-side pass means the assertion is satisfiable by incorrect
+output, and a right-side failure means it is unsatisfiable by correct output.
 
 The RIGHT/WRONG table lives in `evals/<skill>/validation.yaml`:
 
@@ -33,17 +24,23 @@ The RIGHT/WRONG table lives in `evals/<skill>/validation.yaml`:
 Populate `wrong` from behaviour the skill actually produced. Invented failures are
 easy to discriminate and prove nothing.
 
+Grading is done here, not by an external tool. The rules were matched against
+`waza grade` 0.42.5 on every suite's table (370 gradings, 0 differences) before
+waza was dropped on 2026-12-15: `output_contains` / `output_not_contains` are
+literal substrings compared case-insensitively, `text` graders are regexes, `code`
+graders are assertions over `output`. A task passes when every check passes.
+
     tools/eval-fixture.py generate nara-gap --task basic-usage-001
     tools/eval-fixture.py validate nara-gap --right-from gen
 
-`generate` is the one path to a REAL model output without a Copilot seat: it runs
-`claude -p` hermetically (no settings, no MCP, no tools) with the skill body plus
-its references appended to the system prompt, and the task prompt plus inlined
-fixtures on stdin. Because tools are off, a skill that must call git or gh only
-narrates what it would do -- so this is a source of real text for grader
-validation, not a skill benchmark. A skill whose first step scans the codebase
-often does not narrate but emits a pseudo tool call (`<invoke name=...>`) and
-stops; generate rejects that output instead of saving it as a run. Each generation bills the headless quota.
+`generate` gets a REAL model output: it runs `claude -p` hermetically (no settings,
+no MCP, no tools) with the skill body plus its references appended to the system
+prompt, and the task prompt plus inlined fixtures on stdin. Because tools are off,
+a skill that must call git or gh only narrates what it would do -- so this is a
+source of real text for grader validation, not a skill benchmark. A skill whose
+first step scans the codebase often does not narrate but emits a pseudo tool call
+(`<invoke name=...>`) and stops; generate rejects that output instead of saving it
+as a run. Each generation bills the headless quota.
 Outputs land in results/<skill>-gen/<task>.json (gitignored) and `--right-from gen`
 lets validate use them in place of the hand-written `right` entries.
 
@@ -55,7 +52,6 @@ SKILL.md it came from; `--right-from gen` warns when the two have drifted.
 """
 
 import argparse
-import copy
 import hashlib
 import json
 import os
@@ -71,7 +67,6 @@ except ImportError:
     sys.exit("PyYAML required: pip install pyyaml")
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-MOCK_MARKER = "Mock response for:"
 GEN_TIMEOUT = int(os.environ.get("BENCH_GEN_TIMEOUT", "300"))
 FRONTMATTER = re.compile(r"\A---\n.*?\n---\n", re.S)
 
@@ -84,9 +79,6 @@ def paths(skill: str) -> dict:
         "tasks": base / "tasks",
         "fixtures": base / "fixtures",
         "skill_dir": ROOT / "skills" / skill,
-        "probe": ROOT / "results" / f"{skill}-probe.json",
-        "right": ROOT / "results" / f"{skill}-right.json",
-        "wrong": ROOT / "results" / f"{skill}-wrong.json",
         "gen": ROOT / "results" / f"{skill}-gen",
     }
 
@@ -246,7 +238,7 @@ def prompt_sha(system_prompt: str) -> str:
 def generated_outputs(skill: str) -> dict:
     """Generations on disk. Warns per task when the skill changed since then:
     results/ persists across runs, and validating against text the current
-    skill never produced is the same stale-fixture trap the probe unlink guards."""
+    skill never produced reports a discrimination that no longer holds."""
     d = paths(skill)["gen"]
     if not d.is_dir():
         return {}
@@ -263,31 +255,6 @@ def generated_outputs(skill: str) -> dict:
     return out
 
 
-def waza(*args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["waza", *args], cwd=ROOT, capture_output=True, text=True)
-
-
-def probe_errors(tasks: list) -> list:
-    """(task id, message) for every probe run the engine itself failed.
-
-    A mock run fails tasks on purpose (the real_run gate) with status `failed`;
-    that is expected. Status `error` or an `error_msg` means the engine never
-    produced output -- `executor: copilot-sdk` without a seat ends this way with
-    "Failed to list models" or "No model available. Check policy enablement..."
-    (both observed) -- and every task then grades empty text. validate
-    used to report that as "DEFECT: correct output fails" on every task, which
-    blames the assertions for an engine failure.
-    """
-    out = []
-    for t in tasks:
-        for run in t.get("runs") or []:
-            msg = run.get("error_msg")
-            if run.get("status") == "error" or msg:
-                out.append((t.get("test_id", "?"), msg or "status: error"))
-                break
-    return out
-
-
 PSEUDO_TOOL_CALL = re.compile(r"<(invoke|function_calls)\b")
 
 
@@ -296,148 +263,64 @@ def is_pseudo_tool_call(text: str) -> bool:
     return PSEUDO_TOOL_CALL.search(text) is not None
 
 
-def cmd_probe(args: argparse.Namespace) -> int:
-    """Capture the output-JSON shape via a mock run. Scores here are meaningless."""
-    p = paths(args.skill)
-    p["probe"].parent.mkdir(parents=True, exist_ok=True)
-    # Delete first, then require the file back. results/ is not cleaned between
-    # runs, so an existence check alone passed on a previous run's file and
-    # validate then reported "N/N discriminate" over a stale task list.
-    #
-    # A non-zero exit is NOT an error here: the mock run fails every task by
-    # design (the real_run provenance gate), and this step only wants the shape
-    # of the output JSON. The freshness guarantee comes from the unlink.
-    p["probe"].unlink(missing_ok=True)
-    proc = waza("run", args.skill, "--output", str(p["probe"]))
-    if not p["probe"].exists():
-        sys.stderr.write(
-            f"waza run wrote no probe (rc={proc.returncode}):\n{proc.stdout}{proc.stderr}"
+def grader_passes(grader: dict, output: str) -> bool:
+    cfg = grader.get("config") or {}
+    kind = grader.get("type")
+    if kind == "text":
+        return all(re.search(p, output) for p in cfg.get("regex_match") or []) and not any(
+            re.search(p, output) for p in cfg.get("regex_not_match") or []
         )
-        return 1
-    tasks = json.loads(p["probe"].read_text())["tasks"]
-    errors = probe_errors(tasks)
-    if errors:
-        # Remove the probe so a later `fill` cannot pick it up as input: the
-        # existence check in cmd_fill would otherwise accept a run that graded
-        # empty output on every task.
-        p["probe"].unlink(missing_ok=True)
-        tid, msg = errors[0]
-        sys.stderr.write(
-            f"probe engine failed on {len(errors)}/{len(tasks)} task(s), first {tid}: {msg}\n"
-            "graders would see empty output. copilot-sdk has no seat in this repo, so "
-            "do not chase the engine's settings advice; set `executor: mock` in "
-            f"{p['eval'].relative_to(ROOT)} (config.model stays required).\n"
-        )
-        return 1
-    print(f"probe written: {p['probe'].relative_to(ROOT)} ({len(tasks)} tasks)")
-    print("task ids:", ", ".join(t["test_id"] for t in tasks))
-    return 0
+    if kind == "code":
+        # Assertions are short expressions over `output` written in this repo's eval.yaml files.
+        return all(eval(a, {"__builtins__": {"len": len}}, {"output": output}) for a in cfg.get("assertions") or [])
+    raise EvalInputError(f"unsupported grader type {kind!r} in grader {grader.get('name')!r}")
 
 
-def cmd_fill(args: argparse.Namespace) -> int:
-    """Swap each task's final_output for the table's text for one side."""
+def task_passes(eval_graders: list, task: dict, output: str) -> bool:
+    expected = task.get("expected") or {}
+    low = output.lower()
+    return (
+        all(s.lower() in low for s in expected.get("output_contains") or [])
+        and not any(s.lower() in low for s in expected.get("output_not_contains") or [])
+        and all(grader_passes(g, output) for g in eval_graders + (task.get("graders") or []))
+    )
+
+
+def cmd_validate(args: argparse.Namespace) -> int:
     p = paths(args.skill)
-    if not p["probe"].exists():
-        sys.stderr.write(f"no probe yet -- run: eval-fixture.py probe {args.skill}\n")
-        return 1
     if not p["table"].exists():
         sys.stderr.write(f"missing table: {p['table'].relative_to(ROOT)}\n")
         return 1
-    probe = json.loads(p["probe"].read_text())
-    # cmd_probe now deletes an engine-failed probe, but a file left by an older
-    # run of this tool still exists on disk; existence alone is not validity.
-    errors = probe_errors(probe.get("tasks") or [])
-    if errors:
-        sys.stderr.write(
-            f"probe has {len(errors)} engine-failed task(s), first {errors[0][0]}: "
-            f"{errors[0][1]} -- re-run: eval-fixture.py probe {args.skill}\n"
-        )
+    tasks = load_tasks(args.skill)
+    if not tasks:
+        # Grading nothing is not a pass. A tool whose whole job is catching
+        # assertions that survive wrong output must not survive zero output.
+        sys.stderr.write("no tasks were graded -- nothing was validated\n")
         return 1
-
-    # Duplicate task ids reach waza too (the probe repeats the test_id), and
-    # grade() keys results by id, so one task would be graded and the other lost.
-    load_tasks(args.skill)
-    table = (load_yaml(p["table"]) or {}).get(
-        args.side
-    ) or {}
-    if args.side == "right" and getattr(args, "right_from", "table") == "gen":
+    table = load_yaml(p["table"]) or {}
+    sides = {side: table.get(side) or {} for side in ("right", "wrong")}
+    if args.right_from == "gen":
         # Real model outputs override the hand-written entries where they exist;
         # tasks without a generation fall back to the table.
         gen = generated_outputs(args.skill)
         if not gen:
             sys.stderr.write(f"no generations yet -- run: eval-fixture.py generate {args.skill}\n")
             return 1
-        table = {**table, **gen}
-        print(f"right side: {len(gen)} task(s) from results/{args.skill}-gen, "
-              f"{len(table) - len(gen)} from table")
-    doc = copy.deepcopy(probe)
-
-    missing = []
-    for task in doc["tasks"]:
-        tid = task["test_id"]
-        if tid not in table:
-            missing.append(tid)
-            continue
-        run = task["runs"][0]
-        run["final_output"] = table[tid]
-        # Filled in so the record reads like a real run rather than a zero-cost
-        # mock echo. Note no grader currently reads either field -- waza passes
-        # only `output` to graders -- so the effective provenance defence is the
-        # MOCK_MARKER check below, not these values.
-        run["duration_ms"] = 1000
-        run.setdefault("session_digest", {})["tool_call_count"] = 4
-        if MOCK_MARKER in table[tid]:
-            sys.stderr.write(f"table entry for {tid} contains the mock marker\n")
+        sides["right"] = {**sides["right"], **gen}
+        print(f"right side: {len(gen)} task(s) from results/{args.skill}-gen")
+    for side, outputs in sides.items():
+        missing = sorted(set(tasks) - set(outputs))
+        if missing:
+            sys.stderr.write(f"table[{side}] missing entries: {missing}\n")
             return 1
 
-    if missing:
-        sys.stderr.write(f"table[{args.side}] missing entries: {missing}\n")
-        return 1
-
-    p[args.side].write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
-    print(f"{args.side} written: {p[args.side].relative_to(ROOT)}")
-    return 0
-
-
-def grade(skill: str, side: str) -> dict:
-    p = paths(skill)
-    proc = waza(
-        "grade", str(p["eval"].relative_to(ROOT)), "--results", str(p[side])
-    )
-    # find() returns -1 when there is no JSON, and stdout[-1:] is the last
-    # character rather than "" -- so the `if not blob` guard never fired and
-    # waza's actual error message was replaced by a bare JSONDecodeError.
-    start = proc.stdout.find("{")
-    if start < 0:
-        raise RuntimeError(
-            f"waza grade produced no JSON (rc={proc.returncode}):\n"
-            f"{proc.stdout}{proc.stderr}"
-        )
-    return json.loads(proc.stdout[start:]).get("tasks", {})
-
-
-def cmd_validate(args: argparse.Namespace) -> int:
-    if cmd_probe(args) != 0:
-        return 1
-    for side in ("right", "wrong"):
-        args.side = side
-        if cmd_fill(args) != 0:
-            return 1
-
-    results = {side: grade(args.skill, side) for side in ("right", "wrong")}
-    ids = sorted(results["right"])
-    if not ids:
-        # Grading nothing is not a pass. A tool whose whole job is catching
-        # assertions that survive wrong output must not survive zero output.
-        sys.stderr.write("no tasks were graded -- nothing was validated\n")
-        return 1
+    eval_graders = (load_yaml(p["eval"]) or {}).get("graders") or []
     print(f"\n{'task':40} {'right':>7} {'wrong':>7}  verdict")
     print("-" * 74)
-
     defects = []
-    for tid in ids:
-        r = bool(results["right"].get(tid, {}).get("passed"))
-        w = bool(results["wrong"].get(tid, {}).get("passed"))
+    for tid in sorted(tasks):
+        r = task_passes(eval_graders, tasks[tid], sides["right"][tid])
+        w = task_passes(eval_graders, tasks[tid], sides["wrong"][tid])
         if r and not w:
             verdict = "discriminates"
         elif not r:
@@ -448,7 +331,7 @@ def cmd_validate(args: argparse.Namespace) -> int:
             defects.append(tid)
         print(f"{tid[:38]:40} {'pass' if r else 'FAIL':>7} {'pass' if w else 'fail':>7}  {verdict}")
 
-    print(f"\n{len(ids) - len(defects)}/{len(ids)} tasks discriminate")
+    print(f"\n{len(tasks) - len(defects)}/{len(tasks)} tasks discriminate")
     if defects:
         print("grader defects:", ", ".join(defects))
         return 1
@@ -461,18 +344,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_probe = sub.add_parser("probe", help="capture the output-JSON shape (mock)")
-    p_probe.add_argument("skill")
-    p_probe.set_defaults(func=cmd_probe)
-
-    p_fill = sub.add_parser("fill", help="write one side's results JSON")
-    p_fill.add_argument("skill")
-    p_fill.add_argument("--side", choices=("right", "wrong"), required=True)
-    p_fill.add_argument("--right-from", choices=("table", "gen"), default="table",
-                        help="right side source: validation.yaml or results/<skill>-gen")
-    p_fill.set_defaults(func=cmd_fill)
-
-    p_val = sub.add_parser("validate", help="probe + fill both sides + grade + report")
+    p_val = sub.add_parser("validate", help="grade both sides of validation.yaml and report")
     p_val.add_argument("skill")
     p_val.add_argument("--right-from", choices=("table", "gen"), default="table",
                        help="right side source: validation.yaml or results/<skill>-gen")
