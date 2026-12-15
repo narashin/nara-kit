@@ -1,12 +1,13 @@
 ---
 name: nara-skill-forge
 description: >-
-  Improve, harden, or benchmark an agent skill: static check + eval graders +
-  EPT subagent execution with a working-tree regression ratchet.
+  Improve, harden, or benchmark an agent skill or other agent-facing prompt:
+  static check + eval graders (or a scenario checklist for a prompt) + fresh
+  subagent execution with a working-tree regression ratchet.
   USE FOR: "skill 개선해줘", "스킬 개선해줘", "스킬 강화", "improve skill", "harden skill",
-  "benchmark skill", "forge skill". DO NOT USE FOR: toolkit friction reports
-  (use nara-retro), tuning non-skill prompts (use
-  nara-empirical-prompt-tuning), authoring a brand-new skill from scratch.
+  "benchmark skill", "forge skill", "프롬프트 튜닝", "EPT", "prompt tuning",
+  "improve prompt". DO NOT USE FOR: toolkit friction reports (use nara-retro),
+  one-off throwaway prompts, authoring a brand-new skill from scratch.
 ---
 
 # Skill Forge
@@ -21,6 +22,10 @@ that makes the skill worse.
 - Target skill has SKILL.md (`evals/` scaffolding is Phase 1's job)
 - No external eval tool. Grading rules are in Phase 3; a repo that ships
   `tools/eval-fixture.py` (nara-kit does) runs them as a command.
+
+**Prompt target.** When the target is not a skill (a CLAUDE.md section, a rules
+file, a subagent or system prompt), run the same phases with scenarios and a
+checklist instead of eval tasks and graders: [prompt-target.md](references/prompt-target.md).
 
 ## Phase 0: Static Analysis + Gates
 
@@ -64,6 +69,7 @@ For each task in `evals/<name>/tasks/*.yaml`:
    task prompt as the scenario, and `inputs.files` read from `fixtures/`. Run
    each task **twice** (two fresh subagents) — one run is noisy signal; if the
    two disagree on any grader, treat that task as unresolved, not passed.
+   Shape each dispatch with the [executor contract](references/executor-contract.md).
 3. Collect per run: output text, `tool_uses`, `duration_ms`, self-reported
    unclear points + discretionary fills. Metrics come from the result's usage
    metadata; without it (e.g. Codex), use a self-reported tool-call count (request it

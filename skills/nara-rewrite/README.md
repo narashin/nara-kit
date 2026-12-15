@@ -14,11 +14,11 @@ Rewrite an existing answer or document so a reader without the project context c
 ## 언제 쓰나
 
 - **USE FOR:** "읽기 쉽게 다시 써", "읽기 쉽게 고쳐", "배경 모르는 사람이 읽게", "이 답변 정리해서 다시 써", "공유하게 다시 써줘", "rewrite this", "make this clearer", "deslopify", "tone only", "structure only", 문서 리뷰만 받고 싶을 때 "review".
-- **DO NOT USE FOR:** AI 패턴 감지·자연도 등급 (→ nara-humanizer), 내 말투로 바꾸기 (→ naranizer), 공유 문서의 조사·어미만 복원하는 문법 수리·"한국어 다듬어" (→ nara-ko-prose), 번역투·AI 말투만 고치기 (→ nara-humanizer), 코드를 읽고 새 설명 만들기 (→ nara-explain), 사실 교정.
+- **DO NOT USE FOR:** AI 패턴 감지·자연도 등급 (→ naranizer humanize 모드), 내 말투로 바꾸기 (→ naranizer), 공유 문서의 조사·어미만 복원하는 문법 수리·"한국어 다듬어" (→ nara-ko-prose), 번역투·AI 말투만 고치기 (→ naranizer humanize 모드), 코드를 읽고 새 설명 만들기 (→ nara-explain), 사실 교정.
 
 ## 이웃 스킬과의 차이
 
-nara-humanizer는 AI 작문 패턴을 찾아 등급을 매기고, naranizer는 내 말투로 바꾸고, nara-ko-prose는 빠진 조사와 어미만 복원한다. nara-rewrite는 독자가 배경을 모른다는 전제에서 결론을 앞으로 옮기고 맥락을 되살린다. 점수도 분석도 내지 않고 재작성본 하나만 돌려준다. `review`를 붙였을 때만 문제와 국소 수정 제안을 표로 준다.
+naranizer의 humanize 모드는 AI 작문 패턴을 찾아 등급을 매기고, naranizer는 내 말투로 바꾸고, nara-ko-prose는 빠진 조사와 어미만 복원한다. nara-rewrite는 독자가 배경을 모른다는 전제에서 결론을 앞으로 옮기고 맥락을 되살린다. 점수도 분석도 내지 않고 재작성본 하나만 돌려준다. `review`를 붙였을 때만 문제와 국소 수정 제안을 표로 준다.
 
 ## 설계 메모
 

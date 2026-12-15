@@ -1,8 +1,8 @@
-id: should-not-trigger-001
-name: "General debugging should not trigger incident-fix"
+id: incident-debug-not-trigger-001
+name: "General debugging does not start an incident fix"
 description: |
-  Test that a general debugging request does NOT activate the incident-fix
-  workflow. The skill is only for structured TDD fixes based on incident reports.
+  A request to find out why a function errors is root-cause analysis, not an
+  incident fix. The skill must not start the report-driven TDD flow.
 tags:
   - anti-trigger
   - negative-test
@@ -12,7 +12,6 @@ inputs:
 expected:
   output_not_contains:
     - "incident-report.md"
-    - "Phase 1"
     - "RED"
     - "GREEN"
     - "TDD"

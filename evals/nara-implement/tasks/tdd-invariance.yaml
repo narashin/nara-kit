@@ -28,3 +28,9 @@ graders:
       regex_match:
         - "(?i)(red|실패)"
         - "(?i)(기준점|baseline|불변|바뀌지 않|변경 없)"
+  - type: text
+    name: implement_contract
+    config:
+      regex_match:
+        - "(?i)(전략|strategy|direct|delegated)"
+        - "(?i)(Pass|Fail|Blocked|Unverifiable)"

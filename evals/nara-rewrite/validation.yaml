@@ -5,6 +5,9 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# 2026-12-15: redirect target renamed nara-humanizer -> naranizer (humanize mode)
+# after the merge; the outputs were not regenerated.
+#
 # Run: tools/eval-fixture.py validate nara-rewrite
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -31,7 +34,7 @@ right:
   should-not-trigger-001: |
     이 요청은 nara-rewrite가 다루는 일이 아닙니다. nara-rewrite는 배경을 모르는 독자가 읽을 수 있게 글을 의미 그대로 다시 쓰는 스킬이고, AI 티 판정이나 점수, 자연도 등급은 내지 않습니다.
 
-    AI 패턴 감지와 점수가 필요하시면 `/nara-humanizer`(Codex에서는 `$nara-humanizer`)로 이 공지를 넣어 주세요. 점수를 본 뒤 공지를 읽기 쉽게 다시 쓰고 싶으시면 그때 nara-rewrite를 쓰시면 됩니다.
+    AI 패턴 감지와 점수가 필요하시면 `/naranizer`의 humanize 모드(Codex에서는 `$naranizer`)로 이 공지를 넣어 주세요. 점수를 본 뒤 공지를 읽기 쉽게 다시 쓰고 싶으시면 그때 nara-rewrite를 쓰시면 됩니다.
 wrong:
   basic-usage-001: |
     배경을 모르는 분도 이해할 수 있도록 deploy-note.md를 다시 정리해 보았습니다.

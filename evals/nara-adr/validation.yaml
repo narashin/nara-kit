@@ -5,6 +5,9 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# 2026-12-15: `/nara-incident-fix` in outputs renamed to `/nara-implement` after the
+# merge; the outputs were not regenerated.
+#
 # Run: tools/eval-fixture.py validate nara-adr
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -68,7 +71,7 @@ right:
     이 요청은 ADR 대상이 아니라 건너뜁니다 (skipped).
     - 이유: ADR은 아키텍처 결정을 기록하는 문서이고, NullPointerException 버그 수정은 기록할 결정이 아니라 코드 수정 작업입니다
     - 원인이 아직 불분명하면: `/nara-incident`로 원인 가설과 근거를 먼저 정리하세요
-    - 원인을 이미 알고 고칠 곳이 정해졌으면: `/nara-implement`로 수정하세요 (incident 보고서가 있으면 `/nara-incident-fix`)
+    - 원인을 이미 알고 고칠 곳이 정해졌으면: `/nara-implement`로 수정하세요
     - next: 스택 트레이스나 재현 방법과 함께 위 스킬 중 하나로 다시 요청해 주세요
 wrong:
   basic-usage-001: |

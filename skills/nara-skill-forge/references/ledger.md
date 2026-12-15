@@ -1,4 +1,4 @@
-# EPT Failure Pattern Ledger
+# Failure Pattern Ledger
 
 Maintain a cumulative list of failure modes across iterations. Without it, each iteration re-discovers the same class of mistake.
 
@@ -13,6 +13,6 @@ Maintain a cumulative list of failure modes across iterations. Without it, each 
 
 ## Rules
 
-- Before generating a fix (Workflow step 5), scan the ledger. If the current `General Fix Rule` matches an existing entry, update `Seen in` and investigate why the existing fix did not prevent recurrence before creating a new entry.
+- Before generating a fix (Phase 4), scan the ledger. If the current `General Fix Rule` matches an existing entry, update `Seen in` and investigate why the existing fix did not prevent recurrence before creating a new entry.
 - A pattern that recurs 3+ times despite targeted fixes is a structural signal -- escalate to divergence criterion rather than patching.
-- The ledger is per-target-prompt, not global across all EPT runs.
+- The ledger is per-target-prompt, not global across all runs.

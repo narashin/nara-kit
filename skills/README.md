@@ -1,6 +1,6 @@
 # nara-kit skills
 
-**59 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
+**54 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
 
 ← Back to [root README](../README.md).
 
@@ -33,12 +33,9 @@
 
 | Skill | Description / 설명 |
 |-------|---------------------|
-| `nara-implement` | Gated code implementation (strategy stated, not approved → TDD option → verify → independent verifier → commit the unit, never push or open a PR) — 구현 단계 / 검증 게이트 구현 (전략은 묻지 않고 기록·TDD 옵션·독립 검증자·유닛 커밋, PR 없음) |
+| `nara-implement` | Gated code implementation, incident-report fixes included (strategy stated, not approved → TDD option → verify → independent verifier → commit the unit, never push or open a PR) — 구현 단계 / 검증 게이트 구현, 장애 리포트 기반 수정 포함 (전략은 묻지 않고 기록·TDD 옵션·독립 검증자·유닛 커밋, PR 없음) |
 | `nara-deliver` | One requirement source (Jira, wiki, URL) → readiness → plan → implement → gap → code-review → commit, never opens a PR; `--auto` for scheduled runs / 요구사항 하나를 리뷰된 커밋까지 (PR 없음, 스케줄은 `--auto`) |
-| `nara-wt` | Create git worktree for a Jira ticket (`{repo}-{ticket}-{slug}`) — fetches summary, generates slug, asks for git type prefix / Jira 티켓 기반 worktree 생성 |
-| `nara-merge-conflict` | Resolve merge/rebase conflicts by reconstructing ours/theirs intent per hunk, human-decided / 머지·리베이스 충돌 의도 기반 해결 |
-| `nara-incident` | Structured incident analysis report with red-capable reproduction gate (no code changes) / 재현 게이트 기반 장애 분석 리포트 (코드 수정 없음) |
-| `nara-incident-fix` | TDD-based fix from `docs/incident-report.md` / 장애 리포트 기반 TDD 수정 |
+| `nara-incident` | Structured incident analysis report with red-capable reproduction gate (no code changes; the fix runs in `nara-implement`) / 재현 게이트 기반 장애 분석 리포트 (코드 수정 없음, 수정은 `nara-implement`) |
 
 ### 검증 / Verify
 
@@ -93,8 +90,7 @@
 | `nara-eli5-note` | ELI5-or-practitioner note into Obsidian with mandatory HTML/SVG diagrams (never ASCII/mermaid) — tone asked first, vault conventions respected / 쉬운 설명 + HTML/SVG 그림을 Obsidian 노트로 저장 |
 | `nara-flow-map` | One system flow as an animated map HTML: facts from code/docs only, layout picked from previews, fixed engine + data block, in-page self-check (overlap, dangling lines, camera framing, unused boxes, playback, jump restore) before showing; split/merge with pair colors; webm save button + mp4 recorder / 시스템 흐름을 애니메이션 지도 HTML로 (자체 검사 통과 후 공개, 영상 export) |
 | `nara-video` | Korean MP4 (and PR-ready GIF) from screenshots or a recording: burned-in captions and synthetic-voice notice, pre-encode layout check, contact sheet and sentence timing table / 캡처·녹화를 자막 붙은 한국어 영상으로 |
-| `nara-humanizer` | Detect AI writing patterns in Korean text and rewrite as natural prose (KatFishNet 94.88% AUC, 41 patterns) / 한국어 AI 작문 패턴 감지 + 윤문 |
-| `naranizer` | Rewrite AI-drafted Korean text into the user's own measured style from a local profile (register auto-detect, fact-preserving) / 실측 프로필 기반 개인 말투 변환 |
+| `naranizer` | Rewrite AI-drafted Korean text into the user's own measured style from a local profile (register auto-detect, fact-preserving); without a persona, detect and remove Korean AI writing patterns (KatFishNet-based, 41 patterns) / 실측 프로필 기반 개인 말투 변환 + 페르소나 없는 AI 티 제거(humanize) |
 | `nara-ko-prose` | Repair Korean prose in shared artifacts — restore dropped particles/endings, complete noun-phrase sentence breaks, replace em-dashes. Applies snflkd/fluent-korean (MIT) by reading the installed rules file; ships no copy / 공유 문서 한국어 명확성 수리 |
 | `nara-rewrite` | Meaning-preserving rewrite for a reader without the context (Korean/English): modality, intensity, tense and evidence kept; returns one clean rewrite, `review` mode returns findings / 맥락 모르는 독자용 의미 보존 재작성 (재작성 한 벌만, review는 지적만) |
 
@@ -108,8 +104,7 @@
 | `nara-handoff` | Record where the session stopped into `docs/handoff.md` (merge with the previous one; deleted when nothing is left) — read first by the next `nara-now` / 하다 만 일·열린 질문·검증 상태 인계 |
 | `nara-retro` | Session retrospective and skill-incident diagnosis: evidence chain per lesson, smallest prevention routed to its owner (memory write; checks/rules/skills/ADR suggest-only), redacted proposals for nara-kit itself / 세션 회고 + 스킬 장애 진단 → 재발 방지 처분 |
 | `nara-grooming` | Audit persistent instructions — memory, CLAUDE.md/rules, skills — for duplicates, conflicts and stale overrides; per-tier approval, backup before touching files outside git / 메모리·규칙·스킬의 중복·충돌·낡은 지침 감사 |
-| `nara-skill-forge` | Improve and harden skills via static check + eval graders + EPT subagent execution / 정적 점검+EPT 통합 스킬 개선 |
-| `nara-empirical-prompt-tuning` | Iteratively improve prompts via bias-free executor testing — via [@mizchi](https://github.com/mizchi/skills/blob/main/empirical-prompt-tuning/SKILL.md) / 프롬프트 경험적 튜닝 |
+| `nara-skill-forge` | Improve and harden skills or other agent-facing prompts via static check + eval graders (scenario checklist for prompts) + fresh-subagent execution — prompt method via [@mizchi](https://github.com/mizchi/skills/blob/main/empirical-prompt-tuning/SKILL.md) / 스킬·프롬프트 경험적 개선 |
 
 ### 연동·자동화 / Trackers & Scheduled
 

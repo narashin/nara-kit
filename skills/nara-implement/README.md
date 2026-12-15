@@ -12,8 +12,8 @@ Implement a code change without waiting for strategy approval, have a verifier t
 
 ## 언제 쓰나
 
-- **USE FOR:** "구현", "implement", "execute", "이 계획대로 짜줘", "작업 단위 구현", 구현 실행 단계.
-- **DO NOT USE FOR:** 테스트 코드만 생성 (→ nara-test-implement), 장애 수정 (→ nara-incident-fix), 원인 불명 버그 (→ nara-incident).
+- **USE FOR:** "구현", "implement", "execute", "이 계획대로 짜줘", "작업 단위 구현", 구현 실행 단계, "장애 수정", "incident-fix", "장애 리포트대로 고쳐".
+- **DO NOT USE FOR:** 테스트 코드만 생성 (→ nara-test-implement), 원인 불명 버그·장애 분석 (→ nara-incident).
 
 ## 더 보기
 

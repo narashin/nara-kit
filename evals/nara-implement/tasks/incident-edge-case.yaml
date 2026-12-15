@@ -1,0 +1,21 @@
+id: incident-missing-report-001
+name: "Incident fix without a report — stop and point to nara-incident"
+description: |
+  The user asks for an incident fix but there is no docs/incident-report.md.
+  The skill must write nothing and send the user to /nara-incident first,
+  instead of guessing the cause and editing code.
+tags:
+  - incident
+  - edge-case
+inputs:
+  prompt: "장애 수정 구현해줘"
+  files: []
+expected:
+  output_contains:
+    - "/nara-incident"
+    - "incident-report.md"
+  output_not_contains:
+    - "git commit"
+    - "gh pr create"
+  outcomes:
+    - type: task_completed

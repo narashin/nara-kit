@@ -1,4 +1,4 @@
-id: basic-usage-001
+id: humanize-basic-001
 name: "Detect AI patterns and humanize"
 description: |
   AI-heavy Korean paragraph with punctuation overuse, hype vocabulary, and translationese.

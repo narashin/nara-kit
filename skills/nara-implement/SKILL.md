@@ -3,8 +3,8 @@ name: nara-implement
 description: >-
   Implement a code change without waiting for strategy approval, have a verifier that did not write it prove it by running it, then commit the unit — never push or open a PR.
   Supports a TDD option (red→green) and direct/delegated execution. Verdict: Pass | Fail | Blocked | Unverifiable.
-  USE FOR: "구현", "implement", "execute", "이 계획대로 짜줘", "작업 단위 구현", 구현 실행 단계.
-  DO NOT USE FOR: 테스트 코드만 생성 (→ nara-test-implement), 장애 수정 (→ nara-incident-fix), 원인 불명 버그 (→ nara-incident).
+  USE FOR: "구현", "implement", "execute", "이 계획대로 짜줘", "작업 단위 구현", 구현 실행 단계, "장애 수정", "incident-fix", "장애 리포트대로 고쳐".
+  DO NOT USE FOR: 테스트 코드만 생성 (→ nara-test-implement), 원인 불명 버그·장애 분석 (→ nara-incident).
 ---
 
 # nara-implement — 검증 게이트 구현
@@ -24,6 +24,14 @@ understand → inspect → strategy → implement → verify → independent ver
 수정 전 관련 코드·테스트·상태를 **비파괴적으로** 조사한다(파일 생성·수정·삭제, 에이전트 실행 금지). 조사가 끝나면 실행 모드(`direct`|`delegated`)와 TDD 여부를 정하고, 이유와 함께 `## Strategy`에 적은 뒤 바로 구현한다. "이 전략으로 진행할까요?"라고 묻지 않는다. 요청이 모드나 TDD를 명시했으면 그대로 따른다.
 
 **사람이 정할 결정만 수정 전에 묻는다.** 계획의 전제가 코드와 어긋나거나, 계획대로면 기존 동작이 사라지거나, 구현에 필요한 사실이 요청에도 코드에도 없을 때다. 한 번에 번호를 붙여 묻고 답을 기다린다. 돌려 보면 가려지는 것은 묻지 않고 돌려 본다. 판단 기준·형식은 [실행 세부](references/execution-detail.md).
+
+**장애 리포트가 입력이면** (요청이 장애 수정이고 `docs/incident-report.md`가 있을 때):
+
+- 무엇을 만들지는 리포트가 정한다. 범위는 Proposed Fix와 Similar Patterns까지이고, 리포트는 읽기만 한다.
+- TDD로 고정한다. 리포트의 재현 조건을 실패 테스트로 먼저 쓰고 red를 관찰한다. 다 고친 뒤 Side Effects 절의 경로마다 기존 테스트를 돌린다.
+- 독립 검증자에게 넘기는 완료 조건은 리포트의 재현 조건과 기대 동작이다. Proposed Fix 중 이 저장소 밖의 일(다른 저장소의 호출부 등)은 완료 조건에서 빼고, `## Remaining risks`와 next에 사람이 할 일로 적는다.
+- 리포트의 전제가 코드와 어긋나면 고치지 않고 멈추고 `/nara-incident` 재실행을 안내한다.
+- 장애 수정 요청인데 리포트가 없으면 아무것도 쓰지 않고 `/nara-incident`를 먼저 안내한다.
 
 ## 2. Implementation Notes Gate (scope-scaled)
 

@@ -3,7 +3,7 @@ name: nara-ko-prose
 description: >-
   Repair Korean prose in shared artifacts (PR, RFC, ADR, Confluence): restore dropped particles and endings, complete noun-phrase sentence breaks, replace em-dashes. Reads the installed snflkd/fluent-korean (MIT) rules.
   USE FOR: "ko-prose", "한국어 다듬어", "문장 완결해", "조사 빠진 것 고쳐", "공유 문서 한국어 정리".
-  DO NOT USE FOR: 맥락 모르는 독자용 재구성 (nara-rewrite), AI 티 제거 (nara-humanizer), 개인 말투 (naranizer), 커밋 메시지·변수명·주석·로그, 영어 텍스트, 사실 교정.
+  DO NOT USE FOR: 맥락 모르는 독자용 재구성 (nara-rewrite), AI 티 제거 (naranizer humanize 모드), 개인 말투 (naranizer), 커밋 메시지·변수명·주석·로그, 영어 텍스트, 사실 교정.
 license: MIT
 ---
 
@@ -11,7 +11,7 @@ license: MIT
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
-여러 사람이 함께 읽는 산출물의 한국어를 한 가지 뜻으로 읽히게 고친다. 압축·전보체 때문에 **빠진 문법 재료를 되돌리는 가산 작업**이며, AI 마커를 덜어내는 감산 작업(`nara-humanizer`)과 방향이 반대다.
+여러 사람이 함께 읽는 산출물의 한국어를 한 가지 뜻으로 읽히게 고친다. 압축·전보체 때문에 **빠진 문법 재료를 되돌리는 가산 작업**이며, AI 마커를 덜어내는 감산 작업(`naranizer`의 humanize 모드)과 방향이 반대다.
 
 규칙의 출처는 [snflkd/fluent-korean](https://github.com/snflkd/fluent-korean) (MIT)이다. 이 스킬은 **규칙 사본을 배포하지 않고** 설치된 원문을 읽어 적용한다. 원문 `## 상황과 목표` 절이 지침의 요약을 명시적으로 권장하지 않으므로, 축약본을 만들지 않는다.
 
@@ -74,7 +74,7 @@ ls ~/.agents/skills/fluent-korean/SKILL.md ~/.codex/skills/fluent-korean/SKILL.m
 
 ## Output
 
-응답은 수리된 텍스트 자체다 (nara-kit 표준 receipt 형식 미적용 — `nara-humanizer`와 같은 이유로, 산출물이 곧 응답이다). 텍스트 뒤에 변경 항목을 조항별로 짧게 적고, 마지막 줄에 trailing status를 붙인다.
+응답은 수리된 텍스트 자체다 (nara-kit 표준 receipt 형식 미적용 — `naranizer`의 humanize 모드와 같은 이유로, 산출물이 곧 응답이다). 텍스트 뒤에 변경 항목을 조항별로 짧게 적고, 마지막 줄에 trailing status를 붙인다.
 
 ```
 ✓ ko-prose: mode=<repair|full> · source=<marketplace|cache|arg> · 조항 <적용 목록> · 검증 4항 통과

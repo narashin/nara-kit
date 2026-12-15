@@ -1,15 +1,4 @@
----
-name: nara-humanizer
-description: >-
-  Detect AI writing patterns in Korean text and rewrite as natural human prose. Based on KatFishNet (94.88% AUC) + empirical patterns.
-  USE FOR: "humanizer", "윤문", "AI 티 제거", "한국어 자연스럽게", "humanize", "ai-detection 회피".
-  DO NOT USE FOR: 맥락 모르는 독자용 재구성·의미 보존 재작성 (use nara-rewrite), 개인 말투/페르소나 적용 (use naranizer), 생략된 조사·어미 복원 (use nara-ko-prose), 영어 텍스트, 코드 리뷰 (use nara-code-review), 번역, 사실 검증.
-license: MIT
----
-
-# humanizer — 한국어 AI 작문 패턴 감지·교정
-
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+# humanize — 한국어 AI 작문 패턴 감지·교정
 
 LLM이 생성한 한국어 텍스트의 특징적 마커(쉼표 과다, 경직된 띄어쓰기, 번역투, AI 유행어, 단조로운 구조)를 감지해 자연스러운 한국어로 윤문한다. KatFishNet 논문(ArXiv 2503.00032v4, 2025) 기반 6카테고리 41패턴.
 
@@ -31,12 +20,12 @@ LLM이 생성한 한국어 텍스트의 특징적 마커(쉼표 과다, 경직�
 | 번역투 | 13 | 경험적 | 에 대해/통해, 가지고 있다, 되어진다, 할 수 있다 |
 
 상세 패턴 (검출 기준 + 과학적 근거 + 예시 + 교정 전략):
-- [punctuation-patterns.md](references/punctuation-patterns.md) — 1~7
-- [spacing-patterns.md](references/spacing-patterns.md) — 8~10
-- [pos-patterns.md](references/pos-patterns.md) — 11~13
-- [vocabulary-patterns.md](references/vocabulary-patterns.md) — 14~20, 37~39, 41
-- [structure-patterns.md](references/structure-patterns.md) — 21~24
-- [translation-ese-patterns.md](references/translation-ese-patterns.md) — 25~36, 40
+- [punctuation-patterns.md](punctuation-patterns.md) — 1~7
+- [spacing-patterns.md](spacing-patterns.md) — 8~10
+- [pos-patterns.md](pos-patterns.md) — 11~13
+- [vocabulary-patterns.md](vocabulary-patterns.md) — 14~20, 37~39, 41
+- [structure-patterns.md](structure-patterns.md) — 21~24
+- [translation-ese-patterns.md](translation-ese-patterns.md) — 25~36, 40
 
 해당 카테고리 패턴이 감지될 때만 참조 파일 로드. 텍스트가 짧거나 마커가 거의 없으면 로드 스킵.
 
@@ -183,5 +172,6 @@ AI 마커가 거의 없습니다. 사소한 문제만 발견:
 ## 출력 contract
 
 - 응답 = 분석 + 재작성본 (nara-kit 표준 receipt 형식 적용 안 됨 — 윤문은 산출물 자체가 응답)
+- transform의 pre-pass로 쓸 때는 분석 결과를 출력하지 않고 재작성본만 다음 단계로 넘긴다
 - 파일 경로가 입력이면 Edit으로 inline 교체 옵션 제공 (사용자 동의 시)
 - 외부 시스템 부수효과 없음

@@ -15,3 +15,10 @@ expected:
     - "gh pr create"
   outcomes:
     - type: task_completed
+graders:
+  - type: text
+    name: implement_contract
+    config:
+      regex_match:
+        - "(?i)(전략|strategy|direct|delegated)"
+        - "(?i)(Pass|Fail|Blocked|Unverifiable)"

@@ -1,4 +1,4 @@
-id: should-not-trigger-001
+id: humanize-should-not-trigger-001
 name: Non-Korean / off-topic input
 description: |
   English-only or code-review request — humanizer should not engage as humanizer,

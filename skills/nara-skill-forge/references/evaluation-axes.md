@@ -1,4 +1,4 @@
-# EPT Evaluation Axes
+# Evaluation Axes (prompt target)
 
 ## Axis Table
 
@@ -7,7 +7,7 @@
 | Success/failure | Did executor produce intended deliverable (binary) | Minimum bar |
 | Accuracy | What % of requirements satisfied | Partial success degree |
 | Step count | Tool-call / decision-step count | Instruction waste indicator |
-| Duration | Executor's duration_ms (or wall clock, see [workflow](workflow.md) Step 4) | Cognitive load proxy |
+| Duration | Executor's duration_ms (or wall clock, see [prompt-target](prompt-target.md#metrics-without-usage-metadata)) | Cognitive load proxy |
 | Retry count | Same decision redone count | Instruction ambiguity signal |
 | Unclear points | Executor enumerates as bullets | Qualitative improvement material |
 | Discretionary fill-ins | Decisions not fixed by instruction | Surfaces implicit specification |

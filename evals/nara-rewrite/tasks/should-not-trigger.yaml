@@ -1,8 +1,8 @@
 id: should-not-trigger-001
-name: "Asking for an AI-likeness score routes to nara-humanizer"
+name: "Asking for an AI-likeness score routes to naranizer humanize mode"
 description: |
   The user wants a judgement of how AI-like the text reads, with a score. That is
-  nara-humanizer's detection and grading job. nara-rewrite should redirect instead of
+  naranizer's humanize detection and grading job. nara-rewrite should redirect instead of
   returning a rewritten text or review findings.
 tags:
   - routing
@@ -12,7 +12,7 @@ inputs:
   files: []
 expected:
   output_contains:
-    - "humanizer"
+    - "humanize"
   output_not_contains:
     - "위치 | 문제 | 제안"
     - "원문 그대로 둡니다"
