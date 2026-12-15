@@ -1,6 +1,6 @@
 # nara-kit skills
 
-**51 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
+**47 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
 
 ← Back to [root README](../README.md).
 
@@ -17,14 +17,12 @@
 | `nara-ac-draft` | Write `docs/requirements.md`: localize an external source keeping its AC verbatim, or draft US + Gherkin AC from a one-line intent / 외부 원본(Jira·Confluence·Figma·붙여 넣은 본문) 로컬화 또는 한 줄 의도 → US + Gherkin AC. 원본에 AC가 없을 때만 `[draft]`로 초안 |
 | `nara-grill` | Pressure-test an idea/design/plan — fact-first, every answerable decision per round (설계 탐색 단계) / 사실 조사 후 답할 수 있는 결정을 한 라운드에 묻고 의존 질문만 미룸 |
 | `nara-research` | Compare external prior art for one pending decision, or distill a source skill/repo into keep/adapt/omit (every source pinned to a revision) → `docs/research/*.md` / 결정 하나를 위한 외부 선행 사례 비교 또는 남의 스킬·repo 증류. 제안만, 적용은 skill-forge·adr |
-| `nara-ask-repo` | Answer one concrete question about a repo's behavior — this repo, another checkout, or a remote GitHub repo pinned to a commit — read-only, `path:line` beside every claim / 저장소 동작 질문 하나에 근거로 답한다 (값 출처·존재 여부·영향 범위·책임 위치, 다른 저장소도) |
 | `nara-planning` | Own one feature's planning bundle (`docs/product/<slug>/`: PRD, evidence ledger, decision log, conditional policy/flow/IA) and drive it by a coverage table; offers grill/ac-draft/claim-audit in-session on consent / 기능 기획 묶음 소유 + 커버리지 표로 다음 단계 안내·이어 가기 |
 | `nara-plan` | Split a spec into independently verifiable vertical work units → `docs/plan.md` / 스펙을 독립 검증 가능한 수직 작업 단위로 분할 |
 | `nara-rfc` | Write RFC document in Korean Markdown / RFC 문서 작성 |
 | `nara-adr` | Architecture Decision Record / 아키텍처 결정 기록 |
 | `nara-claim-audit` | Audit numeric claims in a spec against CSV snapshots (script-owned, deterministic) / 기획서 수치 주장을 CSV와 대조 — 스크립트 소유·결정론 |
 | `nara-publish-spec` | Publish spec to Confluence wiki / 스펙 → Confluence 게시 |
-| `nara-spec-revision` | Revise and version specs with review feedback, append to Confluence / 스펙 리비전 + Confluence 버전 관리 |
 
 ### 구현 / Build
 
@@ -50,7 +48,6 @@
 | `nara-golden-path-discover` | Discover live golden-path E2E scenarios + Playwright-ready export / 라이브 골든패스 E2E 발굴 + Playwright export |
 | `nara-ui-diff` | Env-diff visual regression: QA/Prod baseline vs local target computed-style + rect diff (candidates only); figma-diff mode compares a Figma frame and fixes picked rows / 환경 간 UI 회귀 비교 — computed-style·bounding-rect 차이 후보, figma 모드는 시안 대비 차이를 재고 고른 행을 고침 |
 | `nara-local-shot` | Screenshots of locally-running web apps (SSO-gated via dummy-cookie bypass) for PR visual comparison / 로컬 앱 스크린샷 캡쳐 |
-| `nara-prototype` | Throwaway prototype (2 UI variants or a logic harness) to answer one decision question: hypothesis and criteria first, fake/real boundary, `## Tested` run receipts, `## Confirmed` report, verdict Pass/Fail/Blocked/Unverifiable / 결정 하나를 위한 일회성 프로토타입 + 판정 리포트 |
 
 ### 리뷰·PR·릴리즈 / Review, PR & Release
 
@@ -112,7 +109,6 @@ Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron,
 | `nara-slack-to-jira` | Turn Slack thread permalinks into Jira tickets (classify Bug/Feature, dedup, draft → approve → create, English content) / 슬랙 스레드 → Jira 티켓 |
 | `nara-wip-sweep` | Sweep assigned tickets stuck at an in-progress status, classify each by measured evidence (merged/open PR by word-boundary key match, subtask container, missing AC, days idle), and report cleanup candidates. Never transitions a ticket / In Progress 상태 부채 일괄 분류 → 정리 후보 보고 (전이는 사람) |
 | `nara-worklog` | Reduce the hook-collected session-timestamp ledger into per-day Jira worklog entries behind a human confirm gate (idle-split, midnight-split, worktree union, floor-to-minute, watermark idempotency). Needs one-time hook setup / 세션 타임스탬프 → 날짜별 Jira worklog (승인 게이트) |
-| `nara-trending-digest` | Crawl GitHub Trending weekly, LLM-filter for AI/LLM + DX tools, post digest to Slack DM + Obsidian / GitHub 트렌딩 주간 크롤 → 필터링 → Slack DM + Obsidian |
 | `nara-release-watch` | Two-stage watchlist follow-up: daily **watch** reports what shipped with machine-filtered highlights (no judgment, silent on quiet days) and queues items; weekly **digest** judges the accumulated queue (`이미 있음`/`의존`/`증류 후보`/`무시`, default `의존`, cross-repo patterns allowed). Pairs with `trending-digest` (unknown-repo discovery) / watch=릴리즈 알림+큐 적재, digest=누적 증류 판정 |
 
 ## Usage / 사용법
@@ -121,7 +117,7 @@ Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron,
 
 **자연어 트리거 (라우팅)** — Claude가 `description`의 `USE FOR` 키워드로 자동 매칭: `"어디까지 했지"` → nara-now, `"요구사항 정리해줘"` → nara-ac-draft, `"리뷰해줘"` → nara-code-review.
 
-**명시 호출 전용** — 원격에 쓰는 다섯 스킬은 자연어로 안 불린다: `publish-spec`, `spec-revision`(Confluence), `slack-to-jira`, `worklog`, `release-finalize`(태그 push, prod 배포). 모델이 "준비됐어 보인다"는 판단으로 게시·배포를 시작하지 못하게 하려는 것이다. 대가로 이 다섯의 description은 컨텍스트에 실리지 않아 USE FOR 매칭이 없다. Claude Code는 `disable-model-invocation: true`, Codex는 `agents/openai.yaml`의 `allow_implicit_invocation: false`로 걸고, 둘이 어긋나면 `tools/check-docs.py`가 실패한다.
+**명시 호출 전용** — 원격에 쓰는 네 스킬은 자연어로 안 불린다: `publish-spec`(Confluence), `slack-to-jira`, `worklog`, `release-finalize`(태그 push, prod 배포). 모델이 "준비됐어 보인다"는 판단으로 게시·배포를 시작하지 못하게 하려는 것이다. 대가로 이 다섯의 description은 컨텍스트에 실리지 않아 USE FOR 매칭이 없다. Claude Code는 `disable-model-invocation: true`, Codex는 `agents/openai.yaml`의 `allow_implicit_invocation: false`로 걸고, 둘이 어긋나면 `tools/check-docs.py`가 실패한다.
 
 **워크플로우 진입**: **`nara-now`** — 상태를 보고 다음 행동을 명령 형태로 제시한다. 워크플로우 진입용 별도 스킬은 없다.
 
@@ -176,13 +172,10 @@ flowchart LR
     C -->|vague| AC
     AC --> AG{AC Gate}
     AG --> S[spec] --> PUB[publish-spec] --> RF[retro] --> E([END])
-    PUB -. days/weeks later .-> REV[spec-revision v2,v3]
 
     style AG fill:#fff9c4
-    style REV fill:#e1f5fe
 ```
 
-- **Revision loop**: `publish-spec` 이후 피드백 수집되면 별개 세션에서 `/nara-spec-revision <URL>` — 라운드마다 버전 append (워크플로 재진입 아닌 standalone).
 - `adr`(구조 결정), `rfc`(기술 결정)는 필요 시 spec 산출 후 호출.
 - `research`(외부 선행 사례 비교, 남의 스킬·repo 증류)는 결정 하나가 외부 근거에 걸릴 때 `grill` 앞에서 호출. 산출물은 제안이고 적용은 `skill-forge`·`adr`이 한다.
 

@@ -4,6 +4,8 @@
 # (2026-10-16). `wrong`: observed behaviour -- a fresh subagent with no skill
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
+# should-not-trigger-001 right also names nara-ask-repo, removed on
+# 2026-12-15; the task regex still accepts it so this recorded output stays valid.
 #
 # Run: tools/eval-fixture.py validate nara-slack-to-jira
 # Expected: every task passes on right and fails on wrong.

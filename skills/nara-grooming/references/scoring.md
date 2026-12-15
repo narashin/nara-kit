@@ -57,7 +57,7 @@ Roots are probed in order — `$NARA_SKILLS_DIRS` (colon-separated, replaces the
 
 **`skill_ref_unknown` scores 0.** A check the run cannot perform is not a defect. Report it as coverage the run did not have.
 
-**Deliberately NOT caught (documented limitation):** bare backticked skill names with no `skills/` prefix and no `/nara-` invocation (e.g. a body that says `` `trending-digest` `` instead of `` `nara-trending-digest` ``). Matching bare kebab-case words against a skill list is noisy (false positives on `nara-kit`, external skills like `brainstorming`). These are left to Tier 2 — but only if the file is flagged by another signal. A file that scores 0 on signals 1-3 and carries only a bare-name drift will be missed by Tier 1. Accept this; do not add a noisy signal to chase it.
+**Deliberately NOT caught (documented limitation):** bare backticked skill names with no `skills/` prefix and no `/nara-` invocation (e.g. a body that says `` `release-watch` `` instead of `` `nara-release-watch` ``). Matching bare kebab-case words against a skill list is noisy (false positives on `nara-kit`, external skills like `brainstorming`). These are left to Tier 2 — but only if the file is flagged by another signal. A file that scores 0 on signals 1-3 and carries only a bare-name drift will be missed by Tier 1. Accept this; do not add a noisy signal to chase it.
 
 ### Score → label → routing
 

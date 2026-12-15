@@ -29,7 +29,7 @@ fluent-korean 원문의 조항을 `repair` / `full` 중 어느 모드에서 적�
 ## 파이프라인 위치
 
 ```
-초안 생성 (nara-pr / nara-rfc / nara-adr / nara-publish-spec / nara-spec-revision)
+초안 생성 (nara-pr / nara-rfc / nara-adr / nara-publish-spec)
   → naranizer  (개인 말투, 프로필 없거나 미설치면 스킵)
   → ko-prose repair  (명확성 수리, 규칙 원문 없으면 스킵)
 ```

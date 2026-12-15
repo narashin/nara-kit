@@ -1,6 +1,6 @@
 # nara-kit
 
-Agent Skills repo — 51 opinionated workflow skills by shinnara. Installed via `npx skills add narashin/nara-kit` into Claude Code and Codex.
+Agent Skills repo — 47 opinionated workflow skills by shinnara. Installed via `npx skills add narashin/nara-kit` into Claude Code and Codex.
 
 ## Structure
 
@@ -29,7 +29,7 @@ description: >-
 ```
 
 - `description` drives Claude's skill routing — be precise on USE FOR / DO NOT USE FOR
-- **User-only skills.** A skill that writes to a remote system on the user's behalf (Confluence, Jira, a release tag) is invocation-gated on both hosts: `disable-model-invocation: true` in the SKILL.md frontmatter (Claude Code) **and** `skills/<name>/agents/openai.yaml` with `policy.allow_implicit_invocation: false` (Codex ignores the SKILL.md flag). Cost: the description leaves the context, so USE FOR routing stops for that skill and the user types the slash command. Current set: `publish-spec`, `spec-revision`, `slack-to-jira`, `worklog`, `release-finalize`. `tools/check-docs.py` fails when only one surface is set. `npx skills add . --list` still finds all of them
+- **User-only skills.** A skill that writes to a remote system on the user's behalf (Confluence, Jira, a release tag) is invocation-gated on both hosts: `disable-model-invocation: true` in the SKILL.md frontmatter (Claude Code) **and** `skills/<name>/agents/openai.yaml` with `policy.allow_implicit_invocation: false` (Codex ignores the SKILL.md flag). Cost: the description leaves the context, so USE FOR routing stops for that skill and the user types the slash command. Current set: `publish-spec`, `slack-to-jira`, `worklog`, `release-finalize`. `tools/check-docs.py` fails when only one surface is set. `npx skills add . --list` still finds all of them
   - Exception: `nara-explain` stays auto-routed although it can publish a page. Its publish step exists only when a user-level `~/.claude/overrides/nara-explain.md` is present (never shipped, never in this repo), and it runs only on an explicit yes in that run. Writing a local explanation is the skill's main job; gating the whole skill for an optional, per-run-confirmed side effect would cost its routing for nothing
 - Body: steps, modes, rules. Reference files via relative links: `[label](references/file.md)`
 - Keep body actionable — Claude executes this, not humans
@@ -184,7 +184,7 @@ A trap hit in practice:
 **Renaming a skill is breaking:** consumers keep the old copy under the old name; they must remove it and reinstall.
 
 **Verify after release (consumer side):**
-- `ls ~/.claude/skills | grep -c '^nara-'` → 50 (+ `naranizer` = 51)
+- `ls ~/.claude/skills | grep -c '^nara-'` → 46 (+ `naranizer` = 47)
 - Run a quick smoke test of the changed skill in a fresh session
 
 Note: `claude-mem:version-bump` no longer applies — there are no manifests to bump.

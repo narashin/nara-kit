@@ -129,4 +129,4 @@ CronCreate 잡은 **7일 후 자동 만료**되므로 self-renew가 필요하다
 CronCreate(cron="47 8 * * *", prompt="/nara-release-watch", durable=true, recurring=true)
 ```
 
-CronCreate는 dedup하지 않는다 — 호출마다 새 job ID를 만든다. 재등록할 때는 **반드시 `CronList` → `CronDelete` → `CronCreate`** 순서로. 단순 재생성은 중복 크론(하루 DM 2번)을 만든다. 상세 패턴은 `nara-trending-digest`의 Step 0 참조.
+CronCreate는 dedup하지 않는다 — 호출마다 새 job ID를 만든다. 재등록할 때는 **반드시 `CronList` → `CronDelete` → `CronCreate`** 순서로. 단순 재생성은 중복 크론(하루 DM 2번)을 만든다. 지울 대상은 prompt에 `nara-release-watch`가 들어간 job 전부다. 갱신은 실행 맨 앞에서 결과와 상관없이 한다: 수집이나 배달이 실패해도 스케줄은 살아 있어야 한다.

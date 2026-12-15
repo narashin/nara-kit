@@ -3,7 +3,7 @@ name: nara-release-watch
 description: >-
   Poll a watchlist of GitHub repos, report what shipped without judging it, and queue each item; then judge the accumulated queue weekly for what is worth distilling.
   USE FOR: "release watch", "watchlist 확인", "새 릴리즈", "릴리즈 감시", "release digest", "증류할 거 있나".
-  DO NOT USE FOR: 모르는 repo 발견 (→ nara-trending-digest), 라이브러리 문서 (→ Context7), 스킬 개선 (→ nara-skill-forge).
+  DO NOT USE FOR: 모르는 repo 발견, 라이브러리 문서 (→ Context7), 스킬 개선 (→ nara-skill-forge).
 ---
 
 # release-watch — 알림(watch)과 증류 판정(digest)의 2단계

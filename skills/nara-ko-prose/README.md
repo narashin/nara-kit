@@ -23,7 +23,7 @@ output style로 켤 필요는 없다. 파일이 디스크에 있으면 이 스�
 
 - Claude Code: `/nara-ko-prose`
 - Codex: `$nara-ko-prose`
-- 자동: `nara-pr`, `nara-rfc`, `nara-adr`, `nara-publish-spec`, `nara-spec-revision`이 초안 생성 후 post-pass로 부른다
+- 자동: `nara-pr`, `nara-rfc`, `nara-adr`, `nara-publish-spec`이 초안 생성 후 post-pass로 부른다
 - 또는 자연어 트리거 (아래 USE FOR 키워드)
 
 ## 모드

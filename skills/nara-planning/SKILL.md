@@ -26,7 +26,7 @@ description: >-
    | 대체·외부 의존 점검 칸이 미결 | `nara-grill` (integration-probes) | 표별 빈칸 수, 확정 칸은 [bundle-format](references/bundle-format.md#조건부-점검)의 자리로 |
    | 확정된 범위로 AC가 필요 | `nara-ac-draft` | `docs/requirements.md` 경로, AC 수, `[UNVERIFIED]` 수 |
    | 근거 원장이나 문서에 `<!-- src: -->` 마커가 달린 수치가 있음 | `nara-claim-audit` | 판정별 건수, `mismatch`·`mapping_failure`는 미결로 |
-   | 화면 후보 또는 A/B 결정 | `nara-design-studio` / `nara-prototype` | 산출물 경로, 고른 안 |
+   | 화면 후보 결정 | `nara-design-studio` | 산출물 경로, 고른 안 |
 
    근거가 **비어 있는 것**과 근거가 **다른 쪽을 가리키는 것**은 다르게 다룬다. 비어 있으면(문제의 근거, 기준선 데이터, 이해관계자 의견이 없음) 고를 선택이 아니라 모르는 사실이므로 grill로 보내지 않고 Core Rule 4대로 사용자가 직접 구해 올 것으로 안내한다. 반대로 새 근거가 PRD의 문제 정의와 어긋나거나 다른 문제를 가리키면, 문제를 그대로 둘지 바꿀지 넓힐지는 지금 고를 수 있는 선택이다. 이때는 무엇이 어떻게 어긋나는지 설명하고 그 선택을 grill로 먼저 묻는다. 데이터를 기다리는 것보다 지금 내릴 수 있는 결정을 앞에 둔다. 대체·외부 의존 점검 칸은 비어 있어도 grill로 보낸다. 그 표는 대부분 코드에서 찾는 사실이라 사용자에게 구해 오라고 할 일이 아니다.
 
