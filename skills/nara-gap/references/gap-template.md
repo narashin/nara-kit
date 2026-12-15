@@ -15,6 +15,14 @@
 - P2 Missing (Low): {N}
 - Verbatim 항목: {N} (rubric §1 처리 대상 항목 수 — pre-scan에 의해 exact match 검증된 항목)
 - Needs Confirm: {N} (정족수 {N} — §4)
+- 실행 증거: run {N} / static {N} (P0 static {N}) — rubric §3-sexies
+
+## Execution Evidence
+- 명령: `{테스트 명령 원문}`
+- 종료 상태: {N}
+- 출력: `{판정에 쓴 줄}`
+
+테스트를 돌리지 못했으면 명령 대신 이유와 사람이 돌릴 명령을 적는다.
 
 ## Evidence Audit (`--verify` 전용 — rubric §3-quater)
 | Cited Evidence | 해석 결과 | 판정 영향 |
@@ -32,7 +40,7 @@ rubric §3-bis 판정 범위에 따라 요구사항 원문이 지목하지 않�
 ## Detail
 
 ### Implemented
-| ID | Priority | Requirement | Quote (req원문) | Evidence (파일:라인) | Verbatim? | Why (선택, DD-ID 인용) |
+| ID | Priority | Requirement | Quote (req원문) | Evidence (파일:라인 + `[run]` 테스트 이름 \| `[static]`) | Verbatim? | Why (선택, DD-ID 인용) |
 
 ### Partial
 | ID | Priority | Requirement | Done | Remaining | Evidence |
@@ -57,6 +65,7 @@ reviewer context로 합류한 항목 (rubric §7 Tradeoffs/Open Q[confirm])은 P
 1. {P0 미구현 우선}
 2. {P1 미구현}
 3. {Needs Confirm 항목 user 확인 요청}
+4. {P0인데 `[static]`인 항목: 실행 증거 없음 — 테스트 추가 또는 `/nara-qa-sheet`}
 ```
 
 ## 컬럼 작성 룰
@@ -88,8 +97,9 @@ reviewer context로 합류한 항목 (rubric §7 Tradeoffs/Open Q[confirm])은 P
 ## Gate 출력 룰
 
 `Gate:` 필드는 hard rule:
-- P0 Missing = 0 AND score ≥ 80 → `✅ review-ready`
+- P0 Missing = 0 AND 테스트가 실패한 P0 = 0 AND score ≥ 80 → `✅ review-ready`
 - P0 Missing ≥ 1 → `❌ blocked by P0 ({N}건)`
+- P0 항목을 다루는 테스트가 이번 실행에서 실패 → `❌ blocked by P0 ({N}건)`. `{N}`은 P0 Missing과 테스트가 실패한 P0를 합친 수다 (rubric §3-sexies)
 - P0 Missing = 0 AND score < 80 → `⚠️ score {N} — {사유}`. `{사유}`는 분자에 **온전히 들어가지 않은** 항목(`Needs Confirm`·`Unknown`은 전부, `Partial`은 남은 0.5) 중 최고 우선순위로 적는다: P0가 섞여 있으면 `P0 확인 필요`, P1뿐이면 `P1 보완 권장` — P0 항목이 `Needs Confirm`·`Partial`에 있으면 `P0 확인 필요`, P1뿐이면 `P1`. "P1 보완 권장"을 고정 출력하면 실제 블로커가 P0일 때 산출물이 사실과 어긋난다
 
 `Critical (P0) Missing` 섹션은 P0 Missing 0건이어도 헤더 출력 (`(없음)` 표기). 가시성 유지.

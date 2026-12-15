@@ -100,7 +100,7 @@ The table lives in `evals/<skill>/validation.yaml` (`right:` / `wrong:` keyed by
 
 Keep examples inside a SKILL.md and its `references/` in a different domain from the suite's fixtures. When the skill's own example matches the fixture case, a passing task shows the example was copied, not that the rule works.
 
-Reference suite: `evals/nara-gap/validation.yaml` — 8/8 discriminate. Run artifacts land in `results/` (gitignored).
+Reference suite: `evals/nara-gap/validation.yaml` — 9/9 discriminate. Run artifacts land in `results/` (gitignored).
 
 ## Workflow Architecture
 
