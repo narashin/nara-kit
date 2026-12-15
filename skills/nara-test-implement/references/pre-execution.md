@@ -1,18 +1,16 @@
-# test-implement — Pre-execution Gate
+# test-implement — Implementation Plan
 
-골든 샘플 읽은 직후, 첫 테스트 코드 작성 전 plan 출력 + 승인.
+골든 샘플을 읽은 직후, 첫 테스트 코드를 쓰기 전에 plan을 출력한다. 승인을 기다리지 않고 바로 첫 도메인을 구현한다. 사용자는 결과와 plan을 함께 보고 고친다.
 
-## 절차
+## Plan에 적는 것
 
-1. Implementation Plan 출력:
-   - 도메인 순서 표 (High → Medium → Low, dependency-first 반영)
-   - 각 도메인별 예상 테스트 파일 경로
-   - 사용할 mock/fixture/assertion 패턴 (golden sample 인용)
-   - 예상 신규 파일 수 vs 기존 파일 수정 수
-2. 승인 질문 (선택지 질문 도구가 있으면 그것으로, 없으면 채팅으로 묻고 턴을 끝낸다): "이 순서/패턴대로 진행할까요?"
-3. 승인 후에만 코드 작성 진행.
+- 도메인 순서 표 (High → Medium → Low, dependency-first 반영)
+- 각 도메인별 예상 테스트 파일 경로
+- 사용할 mock/fixture/assertion 패턴 (golden sample 인용)
+- 예상 신규 파일 수 vs 기존 파일 수정 수
 
-## Skip 조건
+시나리오가 도메인 1개 + 신규 파일 1개면 1줄 요약으로 줄인다.
 
-- 사용자가 `--auto` / "go" / "approved" 명시
-- 시나리오 1개 도메인 + 신규 파일 1개 → 1줄 요약 후 진행 가능
+## 묻는 경우
+
+프로젝트에 테스트가 하나도 없어 골든 샘플을 읽을 수 없을 때. 테스트 파일 위치와 패턴이 이 프로젝트의 첫 관례가 되므로, 제안 하나를 붙여 한 번 묻고 멈춘다. 사용자가 미리 진행하라고 했으면 제안대로 진행하고 그 사실을 보고에 적는다.

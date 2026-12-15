@@ -19,4 +19,4 @@ to `N/A — benchmark-only`.
 
 `"nara-plan 강화해줘"` → Phase 0 check + gate → author 3 tasks → EPT run (task-2
 grader fails) → snapshot, add one rule, re-grade with a fresh subagent, others
-hold → kept → iter 2 clean → converged → 🛑 STOP, present diff, await commit.
+hold → kept → iter 2 clean → converged → 🛑 STOP, present diff, commit the converged result.

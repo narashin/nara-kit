@@ -93,8 +93,8 @@ points, discretionary fills). Record per-task scores as the ratchet baseline.
 "고치지 마", "평가만", "benchmark only"), STOP here: report Phases 0-3, mark
 Fix/Convergence lines `N/A — benchmark-only`, change nothing.
 
-🔴 CHECKPOINT — otherwise present the baseline report + planned fix themes; wait
-for user approval before Phase 4.
+Otherwise print the baseline report + planned fix themes and go straight to
+Phase 4. Do not wait for approval: the ratchet restores any fix that regresses.
 
 ## Phase 4: Fix (Ratcheted)
 
