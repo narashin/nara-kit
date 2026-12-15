@@ -9,7 +9,7 @@
 | Step count | Tool-call / decision-step count | Instruction waste indicator |
 | Duration | Executor's duration_ms (or wall clock, see [prompt-target](prompt-target.md#metrics-without-usage-metadata)) | Cognitive load proxy |
 | Retry count | Same decision redone count | Instruction ambiguity signal |
-| Unclear points | Executor enumerates as bullets | Qualitative improvement material |
+| Unclear points | Executor lists them in the notes turn, after the deliverable | Qualitative improvement material |
 | Discretionary fill-ins | Decisions not fixed by instruction | Surfaces implicit specification |
 
 **Weighting**: Qualitative (unclear points / discretionary fill-ins) is primary, quantitative (time / step count) is auxiliary.

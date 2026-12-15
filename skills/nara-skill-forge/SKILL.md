@@ -65,15 +65,15 @@ rule) is a false proxy — fix or drop it before Phase 2.
 For each task in `evals/<name>/tasks/*.yaml`:
 
 1. Read task `inputs.prompt`.
-2. Dispatch a fresh subagent per run with: the skill's SKILL.md as context, the
-   task prompt as the scenario, and `inputs.files` read from `fixtures/`. Run
-   each task **twice** (two fresh subagents) — one run is noisy signal; if the
-   two disagree on any grader, treat that task as unresolved, not passed.
-   Shape each dispatch with the [executor contract](references/executor-contract.md).
-3. Collect per run: output text, `tool_uses`, `duration_ms`, self-reported
-   unclear points + discretionary fills. Metrics come from the result's usage
-   metadata; without it (e.g. Codex), use a self-reported tool-call count (request it
-   in the dispatch prompt) and `duration_ms: 0` noted as `duration: unmeasured`.
+2. Dispatch a fresh subagent per run in a copied workspace, with the task prompt
+   as an ordinary user request and the graders withheld: the
+   [executor contract](references/executor-contract.md). Run each task **twice**
+   (two fresh subagents) — one run is noisy signal; if the two disagree on any
+   grader, treat that task as unresolved, not passed.
+3. Collect per run: output text, `tool_uses`, `duration_ms`, and the unclear points
+   + discretionary fills from the contract's notes turn. Metrics come from the
+   result's usage metadata; without it (e.g. Codex), use the notes turn's tool-call
+   count and `duration_ms: 0` noted as `duration: unmeasured`.
 
 Save each run's outputs as `results/forge-iter-N-run{1,2}.json`: one JSON object
 mapping task id to the output text.

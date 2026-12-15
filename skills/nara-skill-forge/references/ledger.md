@@ -7,7 +7,7 @@ Maintain a cumulative list of failure modes across iterations. Without it, each 
 ```
 - **Pattern name**: short descriptive handle (not "ambiguous X"; prefer "over-eager template application when skip clause is absent")
   - Example: <representative Issue wording from some iter>
-  - General Fix Rule: <the class-level rule from that iter's structured reflection>
+  - General Fix Rule: <the class-level rule the caller writes from that iter's notes turn>
   - Seen in: iter N, iter M, ...
 ```
 
