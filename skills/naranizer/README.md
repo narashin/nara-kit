@@ -13,7 +13,7 @@ Rewrite AI-drafted Korean text (Slack messages, review comments, announcements) 
 ## 언제 쓰나
 
 - **USE FOR:** "나라나이저", "naranize", "내 말투로", "내 스타일로 바꿔", "말투 프로필 만들어", "말투 프로필 갱신", "humanizer", "윤문", "AI 티 제거", "한국어 자연스럽게", "humanize".
-- **DO NOT USE FOR:** 맥락 모르는 독자용 재구성 (use nara-rewrite), 생략된 조사·어미 복원 (use nara-ko-prose), 영어 텍스트, 내용 요약·사실 수정 (문체만 다룸), 번역, 코드 리뷰 (use nara-code-review).
+- **DO NOT USE FOR:** 생략된 조사·어미 복원 (use nara-ko-prose), 영어 텍스트, 내용 요약·사실 수정 (문체만 다룸), 번역, 코드 리뷰 (use nara-code-review).
 
 ## 더 보기
 

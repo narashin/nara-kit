@@ -3,7 +3,7 @@ name: nara-planning
 description: >-
   Own one feature's planning bundle (a folder under docs/product/: PRD, evidence ledger, decision log, conditional policy/flow/IA docs) and drive it by its coverage table. Each run picks the first open required item, does its own part, and offers the next skill (grill, ac-draft, claim-audit) to run in the same session on consent. Never invents interview results, numbers, policy, priorities, dates, or owners.
   USE FOR: "기획 시작", "기능 기획", "기획서 써줘", "요구사항 정의서", "스토리보드", "PRD 써줘", "기획 이어서", "인터뷰 정리", "근거 정리", "정책 정리", "권한·상태 전이 정리", "IA 정리", "KPI 정의", "planning".
-  DO NOT USE FOR: 방향·마일스톤이 아직 없음 (→ nara-roadmap), 결정 하나만 찔러보기 (→ nara-grill), AC만 필요 (→ nara-ac-draft), 코드 작업 분할 (→ nara-plan), 기술 결정 문서 (→ nara-rfc, nara-adr), Confluence 게시 (→ nara-publish-spec).
+  DO NOT USE FOR: 결정 하나만 찔러보기 (→ nara-grill), AC만 필요 (→ nara-ac-draft), 코드 작업 분할 (→ nara-plan), 기술 결정 문서 (→ nara-rfc, nara-adr), Confluence 게시 (→ nara-publish-spec).
 ---
 
 # nara-planning: 기능 기획 묶음과 다음 단계
@@ -22,7 +22,6 @@ description: >-
 
    | 빈 칸의 성격 | 맡는 스킬 | 돌아와서 기록할 것 |
    |---|---|---|
-   | 방향·마일스톤이 없음 | `nara-roadmap` | 범위·비범위 후보 (합의된 것만 확정) |
    | 사용자만 정할 선택이 남음 (범위, 기준값, 우선순위, 예외 처리 방식) | `nara-grill` | `confirmed` 결정을 결정 로그로. `pending`은 미결 유지 |
    | 대체·외부 의존 점검 칸이 미결 | `nara-grill` (integration-probes) | 표별 빈칸 수, 확정 칸은 [bundle-format](references/bundle-format.md#조건부-점검)의 자리로 |
    | 확정된 범위로 AC가 필요 | `nara-ac-draft` | `docs/requirements.md` 경로, AC 수, `[UNVERIFIED]` 수 |
@@ -118,7 +117,7 @@ status 블록 다음 줄이 응답의 마지막 줄이다. 남의 몫이면 "이
 | 트리거 | 대응 |
 |---|---|
 | 기획할 대상도 묶음도 없음 | 무엇을 기획할지 한 질문만 하고 멈춘다 |
-| 방향 자체가 없음 (무엇을 할지 모름) | 묶음을 만들지 않고 `nara-roadmap`을 묻는다 |
+| 방향 자체가 없음 (무엇을 할지 모름) | 묶음을 만들지 않고 무엇을 이루려는지 한 질문만 하고 멈춘다 |
 | 사용자가 수치·정책·일정을 채워 달라 함 | 근거가 없으면 `[가정]` 라벨로만 쓰고 표 상태는 `가정`. 기준선처럼 측정해야 아는 값은 가정으로도 채우지 않고 `미결` |
 | 근거 파일에 실명·연락처·계정이 있음 | 원장에 옮기지 않는다. `참가자 A`처럼 익명으로 바꿔 요약하고 원문은 저장소 밖에 두라고 안내 |
 | 원문 파일이 저장소 안에 있고 git이 추적 중 | 기록 전에 멈추고 알린다. 지우거나 이력을 고치는 일은 하지 않는다 |

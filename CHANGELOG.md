@@ -50,7 +50,6 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 
 ### Changed
 - `nara-implement`가 전략 승인을 기다리지 않는다. 실행 모드와 TDD 여부를 정해 `## Strategy`에 이유와 함께 적고 바로 구현하며, 수정 전에 묻는 것은 사람이 정할 결정(계획 전제와 코드의 충돌, 사라지는 기존 동작, 요청에도 코드에도 없는 사실)뿐이다. 그 대신 동작이 바뀌는 변경은 코드를 쓰지 않은 검증자 서브에이전트가 완료 조건을 깨뜨려 보고 조건마다 `proven | broken | unverifiable`을 명령·종료 상태·출력과 함께 돌려주며, `Pass`는 그 실행 증거로만 낸다. 공통 규칙은 `nara-now/references/proceed-and-prove.md`(진행과 증명 계약)에 두었다. `Pass`면 유닛마다 커밋 하나를 남기고(메시지 형식은 프로젝트 규칙, 없으면 `nara-commit` 형식), push와 PR은 하지 않는다. 사용자나 호출한 스킬이 커밋을 모아 달라고 하면 staged에서 멈춘다. **동작 변경**: "구현해줘" 뒤에 전략 승인 질문이 더 오지 않고, 통과한 유닛은 커밋된다.
-- `nara-deliver`가 리뷰를 통과한 변경을 커밋 하나로 남기고 멈춘다. 구현 단계에서는 커밋을 모으고 리뷰 뒤에 한 번 커밋한다. push와 PR은 하지 않는다. **동작 변경**: 마지막 줄이 `DELIVER_RESULT: staged`에서 `DELIVER_RESULT: committed <해시>`로 바뀌었다. 이 줄을 읽는 스케줄러는 고쳐야 한다.
 - `nara-gap`이 프로젝트 테스트를 실행마다 한 번 돌려 실행 증거를 남긴다. `Implemented` 항목마다 이번 실행에서 통과한 테스트가 다루면 `[run]`, 아니면 `[static]`을 붙이고, 다루는 테스트가 실패한 항목은 `Partial`로 내린다. **동작 변경**: P0 항목의 테스트가 실패하면 Missing이 없고 점수가 80 이상이어도 Gate가 `❌ blocked by P0`이다. 전에는 테스트를 돌리지 않았고 그런 경우 `✅ review-ready`였다. `[static]`은 점수와 Gate를 바꾸지 않는다. gap.md에 `## Execution Evidence` 절과 Summary의 `실행 증거` 줄이 생긴다.
 - `nara-test-implement`가 구현 계획 승인을 기다리지 않는다. 계획을 출력하고 첫 도메인으로 간다. 프로젝트에 테스트가 하나도 없어 관례를 새로 정해야 할 때만 묻는다.
 - `nara-skill-forge`가 기준선 보고 뒤 승인을 기다리지 않고 수정 단계로 간다. 나빠진 수정은 ratchet이 되돌린다. 벤치마크만 해 달라는 요청에서 멈추는 것은 그대로다.
@@ -63,13 +62,14 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - `nara-explain`: 사용자가 영상을 원하면 대본도 영상도 만들지 않고, 대상과 범위만 정해 `nara-video`로 넘긴다. 대본은 영상 쪽 사정(장면 길이, 자막 한 줄 길이)에 묶여 있어서 쓰는 곳과 확인하는 곳을 `nara-video` 한 곳에 둔다. 코드에서 확인한 사실만 쓰는 explain의 규칙은 `nara-video`가 링크해 따른다. `nara-flow-map`의 "지도 없이 영상 파일만" 요청도 `nara-video`를 가리킨다. 이 인계를 확인하는 평가 task를 `nara-explain`에 더했다.
 
 ### Removed
+- **`nara-deliver`, `nara-rewrite`, `nara-roadmap`을 없앴다.** 회사 머신 65일 세션 기록(Claude Code 547개)에서 세 스킬 모두 호출 0회였다. `nara-planning`은 방향이 없을 때 roadmap 대신 무엇을 이루려는지 한 질문만 하고 멈춘다. **동작 변경**: 세 명령이 더 없다. 소비자 쪽은 옛 복사본을 지우고 재설치한다.
 - **`nara-wt`, `nara-merge-conflict`를 없앴다.** worktree는 셸의 `wt` 헬퍼를 직접 쓰고, 충돌 해결은 스킬 없이 한다. **동작 변경**: `/nara-wt`, `/nara-merge-conflict`가 더 이상 없다.
 - **`nara-incident-fix`를 `nara-implement`에 합쳤다.** 장애 수정 요청에 `docs/incident-report.md`가 있으면 implement가 리포트를 요구사항으로 삼아 TDD로 고치고(재현 조건이 먼저 red), 독립 검증자가 재현 조건으로 판정한 뒤 커밋한다. 리포트의 Proposed Fix 중 저장소 밖의 일은 완료 조건에서 빼고 사람 할 일로 넘긴다. 리포트가 없으면 `/nara-incident`를 먼저 안내한다. **동작 변경**: `/nara-incident-fix` 대신 `/nara-implement`를 부른다.
 - **`nara-empirical-prompt-tuning`을 `nara-skill-forge`에 합쳤다.** 스킬이 아닌 프롬프트(CLAUDE.md 절, 규칙 파일, 서브에이전트 프롬프트)는 forge가 eval 과제 대신 시나리오와 `[critical]` 체크리스트로 같은 단계를 돈다(`references/prompt-target.md`). 실행자 계약, 평가 축, 실패 패턴 장부는 forge로 옮겼고, forge의 스킬 실행도 같은 실행자 계약을 쓴다. **동작 변경**: `/nara-empirical-prompt-tuning` 대신 `/nara-skill-forge`를 부른다.
 - **`nara-humanizer`를 `naranizer`에 합쳤다.** 말투 요청 없이 "자연스럽게", "AI 티 제거"를 부탁하면 naranizer가 프로필 없이 humanize 모드로 돈다. 41개 패턴 파일은 naranizer로 옮겼고, transform의 앞 단계도 같은 파일을 읽는다(형제 스킬 링크가 없어져 단독 설치에서도 돈다). **동작 변경**: `/nara-humanizer` 대신 `/naranizer`를 부른다.
 - 소비자 쪽: 재설치로는 옛 복사본이 지워지지 않는다. `~/.agents/skills/`에서 다섯 디렉터리를 치우고 `~/.claude/skills/`의 링크를 지운 뒤 재설치한다.
 - waza 의존을 없앴다. `tools/eval-fixture.py`가 직접 채점하고(`validate`, 새 `grade` 명령), `nara-skill-forge`는 정적 점검과 채점을 외부 도구 없이 한다. 채점 규칙은 없애기 전에 `waza grade` 0.42.5와 49개 스위트의 정답표로 대조했다(370건, 차이 0건). `.waza.yaml`과 한 번도 측정하지 못한 eval CI 워크플로도 지웠다. `probe`·`fill` 하위 명령은 사라졌다.
-- `nara-commit` 스킬을 없앴다. 커밋은 이제 `nara-implement`와 `nara-deliver`가 검증 뒤에 직접 하고, 메시지 형식은 프로젝트 규칙을 따른다(없으면 `<티켓 키> <type>: <subject>`). 이미 설치한 사용자는 `~/.agents/skills/nara-commit`과 `~/.claude/skills/nara-commit` 링크를 직접 지워야 한다. **breaking**: `/nara-commit` 호출이 사라진다.
+- `nara-commit` 스킬을 없앴다. 커밋은 이제 `nara-implement`가 검증 뒤에 직접 하고, 메시지 형식은 프로젝트 규칙을 따른다(없으면 `<티켓 키> <type>: <subject>`). 이미 설치한 사용자는 `~/.agents/skills/nara-commit`과 `~/.claude/skills/nara-commit` 링크를 직접 지워야 한다. **breaking**: `/nara-commit` 호출이 사라진다.
 
 ### Fixed
 - `nara-video`가 캡처를 주며 PR·데모·설명 영상을 원하는 요청을 evidence(캡처를 그대로 이어 붙임)로 좁히지 않고 explainer로 만든다. 캡처마다 볼 곳으로 확대하고 강조 표시와 아이콘, 내레이션, 배경음악을 얹는다. evidence는 꾸밈 없이 이어 붙이라고 할 때만 쓴다

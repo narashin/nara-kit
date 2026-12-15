@@ -1,6 +1,6 @@
 # nara-kit
 
-Agent Skills repo — 54 opinionated workflow skills by shinnara. Installed via `npx skills add narashin/nara-kit` into Claude Code and Codex.
+Agent Skills repo — 51 opinionated workflow skills by shinnara. Installed via `npx skills add narashin/nara-kit` into Claude Code and Codex.
 
 ## Structure
 
@@ -51,7 +51,7 @@ All nara-kit skills follow the shared output contract: [skills/nara-now/referenc
 - Escalation uses `→ ESCALATE:` prefix
 - Errors use `❌ 실패:` block
 
-The pointer line is the only per-skill reference: do not copy the contract's rules into a SKILL.md. A skill whose body deliberately differs (for example nara-rewrite returns the rewrite itself, not a receipt) says so in its body; the pointer line already states that the body wins.
+The pointer line is the only per-skill reference: do not copy the contract's rules into a SKILL.md. A skill whose body deliberately differs (for example naranizer returns the rewritten text itself, not a receipt) says so in its body; the pointer line already states that the body wins.
 
 ## Eval Structure
 
@@ -106,7 +106,7 @@ Reference suite: `evals/nara-gap/validation.yaml` — 9/9 discriminate. Run arti
 
 **There is no router skill.** Skills are invoked directly (`/nara-<name>`); `nara-now` reads the session state and names the next command. The four meta-skills that used to own the flow (`workflow-orchestrator`, `workflow-dev-mode`, `workflow-doc-mode`, `workflow-viz`) were removed on 2026-08-14 after measurement showed **1 invocation in 60 days combined** (three of them zero) against `nara-now` at 74. They took no input and only said what to run next, and nobody called them.
 
-The one exception is `nara-deliver` (2026-12-03): it takes one requirement source and runs the development order below in one session, stopping at a local commit (it never pushes or opens a PR). It is an executor with a concrete input, meant for scheduled `--auto` runs, not a router. Do not add another skill that only routes.
+`nara-deliver` (2026-12-03), which ran the development order below for one requirement source in one session, was removed on 2026-12-15 with no invocation in 65 days. Do not add a skill that only routes.
 
 Recommended order:
 
@@ -184,7 +184,7 @@ A trap hit in practice:
 **Renaming a skill is breaking:** consumers keep the old copy under the old name; they must remove it and reinstall.
 
 **Verify after release (consumer side):**
-- `ls ~/.claude/skills | grep -c '^nara-'` → 53 (+ `naranizer` = 54)
+- `ls ~/.claude/skills | grep -c '^nara-'` → 50 (+ `naranizer` = 51)
 - Run a quick smoke test of the changed skill in a fresh session
 
 Note: `claude-mem:version-bump` no longer applies — there are no manifests to bump.

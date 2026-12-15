@@ -3,7 +3,7 @@ name: nara-ko-prose
 description: >-
   Repair Korean prose in shared artifacts (PR, RFC, ADR, Confluence): restore dropped particles and endings, complete noun-phrase sentence breaks, replace em-dashes. Reads the installed snflkd/fluent-korean (MIT) rules.
   USE FOR: "ko-prose", "한국어 다듬어", "문장 완결해", "조사 빠진 것 고쳐", "공유 문서 한국어 정리".
-  DO NOT USE FOR: 맥락 모르는 독자용 재구성 (nara-rewrite), AI 티 제거 (naranizer humanize 모드), 개인 말투 (naranizer), 커밋 메시지·변수명·주석·로그, 영어 텍스트, 사실 교정.
+  DO NOT USE FOR: AI 티 제거 (naranizer humanize 모드), 개인 말투 (naranizer), 커밋 메시지·변수명·주석·로그, 영어 텍스트, 사실 교정.
 license: MIT
 ---
 

@@ -1,6 +1,6 @@
 # nara-kit skills
 
-**54 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
+**51 skills**, grouped below. Invoke explicitly (`/nara-<skill>`, Codex는 `$nara-<skill>`) or via natural-language trigger (each skill's `USE FOR` keywords). 흐름상 다음에 뭘 할지는 `nara-now`가 알려준다.
 
 ← Back to [root README](../README.md).
 
@@ -19,7 +19,6 @@
 | `nara-research` | Compare external prior art for one pending decision, or distill a source skill/repo into keep/adapt/omit (every source pinned to a revision) → `docs/research/*.md` / 결정 하나를 위한 외부 선행 사례 비교 또는 남의 스킬·repo 증류. 제안만, 적용은 skill-forge·adr |
 | `nara-ask-repo` | Answer one concrete question about a repo's behavior — this repo, another checkout, or a remote GitHub repo pinned to a commit — read-only, `path:line` beside every claim / 저장소 동작 질문 하나에 근거로 답한다 (값 출처·존재 여부·영향 범위·책임 위치, 다른 저장소도) |
 | `nara-planning` | Own one feature's planning bundle (`docs/product/<slug>/`: PRD, evidence ledger, decision log, conditional policy/flow/IA) and drive it by a coverage table; offers grill/ac-draft/claim-audit in-session on consent / 기능 기획 묶음 소유 + 커버리지 표로 다음 단계 안내·이어 가기 |
-| `nara-roadmap` | Turn an unclear situation into a constraint-aware roadmap: frontier-round interview, fixed/negotiable/unknown constraints, milestones with completion evidence, recurring ops apart, no-go is a valid end; chat by default, saved on request / 불분명한 상황 → 제약 기반 로드맵 (repo 없는 기획도). 대화 기본, 요청 시 `docs/plan/roadmap-*.md` |
 | `nara-plan` | Split a spec into independently verifiable vertical work units → `docs/plan.md` / 스펙을 독립 검증 가능한 수직 작업 단위로 분할 |
 | `nara-rfc` | Write RFC document in Korean Markdown / RFC 문서 작성 |
 | `nara-adr` | Architecture Decision Record / 아키텍처 결정 기록 |
@@ -34,7 +33,6 @@
 | Skill | Description / 설명 |
 |-------|---------------------|
 | `nara-implement` | Gated code implementation, incident-report fixes included (strategy stated, not approved → TDD option → verify → independent verifier → commit the unit, never push or open a PR) — 구현 단계 / 검증 게이트 구현, 장애 리포트 기반 수정 포함 (전략은 묻지 않고 기록·TDD 옵션·독립 검증자·유닛 커밋, PR 없음) |
-| `nara-deliver` | One requirement source (Jira, wiki, URL) → readiness → plan → implement → gap → code-review → commit, never opens a PR; `--auto` for scheduled runs / 요구사항 하나를 리뷰된 커밋까지 (PR 없음, 스케줄은 `--auto`) |
 | `nara-incident` | Structured incident analysis report with red-capable reproduction gate (no code changes; the fix runs in `nara-implement`) / 재현 게이트 기반 장애 분석 리포트 (코드 수정 없음, 수정은 `nara-implement`) |
 
 ### 검증 / Verify
@@ -92,7 +90,6 @@
 | `nara-video` | Korean MP4 (and PR-ready GIF) from screenshots or a recording: burned-in captions and synthetic-voice notice, pre-encode layout check, contact sheet and sentence timing table / 캡처·녹화를 자막 붙은 한국어 영상으로 |
 | `naranizer` | Rewrite AI-drafted Korean text into the user's own measured style from a local profile (register auto-detect, fact-preserving); without a persona, detect and remove Korean AI writing patterns (KatFishNet-based, 41 patterns) / 실측 프로필 기반 개인 말투 변환 + 페르소나 없는 AI 티 제거(humanize) |
 | `nara-ko-prose` | Repair Korean prose in shared artifacts — restore dropped particles/endings, complete noun-phrase sentence breaks, replace em-dashes. Applies snflkd/fluent-korean (MIT) by reading the installed rules file; ships no copy / 공유 문서 한국어 명확성 수리 |
-| `nara-rewrite` | Meaning-preserving rewrite for a reader without the context (Korean/English): modality, intensity, tense and evidence kept; returns one clean rewrite, `review` mode returns findings / 맥락 모르는 독자용 의미 보존 재작성 (재작성 한 벌만, review는 지적만) |
 
 ### 세션·툴킷 / Session & Toolkit
 
@@ -138,7 +135,7 @@ Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron,
 
 > 2026-08-14: 흐름을 소유하던 메타 스킬 4종(`orchestrator`·`dev-mode`·`doc-mode`·`viz`)을 제거했다. 실사용 측정 결과 60일간 합계 1회 호출(3종은 0회)이었던 반면, 실제로 도는 것은 개별 스킬 직접 호출과 `nara-now`(74회)였다. 입력 없이 다음 할 일만 안내하는 스킬은 아무도 부르지 않는다는 것이 측정의 결론이다. `dev-mode`가 들고 있던 Implementation Notes Gate 계약은 `nara-implement`로 이관됐다.
 >
-> 2026-12-03: `deliver`는 예외다. 요구사항 원본 하나를 받아 아래 개발 흐름(ac-draft부터 code-review까지)을 한 세션에서 실행하고 커밋에서 멈춘다(PR은 열지 않는다). 안내가 아니라 실행이고, 스케줄로 `--auto`를 붙여 돌리는 용도다.
+> 2026-12-15: 개발 흐름을 한 세션에 대신 돌리던 `deliver`(2026-12-03)는 65일간 0회 호출이라 제거했다.
 
 > 아래 다이어그램·표의 스킬 이름은 짧은 표기 — 실제 설치·호출명은 `nara-<name>` (예: `gap` = `nara-gap`).
 
@@ -164,7 +161,7 @@ flowchart LR
     style RF fill:#c8e6c9,stroke:#388e3c,stroke-width:2px
 ```
 
-- **진입**: `ac-draft`. 외부 원본이 있으면 가져와 옮기고, 한 줄 의도면 초안을 쓴다. AC Gate 통과 후 아래 순서. 원본이 있고 끝까지 한 번에 가려면 `deliver`가 이 순서를 대신 돌린다(retro는 하지 않는다).
+- **진입**: `ac-draft`. 외부 원본이 있으면 가져와 옮기고, 한 줄 의도면 초안을 쓴다. AC Gate 통과 후 아래 순서.
 - **조건부 satellites**: `grill`(large/greenfield 설계 검증), `gap`(brownfield 인수인계 — 구현 전 진행률 파악이 먼저 필요할 때만), `adr`(구조 결정 시), impl-notes(medium/large — `nara-implement`가 소유). `small`/bugfix는 전부 skip하고 5단계 직행.
 - **verify는 2-track**: 코드 AC는 `gap`(이 시점에 `gap.md` 생성+판정 1회), `browser-visible: yes` AC는 `browser-verify`(런타임 증거 기반 축별 판정). 두 트랙이 판정 못 한 항목(gap의 `Needs Confirm`, browser-verify의 `Unverifiable`)은 `qa-sheet`가 사람이 볼 체크리스트로 넘긴다(판정이 아니라 인계). gap이 spine 맨 앞에서 빠진 이유는 `docs/adr/0001-verify-browser-ac-at-runtime.md` (repo-local, 배포 대상 아님).
 - **plan = `nara-plan`** (수직 작업 단위 → `docs/plan.md`), **execute = `nara-implement`** (검증 게이트 + TDD 옵션 + 독립 검증자, 유닛마다 커밋, PR 없음).
@@ -174,7 +171,6 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    RM["roadmap<br>방향·마일스톤"] -. 방향이 없을 때 .-> C
     RS["research<br>외부 선행 사례"] -. 조건부 .-> B
     C{clarity?} -->|clear| B["grill"] --> AC[ac-draft]
     C -->|vague| AC
@@ -188,7 +184,6 @@ flowchart LR
 
 - **Revision loop**: `publish-spec` 이후 피드백 수집되면 별개 세션에서 `/nara-spec-revision <URL>` — 라운드마다 버전 append (워크플로 재진입 아닌 standalone).
 - `adr`(구조 결정), `rfc`(기술 결정)는 필요 시 spec 산출 후 호출.
-- `roadmap`은 방향 자체가 아직 없을 때 기획 흐름 맨 앞에서 부른다. 대화로 끝나는 것이 기본이고, 저장하면 `docs/plan/roadmap-<slug>.md`. 고른 단계는 `ac-draft`·`grill`·`plan`으로 이어진다.
 - `research`(외부 선행 사례 비교, 남의 스킬·repo 증류)는 결정 하나가 외부 근거에 걸릴 때 `grill` 앞에서 호출. 산출물은 제안이고 적용은 `skill-forge`·`adr`이 한다.
 
 **Legend**: 🟢 green border = 핵심 5단계 · 🟡/🔴 = gate / block. 전부 개별 스킬 직접 호출이다.
