@@ -36,7 +36,7 @@
    - 표현 종류 카드는 HyperFrames 영상 종류(`hft-3d`, `hft-data` 등)다. HyperFrames는 영상 종류 하나와 디자인 템플릿 하나를 함께 고를 수 있다.
    - 비율: 세로 쇼츠면 세로를 지원하는가.
    - 외부 영상 생성 모델이 그리는 스타일은 Stickman A 묶음이다. 추가 설치 없는 후보는 Explainroo 테마다. 지난 결과는 `past-…` 카드다.
-   - 캐릭터 엔진(Stickman, `cas-stick-figure`)을 고르면 모드가 `character`로 바뀐다는 것을 이유에 적는다.
+   - 캐릭터 엔진(Stickman, `cas-stick-figure`)을 고르면 모드가 `character`로 바뀐다는 것을 이유에 적는다. 3D 만화(`cas-zach-d-films`)는 모드가 `explainer` 그대로이고 세로만 된다.
 3. **페이지를 만든다.** 고른 것을 `<결과 폴더>/picks.json`에 쓰고 돌린다.
 
 ```json

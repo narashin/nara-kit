@@ -3,7 +3,7 @@
 
 Usage: preflight.py <evidence|explainer|edit|character> [--renderer NAME] [--recording] [--json] | --self-test
   --renderer   who draws the scenes (references/renderers.md). explainer: explainroo (default), hyperframes,
-               motionmaxxing. character: stickman (default), stick-figure
+               motionmaxxing, cartoon-3d. character: stickman (default), stick-figure
   --recording  the explainer has a recorded app scene (needs Playwright's ffmpeg)
 Prints a table (or JSON with --json): name, ready, who (agent | human), command, size, note.
 Exit: 0 all ready, 3 something missing, 2 bad arguments.
@@ -21,7 +21,7 @@ import supertonic  # noqa: E402
 MODES = ("evidence", "explainer", "edit", "character")
 EXPLAINROO = ["npx", "--yes", "explainroo@0.6.2"]
 STICKMAN_DIRS = ("~/.agents/skills/directing-stickman-videos", "~/.claude/skills/directing-stickman-videos")
-RENDERERS = {"explainer": ("explainroo", "hyperframes", "motionmaxxing"), "character": ("stickman", "stick-figure")}
+RENDERERS = {"explainer": ("explainroo", "hyperframes", "motionmaxxing", "cartoon-3d"), "character": ("stickman", "stick-figure")}
 HYPERFRAMES_DIRS = ("~/.agents/skills/hyperframes", "~/.claude/skills/hyperframes")
 MOTIONMAXXING_DIRS = ("~/.cache/nara-video/motionmaxxing", "~/.claude/skills/motionmaxxing")
 ANIM_HOME = "~/.cache/nara-video/claude-animation-skills"
@@ -131,7 +131,7 @@ def motionmaxxing():
                  str(home) if home else "검증한 버전은 commit 8c8ec0f")]
 
 
-def stick_figure():
+def anim_kit():
     home = Path(os.path.expanduser(ANIM_HOME))
     if not home.is_dir():
         linked = Path(os.path.expanduser("~/.claude/skills/stick-figure"))
@@ -140,10 +140,18 @@ def stick_figure():
     kit = home / "kit"
     clone = (f"git clone https://github.com/artemnovitckii/claude-animation-skills {ANIM_HOME}"
              f" && git -C {ANIM_HOME} checkout 53f914f && bash {ANIM_HOME}/kit/setup.sh")
+    return kit, item("claude-animation-skills", (kit / "node_modules").is_dir(), "agent", clone,
+                     "저장소 + node_modules 약 43MB + Chromium 약 450MB", "install.sh와 --voice는 돌리지 않는다")
+
+
+def cartoon_3d():
+    return [node(), anim_kit()[1]]
+
+
+def stick_figure():
+    kit, repo = anim_kit()
     venv = (f"uv venv -p 3.12 {kit}/.venv && uv pip install --python {kit}/.venv/bin/python numpy scipy soundfile")
-    return [node(),
-            item("claude-animation-skills", (kit / "node_modules").is_dir(), "agent", clone,
-                 "저장소 + node_modules 약 43MB + Chromium 약 450MB", "install.sh와 --voice는 돌리지 않는다"),
+    return [node(), repo,
             item("stick-figure 오디오 환경", (kit / ".venv" / "bin" / "python").is_file(), "agent", venv,
                  "numpy·scipy·soundfile 휠", "make.sh와 audio.py가 쓴다. uv가 필요하다")]
 
@@ -174,6 +182,8 @@ def check(mode, recording=False, renderer=None):
     elif renderer == "stickman":
         rows.append(node((22, 20)))  # the skills CLI that installs Stickman needs 22.20
         rows += stickman()
+    elif renderer == "cartoon-3d":
+        rows += cartoon_3d()
     elif renderer == "stick-figure":
         rows += stick_figure()
     return rows
@@ -219,6 +229,9 @@ def self_test():
     assert "motionmaxxing" in mm and "Google Chrome" in mm, mm
     sf = [r["name"] for r in check("character", renderer="stick-figure")]
     assert "claude-animation-skills" in sf and "Stickman Video Director" not in sf, sf
+    c3 = [r["name"] for r in check("explainer", renderer="cartoon-3d")]
+    assert "claude-animation-skills" in c3 and "stick-figure 오디오 환경" not in c3, c3
+    assert main(["preflight.py", "character", "--renderer", "cartoon-3d"]) == 2
     assert main(["preflight.py", "explainer", "--renderer", "stickman"]) == 2
     assert main(["preflight.py", "evidence", "--renderer", "hyperframes"]) == 2
     assert main(["preflight.py", "explainer", "--renderer"]) == 2

@@ -9,12 +9,13 @@ nara-video는 대본, 한국어 음성, 시간표, 합성 음성 고지, 음량,
 | 설명·개념·절차 (`explainer`) | Explainroo `0.6.2` | 추가 설치가 없고 가장 많이 돌려 봤다. 테마 8개. 어두운 기술 설명에 강하다 |
 | | HyperFrames `0.10.40` | 밝은 평면 일러스트, 휴대폰 화면, 데이터 그래프처럼 다듬은 화면, Three.js 3D 장면과 시뮬레이션. 영상 종류 문서(3D, 설명, 데이터, 캐릭터, 출시), 디자인 템플릿 13개, 블록 약 450개 |
 | 차분한 브랜드·제품 소개 (`explainer`) | motionmaxxing `8c8ec0f` | 절제된 연출, 한 화면에 주인공 하나. 정보가 많은 설명 영상에는 움직임이 모자랐다(아래 "알려진 한계") |
+| 사람과 물체가 나오는 설명 (`explainer`, 세로만) | claude-animation-skills `zach-d-films` (`53f914f`), 화면 이름 "3D 만화" | three.js로 그린 만화 사람·소품·불·연기, 슬로모션, 말에 맞춰 튀어나오는 자막. 숫자는 3D 막대와 글자판으로 그린다 |
 | 캐릭터 이야기 (`character`) | Stickman Video Director `c39778a` | 승인 절차가 있는 졸라맨 연출. 절차는 [character](character.md) |
 | | claude-animation-skills `stick-figure` (`53f914f`) | 만화풍 졸라맨과 방·소품, 효과음 합성, 말에 맞춰 튀어나오는 자막 |
 
 추천은 내용으로 정하고, [제작 계획](plan.md)의 화면 분위기 질문에서 후보를 미리보기와 함께 보여 준다. 사용자가 엔진 이름을 말하면 그 엔진을 쓴다. 엔진별 전체 스타일(HyperFrames 영상 종류와 템플릿, Stickman 스타일, claude-animation-skills 스타일, Explainroo 테마, 지난 결과)은 `assets/catalog.py`가 설명·어울리는 주제·확인 상태와 함께 모으고, 에이전트가 그중 이 대본에 맞는 것을 골라 맨 위에 올린다([제작 계획](plan.md) 2절). 아래 엔진별 "미리보기" 항목은 그 스크립트가 쓰는 출처다. HyperFrames 템플릿 설명은 설치본(없으면 `v0.10.40` 태그)의 `FRAME.md`에서, Stickman 스타일 설명과 그림은 설치본(없으면 고정 commit)의 `references/style-selection.md`와 `assets/style-previews/<ID>.jpg`에서 읽는다. Stickman A 묶음은 외부 영상 생성 모델이 그리는 스타일이라 nara-video로 확인하지 않았고, A8은 스튜디오 이름을 단 스타일이라 뺀다.
 
-**목록에 올리지 않는 것:** 특정 창작자나 브랜드 이름을 단 스타일(claude-animation-skills의 `zach-d-films`, `zach-3d-films`, `kurzgesagt`, `dan-koe`, `minecraft`, HyperFrames `style-sampling`의 시리즈 템플릿)은 후보와 미리보기에 넣지 않는다. 사용자가 이름으로 요청하면 그 이유를 한 줄로 말하고 이름 없는 비슷한 후보를 권한다. claude-animation-skills의 `graph`, `map-route`, `breakdown`, `minimalistic-graphics`, `low-poly`는 이 경로로 돌려 보지 않았다. 쓰면 영수증에 "검증하지 않은 렌더러"라고 적는다.
+**목록에 올리지 않는 것:** 이름이 아니라 생김새로 정한다([스타일 추천 기준](style-picking.md) "넣지 않는 것"). 특정 스튜디오나 게임의 화풍을 그대로 따라 한 스타일(claude-animation-skills의 `kurzgesagt`, `minecraft`, HyperFrames `style-sampling`의 시리즈 템플릿)은 후보와 미리보기에 넣지 않는다. 같은 엔진을 다른 이름으로 부르는 별칭(`zach-3d-films`)도 뺀다. 이름에 창작자 이름이 있어도 흔한 표현이면(`zach-d-films`의 3D 만화, `dan-koe`의 흑백 선) 생김새 이름으로 올린다. 사용자가 뺀 스타일을 이름으로 요청하면 그 이유를 한 줄로 말하고 비슷한 후보를 권한다. claude-animation-skills의 `graph`, `map-route`, `breakdown`, `minimalistic-graphics`, `low-poly`, `dan-koe`는 장면 하나짜리 템플릿이고 이 경로로 돌려 보지 않았다. 쓰면 영수증에 "검증하지 않은 렌더러"라고 적는다.
 
 ## 공통 넘기기 규칙
 
@@ -47,6 +48,19 @@ nara-video는 대본, 한국어 음성, 시간표, 합성 음성 고지, 음량,
 - 자막: 엔진은 말을 전부 자막으로 쓰지 말라고 하지만 nara-video 규칙이 우선한다. 화면에는 넣지 않고 `assemble.py`가 넣는다.
 - 알려진 한계: 움직임 평균이 0.8~1.3/255로 엔진 자신의 사람 영상 기준(중앙값 6.8)보다 한참 낮았다. 설명 영상에서는 비어 보였고, 전파 호가 자막 글자 위를 지나가는 겹침이 엔진 검사를 통과한 채 남았다. Homebrew ffmpeg 8에는 `drawtext`가 없어 `look.py`의 시트 생성이 실패한다. 이때 시트 타임코드만 빼고 돌린다.
 - 미리보기: 엔진 자체에 스타일 목록이 없다(영상마다 연출을 새로 정한다). 이전 결과의 시트를 쓴다: `~/Movies/nara-video/261213-bluetooth-compare/hyperframes-motionmaxxing/contact-sheet.jpg`처럼 사용자 컴퓨터에 있는 것만.
+
+## claude-animation-skills 3D 만화 (`zach-d-films`)
+
+- 확인: commit `53f914f`, 2026-12-15 "가을에 산불 위험이 커지는 이유" 세로 1편(86초, 24컷). preflight 이름은 `--renderer cartoon-3d`, 모드는 `explainer` 그대로다.
+- 설치(에이전트): `stick-figure`와 같은 저장소와 `kit/setup.sh`. 오디오 환경(`kit/.venv`)은 필요 없다. 엔진은 소리 없는 영상만 만들고 음성은 `assemble.py`가 얹는다.
+- 화면: 720×1280으로 렌더해 1080×1920으로 키운다. 세로만 된다. 가로가 필요하면 다른 렌더러를 권한다.
+- 프로젝트: `cp -R <저장소>/skills/zach-d-films/engine <결과 폴더>/proj && ln -s <저장소>/kit/node_modules <결과 폴더>/proj/node_modules`. 예제 컷(갑옷과 총알)은 지우고 `src/shots.js`를 새로 쓴다. 산불, 연기, 비, 바람, 낙엽, 막대, 글자판처럼 엔진에 없는 소품은 `src/world.js` 같은 파일에 작은 함수로 만든다. 사람은 엔진 `makeHuman`에 갑옷이 없는 이름(`'plain'`)을 넘기고 옷 재질만 바꿔 쓴다.
+- 넘기는 것: `timeline.json`. 컷 경계와 소품이 나오는 시각을 줄의 절대 시각(장면 `start` + 줄 `at`)에 맞춘다. 컷은 2~6초, 말 한 줄에 컷 하나가 기준이다.
+- 자막: 엔진 자막(1~3어절, 아래 3분의 1)을 쓴다. `captions.py`와 `kit/words.py`(Parakeet, 한국어 불가)는 건너뛰고, 공통 규칙 2의 추정 단어 시각으로 2어절씩 묶은 `CAPTIONS`를 만든다. 조립은 `"captions_burned": true`.
+- 한글 글꼴: 자막 글꼴 `Cap`에 공통 규칙 5를 적용한다(`local('Apple SD Gothic Neo Bold')`). 3D 글자판은 canvas에 같은 글꼴로 그리므로, `main.js`의 `window.ready`가 `document.fonts.load('700 50px Cap', '가을')`을 기다리게 한다.
+- 세로 화면은 좁다(fov 38에서 가로 약 22°). 첫 스틸 25장 중 9장에서 숫자 글자판, 표지판, 사람이 화면 밖으로 잘렸다. 카메라를 대상에서 6~9m 떨어뜨리고 글자판 높이를 0.3~0.7m로 둔 뒤 다시 스틸을 본다.
+- 스틸: `node render.mjs stills <시각,...> stills`로 컷마다 한 장씩 뽑아 한 장의 시트로 이어 보고 고친다.
+- 미리보기: 설치본 `docs/skills.jpg`의 첫 번째 칸(`crop: [0, 0, 0.1667, 1]`), 또는 이전 결과의 시트.
 
 ## claude-animation-skills `stick-figure`
 

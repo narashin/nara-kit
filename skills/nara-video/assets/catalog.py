@@ -56,14 +56,18 @@ ANIM_HOMES = ("~/.cache/nara-video/claude-animation-skills",)
 # Panel order inside the repo's own overview images, left to right.
 ANIM_PANELS = {"docs/skills.jpg": ("zach-d-films", "stick-figure", "minimalistic-graphics", "map-route", "breakdown", "graph"),
                "docs/five-styles.jpg": ("low-poly", "minecraft", "zach-3d-films", "kurzgesagt", "dan-koe")}
-ANIM_EXCLUDED = {"zach-d-films", "zach-3d-films", "kurzgesagt", "dan-koe", "minecraft"}
+# Judged by look, not name: these copy one studio's or game's look; zach-3d-films is an alias of zach-d-films.
+ANIM_EXCLUDED = {"kurzgesagt", "minecraft", "zach-3d-films"}
+ANIM_VERIFIED = {"stick-figure", "zach-d-films"}
 ANIM_LABELS = {
+    "zach-d-films": ("3D 만화", "three.js 사람·소품·불, 슬로모션, 말에 맞춰 튀어나오는 자막. 세로만"),
     "stick-figure": ("만화풍 졸라맨", "방·소품과 효과음, 말에 맞춰 튀어나오는 자막"),
     "minimalistic-graphics": ("검은 바탕 미니멀 그래픽", "문장 하나짜리 템플릿, 내레이션 없음"),
     "map-route": ("지도 위 경로", "문장 하나짜리 템플릿, 내레이션 없음"),
     "breakdown": ("부품 분해도", "문장 하나짜리 템플릿, 내레이션 없음"),
     "graph": ("숫자 그래프", "문장 하나짜리 템플릿, 내레이션 없음"),
     "low-poly": ("로우폴리 3D", "3D 블록 세계"),
+    "dan-koe": ("흑백 선 나무", "문장 하나짜리 템플릿, 내레이션 없음"),
 }
 
 STICKMAN_REPO, STICKMAN_SHA = "kaomei/stickman-video-director", "c39778a"
@@ -196,12 +200,12 @@ def anim_styles(offline):
                 continue
             label, note = ANIM_LABELS.get(name, (name, ""))
             card = {"key": f"cas-{name}", "label": label, "engine": f"claude-animation-skills · {name}", "note": note,
-                    "status": "확인함" if name == "stick-figure" else "확인 안 함", "install": "claude-animation-skills",
+                    "status": "확인함" if name in ANIM_VERIFIED else "확인 안 함", "install": "claude-animation-skills",
                     "link": f"https://github.com/{ANIM_REPO}/tree/{ANIM_SHA}/skills/{name}"}
             if image:
                 card.update(image=image, crop=[round(i / len(names), 4), 0, round((i + 1) / len(names), 4), 1])
             cards.append(card)
-    return section("claude-animation-skills", cards, "특정 창작자·브랜드 이름을 단 스타일 5개는 목록에서 뺐다")
+    return section("claude-animation-skills", cards, "특정 스튜디오·게임 화풍을 따라 한 스타일 2개와 같은 엔진의 별칭 1개는 목록에서 뺐다")
 
 
 def stickman_styles(offline):
@@ -406,7 +410,7 @@ def self_test():
             for rel in ANIM_PANELS:
                 Image.new("RGB", (600, 200), (10, 120, 60)).save(Path(d) / rel)
             keys = [c["key"] for c in anim_styles(offline=True)["candidates"]]
-            assert "cas-stick-figure" in keys and not any(k[4:] in ANIM_EXCLUDED for k in keys), keys
+            assert {"cas-stick-figure", "cas-zach-d-films"} <= set(keys) and not any(k[4:] in ANIM_EXCLUDED for k in keys), keys
             (sm / "references").mkdir(parents=True)
             (sm / "references/style-selection.md").write_text(
                 "| ID | English | zh | Short | zh | Good for | zh |\n| --- | --- | --- | --- | --- | --- | --- |\n"

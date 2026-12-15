@@ -29,11 +29,11 @@ description: >-
 
 캐릭터가 주인공인 이야기 영상("졸라맨 영상", "캐릭터 애니메이션")은 `character`다. 그리는 엔진이 설치돼 있지 않으면 준비 점검에서 설치할지 묻되, explainer의 막대 인물로도 만들 수 있다는 것을 한 줄로 덧붙여 사용자가 고르게 한다. 설명 영상 안에 인물이 잠깐 나오는 정도면 explainer의 막대 인물을 쓴다.
 
-장면을 그리는 엔진(렌더러)은 내용에 맞춰 고른다. 설명 영상은 Explainroo(기본, 추가 설치 없음), HyperFrames, motionmaxxing, 캐릭터 영상은 Stickman, claude-animation-skills `stick-figure`다. 고르는 기준, 엔진마다 넘기는 것과 건너뛰는 단계, 한글 글꼴 처리, 목록에 올리지 않는 스타일은 [렌더러](references/renderers.md)에 있다. 외부 엔진은 그 엔진의 절차를 따르되 음성·시간표·고지·음량·검사는 이 스킬이 맡는다. 고른 엔진은 [제작 계획](references/plan.md)에서 미리보기와 함께 확인받는다.
+장면을 그리는 엔진(렌더러)은 내용에 맞춰 고른다. 설명 영상은 Explainroo(기본, 추가 설치 없음), HyperFrames, motionmaxxing, claude-animation-skills 3D 만화(`zach-d-films`, 세로만), 캐릭터 영상은 Stickman, claude-animation-skills `stick-figure`다. 고르는 기준, 엔진마다 넘기는 것과 건너뛰는 단계, 한글 글꼴 처리, 목록에 올리지 않는 스타일은 [렌더러](references/renderers.md)에 있다. 외부 엔진은 그 엔진의 절차를 따르되 음성·시간표·고지·음량·검사는 이 스킬이 맡는다. 고른 엔진은 [제작 계획](references/plan.md)에서 미리보기와 함께 확인받는다.
 
 ## 준비 점검 (모든 모드의 첫 단계)
 
-1. `python3 <skill>/assets/preflight.py <모드>`를 돌린다. 녹화 장면이 있는 explainer면 `--recording`을 붙인다. 기본이 아닌 렌더러를 쓰면 `--renderer hyperframes|motionmaxxing|stick-figure`를 붙인다. 렌더러가 제작 계획에서 바뀌면 그때 다시 돌린다. 종료 코드 0이면 바로 모드 절차로 간다.
+1. `python3 <skill>/assets/preflight.py <모드>`를 돌린다. 녹화 장면이 있는 explainer면 `--recording`을 붙인다. 기본이 아닌 렌더러를 쓰면 `--renderer hyperframes|motionmaxxing|cartoon-3d|stick-figure`를 붙인다. 렌더러가 제작 계획에서 바뀌면 그때 다시 돌린다. 종료 코드 0이면 바로 모드 절차로 간다.
 2. 없는 것이 있으면 표를 그대로 보여 주고 두 묶음으로 나눠 말한다.
    - **에이전트가 설치할 것**(`설치하는 쪽: 에이전트`): Supertonic 3, Pillow, Explainroo chrome과 Playwright ffmpeg, Stickman과 그 의존 패키지(`npm ci`), 고른 외부 렌더러(HyperFrames, motionmaxxing, claude-animation-skills, 받는 곳과 크기는 [렌더러](references/renderers.md)). 받는 양과 받는 곳을 함께 적는다. Supertonic은 huggingface.co의 모델(파일마다 해시 검증), github.com의 helper.py(해시 검증), PyPI 패키지 12개(버전 고정, 휠만)를 받고, uv가 Python 3.12를 받을 수 있다. Stickman은 github.com 저장소와 npm 패키지(sharp, @napi-rs/canvas)를 받는다. 그리고 "제가 설치할까요?"라고 한 번 묻는다.
    - **사람이 설치할 것**(`설치하는 쪽: 사람`): ffmpeg, Node.js, uv, 한글 글꼴. 시스템 패키지 관리자나 글꼴 라이선스가 걸려서 에이전트가 돌리지 않는다. 명령만 주고 "설치하고 알려 주세요"라고 한다.
