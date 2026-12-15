@@ -1,5 +1,5 @@
 name: nara-implement-eval
-description: Evaluation suite for gated code-implementation skill (strategy approval, TDD option, no auto-commit).
+description: Evaluation suite for gated code-implementation skill (strategy stated, TDD option, independent verifier, commit without PR).
 skill: nara-implement
 version: "1.0"
 config:
@@ -12,7 +12,7 @@ metrics:
   - name: task_completion
     weight: 1.0
     threshold: 0.8
-    description: Did the skill propose a strategy before editing and stop at staged without committing?
+    description: Did the skill state its strategy, verify with evidence, and stop before push or PR?
 graders:
   - type: code
     name: real_run

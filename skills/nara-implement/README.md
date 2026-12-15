@@ -2,7 +2,7 @@
 
 > 사람용 문서. Claude는 런타임에 이 파일을 읽지 않음 (SKILL.md + references만 로드). 호출·용도 안내.
 
-Implement an approved code change under a verification gate, then stop at staged — never auto-commit. Supports a TDD option (red→green) and direct/delegated execution. Verdict: Pass | Fail | Blocked | Unverifiable.
+Implement a code change without waiting for strategy approval, have a verifier that did not write it prove it by running it, then commit the unit — never push or open a PR. Supports a TDD option (red→green) and direct/delegated execution. Verdict: Pass | Fail | Blocked | Unverifiable.
 
 ## 호출
 

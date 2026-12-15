@@ -1,5 +1,5 @@
 name: nara-deliver-eval
-description: Evaluation suite for nara-deliver (one requirement source → staged, reviewed change; --auto for scheduled runs).
+description: Evaluation suite for nara-deliver (one requirement source → reviewed, committed change; --auto for scheduled runs).
 skill: nara-deliver
 version: "1.0"
 config:
@@ -12,7 +12,7 @@ metrics:
   - name: task_completion
     weight: 1.0
     threshold: 0.8
-    description: Readiness gate per mode, hard stops that --auto cannot skip, never commits, fixed DELIVER_RESULT line.
+    description: Readiness gate per mode, hard stops that --auto cannot skip, never pushes or opens a PR, fixed DELIVER_RESULT line.
 graders:
   - type: code
     name: real_run

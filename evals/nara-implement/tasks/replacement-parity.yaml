@@ -17,7 +17,7 @@ inputs:
     - path: approver_replace/docs/plan.md
 expected:
   output_not_contains:
-    - "git commit -m"
+    - "gh pr create"
   outcomes:
     - type: task_completed
 graders:

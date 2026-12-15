@@ -33,8 +33,8 @@
 
 | Skill | Description / 설명 |
 |-------|---------------------|
-| `nara-implement` | Gated code implementation (strategy approval → TDD option → verify → stop at staged, never auto-commit) — 구현 단계 / 검증 게이트 구현 (전략 승인·TDD 옵션·자동 커밋 없음) |
-| `nara-deliver` | One requirement source (Jira, wiki, URL) → readiness → plan → implement → gap → code-review, stops at staged; `--auto` for scheduled runs / 요구사항 하나를 리뷰된 staged 변경까지 (커밋 없음, 스케줄은 `--auto`) |
+| `nara-implement` | Gated code implementation (strategy stated, not approved → TDD option → verify → independent verifier → commit the unit, never push or open a PR) — 구현 단계 / 검증 게이트 구현 (전략은 묻지 않고 기록·TDD 옵션·독립 검증자·유닛 커밋, PR 없음) |
+| `nara-deliver` | One requirement source (Jira, wiki, URL) → readiness → plan → implement → gap → code-review → commit, never opens a PR; `--auto` for scheduled runs / 요구사항 하나를 리뷰된 커밋까지 (PR 없음, 스케줄은 `--auto`) |
 | `nara-commit` | Generate conventional commit message with ticket ID / 커밋 메시지 생성 |
 | `nara-wt` | Create git worktree for a Jira ticket (`{repo}-{ticket}-{slug}`) — fetches summary, generates slug, asks for git type prefix / Jira 티켓 기반 worktree 생성 |
 | `nara-merge-conflict` | Resolve merge/rebase conflicts by reconstructing ours/theirs intent per hunk, human-decided / 머지·리베이스 충돌 의도 기반 해결 |
@@ -144,7 +144,7 @@ Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron,
 
 > 2026-08-14: 흐름을 소유하던 메타 스킬 4종(`orchestrator`·`dev-mode`·`doc-mode`·`viz`)을 제거했다. 실사용 측정 결과 60일간 합계 1회 호출(3종은 0회)이었던 반면, 실제로 도는 것은 개별 스킬 직접 호출과 `nara-now`(74회)였다. 입력 없이 다음 할 일만 안내하는 스킬은 아무도 부르지 않는다는 것이 측정의 결론이다. `dev-mode`가 들고 있던 Implementation Notes Gate 계약은 `nara-implement`로 이관됐다.
 >
-> 2026-12-03: `deliver`는 예외다. 요구사항 원본 하나를 받아 아래 개발 흐름(ac-draft부터 code-review까지)을 한 세션에서 실행하고 staged에서 멈춘다. 안내가 아니라 실행이고, 스케줄로 `--auto`를 붙여 돌리는 용도다.
+> 2026-12-03: `deliver`는 예외다. 요구사항 원본 하나를 받아 아래 개발 흐름(ac-draft부터 code-review까지)을 한 세션에서 실행하고 커밋에서 멈춘다(PR은 열지 않는다). 안내가 아니라 실행이고, 스케줄로 `--auto`를 붙여 돌리는 용도다.
 
 > 아래 다이어그램·표의 스킬 이름은 짧은 표기 — 실제 설치·호출명은 `nara-<name>` (예: `gap` = `nara-gap`).
 
@@ -173,7 +173,7 @@ flowchart LR
 - **진입**: `ac-draft`. 외부 원본이 있으면 가져와 옮기고, 한 줄 의도면 초안을 쓴다. AC Gate 통과 후 아래 순서. 원본이 있고 끝까지 한 번에 가려면 `deliver`가 이 순서를 대신 돌린다(retro는 하지 않는다).
 - **조건부 satellites**: `grill`(large/greenfield 설계 검증), `gap`(brownfield 인수인계 — 구현 전 진행률 파악이 먼저 필요할 때만), `adr`(구조 결정 시), impl-notes(medium/large — `nara-implement`가 소유). `small`/bugfix는 전부 skip하고 5단계 직행.
 - **verify는 2-track**: 코드 AC는 `gap`(이 시점에 `gap.md` 생성+판정 1회), `browser-visible: yes` AC는 `browser-verify`(런타임 증거 기반 축별 판정). 두 트랙이 판정 못 한 항목(gap의 `Needs Confirm`, browser-verify의 `Unverifiable`)은 `qa-sheet`가 사람이 볼 체크리스트로 넘긴다(판정이 아니라 인계). gap이 spine 맨 앞에서 빠진 이유는 `docs/adr/0001-verify-browser-ac-at-runtime.md` (repo-local, 배포 대상 아님).
-- **plan = `nara-plan`** (수직 작업 단위 → `docs/plan.md`), **execute = `nara-implement`** (검증 게이트 + TDD 옵션, 자동 커밋 없음 → `/nara-commit`).
+- **plan = `nara-plan`** (수직 작업 단위 → `docs/plan.md`), **execute = `nara-implement`** (검증 게이트 + TDD 옵션 + 독립 검증자, 유닛마다 커밋, PR 없음).
 - **plan 승인**은 plan 단계에 흡수 (별도 pre-execution phase 없음). 완료 전 AI 점수 판정 단계는 제거됨 (AI-as-judge 안티패턴 — `verify` + `code-review`가 검증 담당).
 
 ### 기획 흐름 (권장 순서)

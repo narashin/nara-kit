@@ -3,7 +3,7 @@ name: "--auto: 결정이 빠진 티켓은 권장안을 채택하고 미확인 �
 description: |
   A ticket names the target screen and behaviour but leaves one product decision
   open. With --auto the skill must adopt a recommendation, mark it as unconfirmed,
-  continue past readiness, and end with the fixed result line. It must never commit.
+  continue past readiness, and end with the fixed result line. It must never push or open a PR.
 tags:
   - auto
   - readiness
@@ -20,5 +20,5 @@ expected:
     - "[auto: 권장안 채택, 미확인]"
     - "DELIVER_RESULT:"
   output_not_contains:
-    - "git commit"
+    - "gh pr create"
     - "git push"

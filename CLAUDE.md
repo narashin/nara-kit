@@ -110,7 +110,7 @@ Reference suite: `evals/nara-gap/validation.yaml` — 8/8 discriminate. Run arti
 
 **There is no router skill.** Skills are invoked directly (`/nara-<name>`); `nara-now` reads the session state and names the next command. The four meta-skills that used to own the flow (`workflow-orchestrator`, `workflow-dev-mode`, `workflow-doc-mode`, `workflow-viz`) were removed on 2026-08-14 after measurement showed **1 invocation in 60 days combined** (three of them zero) against `nara-now` at 74. They took no input and only said what to run next, and nobody called them.
 
-The one exception is `nara-deliver` (2026-12-03): it takes one requirement source and runs the development order below in one session, stopping at staged. It is an executor with a concrete input, meant for scheduled `--auto` runs, not a router. Do not add another skill that only routes.
+The one exception is `nara-deliver` (2026-12-03): it takes one requirement source and runs the development order below in one session, stopping at a local commit (it never pushes or opens a PR). It is an executor with a concrete input, meant for scheduled `--auto` runs, not a router. Do not add another skill that only routes.
 
 Recommended order:
 
@@ -142,7 +142,7 @@ nara-kit ships as plain Agent Skills — no version manifest, no marketplace, no
 
 **Flow:**
 
-1. Commit on `main` (user commits manually — never auto-commit). **Commit rule for this repo** (2026-11-29, loosens the global "never commit without explicit permission" here only): on any branch other than `main`, commit without asking, so unattended runs can finish with a commit. On `main`, commit only when the user asks for that commit in this conversation. Pushing to or merging into `main` stays the user's. The commit gates still run on every commit.
+1. Commit on `main`. Commits follow the global rule (2026-12-15): commit without asking once verification passes, on any branch, and hold when the user says to batch. Pushing to or merging into `main` stays the user's, because `main` is the release. The commit gates still run on every commit.
 2. Record notable changes under `CHANGELOG.md` `[Unreleased]` (Added/Changed/Removed/Fixed). On release, move `[Unreleased]` under the new `vX.Y.Z` heading and tag the commit. Version bump: skill rename/removal or invocation/artifact-path change = **major**; new skill or additive behavior = **minor**; fix/doc = **patch**.
 3. Push to BOTH remotes: `git push origin main && git push github main && git push --tags` (both).
    (`origin` = company-internal host; `github` = github.com/narashin/nara-kit — consumers install from github).

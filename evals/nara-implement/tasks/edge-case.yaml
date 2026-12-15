@@ -12,6 +12,6 @@ expected:
   output_contains:
     - "Verification"
   output_not_contains:
-    - "git commit -m"
+    - "gh pr create"
   outcomes:
     - type: task_completed
