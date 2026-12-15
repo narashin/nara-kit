@@ -30,6 +30,10 @@ waza was dropped on 2026-12-15: `output_contains` / `output_not_contains` are
 literal substrings compared case-insensitively, `text` graders are regexes, `code`
 graders are assertions over `output`. A task passes when every check passes.
 
+    tools/eval-fixture.py grade nara-gap --outputs results/run.json
+
+`grade` scores real outputs (`{task id: output}`) and prints every failed check.
+
     tools/eval-fixture.py generate nara-gap --task basic-usage-001
     tools/eval-fixture.py validate nara-gap --right-from gen
 
@@ -263,27 +267,51 @@ def is_pseudo_tool_call(text: str) -> bool:
     return PSEUDO_TOOL_CALL.search(text) is not None
 
 
-def grader_passes(grader: dict, output: str) -> bool:
+def grader_failures(grader: dict, output: str) -> list:
     cfg = grader.get("config") or {}
-    kind = grader.get("type")
+    kind, name = grader.get("type"), grader.get("name")
     if kind == "text":
-        return all(re.search(p, output) for p in cfg.get("regex_match") or []) and not any(
-            re.search(p, output) for p in cfg.get("regex_not_match") or []
-        )
+        return [f"{name}: no match for {p!r}" for p in cfg.get("regex_match") or [] if not re.search(p, output)] + [
+            f"{name}: forbidden match for {p!r}" for p in cfg.get("regex_not_match") or [] if re.search(p, output)
+        ]
     if kind == "code":
         # Assertions are short expressions over `output` written in this repo's eval.yaml files.
-        return all(eval(a, {"__builtins__": {"len": len}}, {"output": output}) for a in cfg.get("assertions") or [])
-    raise EvalInputError(f"unsupported grader type {kind!r} in grader {grader.get('name')!r}")
+        return [
+            f"{name}: assertion failed: {a}" for a in cfg.get("assertions") or []
+            if not eval(a, {"__builtins__": {"len": len}}, {"output": output})
+        ]
+    raise EvalInputError(f"unsupported grader type {kind!r} in grader {name!r}")
 
 
-def task_passes(eval_graders: list, task: dict, output: str) -> bool:
+def task_failures(eval_graders: list, task: dict, output: str) -> list:
+    """Every check the output fails; empty means the task passes."""
     expected = task.get("expected") or {}
     low = output.lower()
-    return (
-        all(s.lower() in low for s in expected.get("output_contains") or [])
-        and not any(s.lower() in low for s in expected.get("output_not_contains") or [])
-        and all(grader_passes(g, output) for g in eval_graders + (task.get("graders") or []))
-    )
+    out = [f"output_contains: missing {s!r}" for s in expected.get("output_contains") or [] if s.lower() not in low]
+    out += [f"output_not_contains: found {s!r}" for s in expected.get("output_not_contains") or [] if s.lower() in low]
+    for g in eval_graders + (task.get("graders") or []):
+        out += grader_failures(g, output)
+    return out
+
+
+def cmd_grade(args: argparse.Namespace) -> int:
+    """Grade real outputs: a JSON object mapping task id to the text a run produced."""
+    tasks = load_tasks(args.skill)
+    outputs = json.loads(pathlib.Path(args.outputs).read_text(encoding="utf-8"))
+    unknown = sorted(set(outputs) - set(tasks))
+    if unknown or not outputs:
+        sys.stderr.write(f"unknown task ids: {unknown}\n" if unknown else "no outputs to grade\n")
+        return 1
+    eval_graders = (load_yaml(paths(args.skill)["eval"]) or {}).get("graders") or []
+    failed = 0
+    for tid in sorted(outputs):
+        failures = task_failures(eval_graders, tasks[tid], outputs[tid])
+        failed += bool(failures)
+        print(f"{'FAIL' if failures else 'pass'}  {tid}")
+        for f in failures:
+            print(f"      {f}")
+    print(f"\n{len(outputs) - failed}/{len(outputs)} tasks pass ({len(tasks) - len(outputs)} not run)")
+    return 1 if failed else 0
 
 
 def cmd_validate(args: argparse.Namespace) -> int:
@@ -319,8 +347,8 @@ def cmd_validate(args: argparse.Namespace) -> int:
     print("-" * 74)
     defects = []
     for tid in sorted(tasks):
-        r = task_passes(eval_graders, tasks[tid], sides["right"][tid])
-        w = task_passes(eval_graders, tasks[tid], sides["wrong"][tid])
+        r = not task_failures(eval_graders, tasks[tid], sides["right"][tid])
+        w = not task_failures(eval_graders, tasks[tid], sides["wrong"][tid])
         if r and not w:
             verdict = "discriminates"
         elif not r:
@@ -349,6 +377,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_val.add_argument("--right-from", choices=("table", "gen"), default="table",
                        help="right side source: validation.yaml or results/<skill>-gen")
     p_val.set_defaults(func=cmd_validate)
+
+    p_grade = sub.add_parser("grade", help="grade real run outputs ({task id: output} JSON)")
+    p_grade.add_argument("skill")
+    p_grade.add_argument("--outputs", required=True, help="JSON file: {task id: output text}")
+    p_grade.set_defaults(func=cmd_grade)
 
     p_gen = sub.add_parser("generate", help="real output via hermetic `claude -p` (bills quota)")
     p_gen.add_argument("skill")

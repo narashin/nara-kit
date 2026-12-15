@@ -61,11 +61,4 @@ npx skills update
 
 ## 로컬 테스트 (배포 전)
 
-eval 벤치마크:
-
-```bash
-copilot login              # 최초 1회 (copilot-sdk executor 인증)
-waza run slack-to-jira
-```
-
-또는 Claude 세션에서 링크 하나 주고 "이걸로 slack-to-jira 돌려봐" → draft까지 dry run.
+Claude 세션에서 링크 하나 주고 "이걸로 slack-to-jira 돌려봐" → draft까지 dry run.

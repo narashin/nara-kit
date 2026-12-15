@@ -37,7 +37,7 @@ metrics:
 # Mock output is the eval's own prompt, description and fixture text echoed back,
 # so grading it measures this file against itself. Failing loudly under mock is
 # the correct signal; passing quietly is the bug. Measurement runs through
-# `waza grade` on a real run's JSON (see CLAUDE.md).
+# `tools/eval-fixture.py grade` on a real run's JSON (see CLAUDE.md).
 graders:
   - type: code
     name: real_run

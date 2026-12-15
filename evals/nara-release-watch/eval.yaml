@@ -24,7 +24,7 @@ graders:
       # from a real skill run. Under `executor: mock` it fails every task by
       # construction -- that is the correct signal, because mock output grades the
       # eval's own description and fixture text, never the skill. Measurement goes
-      # through `waza grade` on a real run; see CLAUDE.md.
+      # through `tools/eval-fixture.py grade` on a real run; see CLAUDE.md.
       assertions:
         - "len(output) > 40"
         - "'Mock response for:' not in output"

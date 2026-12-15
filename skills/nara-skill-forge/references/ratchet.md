@@ -14,10 +14,10 @@ Per fix in Phase 4:
    context that wrote the fix (optimism bias inflates the score).
 4. **Decide**:
    - **Kept** — new grades ≥ old on every previously-passing grader AND
-     new-unclear ≤ old AND token budget not regressed → delete the snapshot,
+     new-unclear ≤ old AND size (`wc -c`) not grown → delete the snapshot,
      advance the baseline.
    - **Restored** — any prior-passing grader now fails, OR unclear count rose, OR
-     token budget grew → restore the snapshot over SKILL.md, log the failed
+     size grew → restore the snapshot over SKILL.md, log the failed
      attempt, move to the next-lowest theme (do not blindly retry the same one).
 
 ## Rules
@@ -35,7 +35,7 @@ Per fix in Phase 4:
 | Not a git repo | `git rev-parse` fails | use file snapshot `SKILL.md.forge-bak`, not stash |
 | Snapshot exists | `.forge-bak` left by a crashed run | ask user: reuse / discard / diff first |
 | Re-grade unavailable | subagent timeout / resource limit | mark iteration `dry_run`; do NOT keep a fix on dry-grade alone; flag it in the presentation |
-| Token budget regressed | new SKILL.md tokens > old | restore even if graders pass — bloat is a regression |
+| Size regressed | new SKILL.md bytes > old | restore even if graders pass — bloat is a regression |
 | Restore fails | file lock / partial write | re-read `.forge-bak`, overwrite SKILL.md manually, warn user |
 
 Surface every exception to the user before acting — never silently keep or drop a fix.

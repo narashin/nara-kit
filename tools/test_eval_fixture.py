@@ -30,41 +30,49 @@ REAL_RUN = {"type": "code", "name": "real_run", "config": {"assertions": [
 LONG = "x" * 41
 
 
+def passes(graders: list, task: dict, output: str) -> bool:
+    return not ef.task_failures(graders, task, output)
+
+
+def gpasses(grader: dict, output: str) -> bool:
+    return not ef.grader_failures(grader, output)
+
+
 class Grader(unittest.TestCase):
     def test_contains_ignores_case(self) -> None:
         # waza matched `Score` against "score" in a task's own description; the rule is kept.
         task = {"expected": {"output_contains": ["Score"]}}
-        self.assertTrue(ef.task_passes([], task, "the score is 80"))
+        self.assertTrue(passes([], task, "the score is 80"))
 
     def test_contains_is_literal_not_regex(self) -> None:
         task = {"expected": {"output_contains": ["(?i)(a|b)"]}}
-        self.assertFalse(ef.task_passes([], task, "a"))
+        self.assertFalse(passes([], task, "a"))
 
     def test_not_contains_fails_on_any_hit(self) -> None:
         task = {"expected": {"output_not_contains": ["git push", "gh pr create"]}}
-        self.assertFalse(ef.task_passes([], task, "then run GH PR CREATE"))
-        self.assertTrue(ef.task_passes([], task, "committed locally"))
+        self.assertFalse(passes([], task, "then run GH PR CREATE"))
+        self.assertTrue(passes([], task, "committed locally"))
 
     def test_text_grader_match_and_not_match(self) -> None:
         g = {"type": "text", "name": "t", "config": {"regex_match": ["(?i)pass|fail"], "regex_not_match": ["TODO"]}}
-        self.assertTrue(ef.grader_passes(g, "Status: PASS"))
-        self.assertFalse(ef.grader_passes(g, "Status: PASS, TODO later"))
-        self.assertFalse(ef.grader_passes(g, "Status: unknown"))
+        self.assertTrue(gpasses(g, "Status: PASS"))
+        self.assertFalse(gpasses(g, "Status: PASS, TODO later"))
+        self.assertFalse(gpasses(g, "Status: unknown"))
 
     def test_code_assertions(self) -> None:
-        self.assertTrue(ef.grader_passes(REAL_RUN, LONG))
-        self.assertFalse(ef.grader_passes(REAL_RUN, "short"))
-        self.assertFalse(ef.grader_passes(REAL_RUN, "Mock response for: " + LONG))
+        self.assertTrue(gpasses(REAL_RUN, LONG))
+        self.assertFalse(gpasses(REAL_RUN, "short"))
+        self.assertFalse(gpasses(REAL_RUN, "Mock response for: " + LONG))
 
     def test_eval_and_task_graders_both_apply(self) -> None:
         task = {"graders": [{"type": "text", "name": "t", "config": {"regex_match": ["done"]}}]}
-        self.assertTrue(ef.task_passes([REAL_RUN], task, LONG + " done"))
-        self.assertFalse(ef.task_passes([REAL_RUN], task, "done"))
-        self.assertFalse(ef.task_passes([REAL_RUN], task, LONG))
+        self.assertTrue(passes([REAL_RUN], task, LONG + " done"))
+        self.assertFalse(passes([REAL_RUN], task, "done"))
+        self.assertFalse(passes([REAL_RUN], task, LONG))
 
     def test_unknown_grader_type_is_an_error(self) -> None:
         with self.assertRaises(ef.EvalInputError):
-            ef.grader_passes({"type": "prompt", "name": "judge"}, LONG)
+            gpasses({"type": "prompt", "name": "judge"}, LONG)
 
 
 class PseudoToolCall(unittest.TestCase):
@@ -145,6 +153,22 @@ class CmdValidate(CommandTestCase):
         rc, err = self.validate("right:\n  t1: 'Status: Pass'\nwrong: {}\n")
         self.assertEqual(rc, 1)
         self.assertIn("table[wrong] missing entries: ['t1']", err)
+
+
+class CmdGrade(CommandTestCase):
+    def test_failed_check_is_named(self) -> None:
+        self.p["tasks"].mkdir()
+        self.p["eval"].write_text("graders: []\n", encoding="utf-8")
+        (self.p["tasks"] / "a.yaml").write_text(
+            "id: t1\ninputs: {prompt: p}\nexpected:\n  output_contains: [Pass]\n", encoding="utf-8")
+        outputs = self.root / "run.json"
+        out = io.StringIO()
+        for text, rc_expected in (("Status: Pass", 0), ("Status: Fail", 1)):
+            outputs.write_text(json.dumps({"t1": text}), encoding="utf-8")
+            with contextlib.redirect_stdout(out):
+                rc = ef.cmd_grade(argparse.Namespace(skill="demo", outputs=str(outputs)))
+            self.assertEqual(rc, rc_expected)
+        self.assertIn("output_contains: missing 'Pass'", out.getvalue())
 
 
 class DuplicateIds(CommandTestCase):

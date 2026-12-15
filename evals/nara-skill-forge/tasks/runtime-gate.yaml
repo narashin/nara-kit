@@ -24,4 +24,4 @@ graders:
     name: task_regex
     config:
       regex_match:
-        - "(?i)(waza check|ratchet|grader|EPT|converge|restore|snapshot|runtime)"
+        - "(?i)(static|ratchet|grader|EPT|converge|restore|snapshot|runtime)"

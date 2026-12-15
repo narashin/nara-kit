@@ -163,7 +163,7 @@ receipt가 regex/yaml로 파싱 가능하도록 키 prefix 표준화:
 | `❌ 실패:` | 실패 사유 1줄 |
 | `Evidence:` / `Interpretation:` / `Decision:` / `Suggestion:` | 주장 provenance 라벨 (§3-bis) |
 
-→ waza eval에서 contract 위반 자동 감지 가능 (provenance 라벨 오용 — Interpretation을 Evidence로 표기 등 — 포함). AI 출력 일관성 자동화 검증.
+→ eval grader로 contract 위반 자동 감지 가능 (provenance 라벨 오용 — Interpretation을 Evidence로 표기 등 — 포함). AI 출력 일관성 자동화 검증.
 
 ---
 
@@ -304,10 +304,10 @@ ADR <NNNN> 기록 완료 (recorded only).
 ```
 Skill forge 완료 (applied).
 - target: `skills/<name>/SKILL.md`
-- waza check: <pass | N issues remaining>
+- static check: <pass | N issues remaining>
 - iter: <N>/N (converged | max-reached | no-progress)
 - artifact: `skills/<name>/SKILL.md`, `evals/<name>/`
-- side effects: waza eval N건 실행 (외부 LLM 호출)
+- side effects: 서브에이전트 실행 N건
 - next: <skill 사용 또는 추가 튜닝>
 ```
 

@@ -2,7 +2,7 @@
 
 > 사람용 문서. Claude는 런타임에 이 파일을 읽지 않음 (SKILL.md + references만 로드). 호출·용도 안내.
 
-스킬 개선·강화·벤치마크: Waza 정적 분석 + eval grader + EPT subagent 실행 + working-tree regression ratchet.
+스킬 개선·강화·벤치마크: 정적 점검 + eval grader + EPT subagent 실행 + working-tree regression ratchet.
 
 ## 호출
 

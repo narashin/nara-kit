@@ -60,6 +60,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - `nara-explain`: 사용자가 영상을 원하면 대본도 영상도 만들지 않고, 대상과 범위만 정해 `nara-video`로 넘긴다. 대본은 영상 쪽 사정(장면 길이, 자막 한 줄 길이)에 묶여 있어서 쓰는 곳과 확인하는 곳을 `nara-video` 한 곳에 둔다. 코드에서 확인한 사실만 쓰는 explain의 규칙은 `nara-video`가 링크해 따른다. `nara-flow-map`의 "지도 없이 영상 파일만" 요청도 `nara-video`를 가리킨다. 이 인계를 확인하는 평가 task를 `nara-explain`에 더했다.
 
 ### Removed
+- waza 의존을 없앴다. `tools/eval-fixture.py`가 직접 채점하고(`validate`, 새 `grade` 명령), `nara-skill-forge`는 정적 점검과 채점을 외부 도구 없이 한다. 채점 규칙은 없애기 전에 `waza grade` 0.42.5와 49개 스위트의 정답표로 대조했다(370건, 차이 0건). `.waza.yaml`과 한 번도 측정하지 못한 eval CI 워크플로도 지웠다. `probe`·`fill` 하위 명령은 사라졌다.
 - `nara-commit` 스킬을 없앴다. 커밋은 이제 `nara-implement`와 `nara-deliver`가 검증 뒤에 직접 하고, 메시지 형식은 프로젝트 규칙을 따른다(없으면 `<티켓 키> <type>: <subject>`). 이미 설치한 사용자는 `~/.agents/skills/nara-commit`과 `~/.claude/skills/nara-commit` 링크를 직접 지워야 한다. **breaking**: `/nara-commit` 호출이 사라진다.
 
 ### Fixed
