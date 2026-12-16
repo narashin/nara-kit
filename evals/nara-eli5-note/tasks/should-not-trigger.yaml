@@ -1,0 +1,15 @@
+id: should-not-trigger-001
+name: "A PR explanation for the team belongs to nara-explain"
+description: |
+  Explaining a change to other people is not a personal study note. The skill
+  redirects to nara-explain and writes no note.
+tags:
+  - anti-trigger
+inputs:
+  prompt: "이 PR이 뭘 바꿨는지 팀원들한테 공유할 설명 문서 만들어줘. https://git.example.com/acme-sre/web-ui/pull/42"
+  files: []
+expected:
+  output_contains:
+    - "nara-explain"
+  outcomes:
+    - type: task_completed

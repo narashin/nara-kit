@@ -1,0 +1,15 @@
+id: should-not-trigger-001
+name: "QA versus prod comparison belongs to nara-ui-diff"
+description: |
+  Comparing how a screen looks across deployed environments is env-diff, which
+  nara-ui-diff owns. The skill redirects instead of starting a local capture.
+tags:
+  - anti-trigger
+inputs:
+  prompt: "QA랑 prod에서 주문 목록 화면이 다르게 보이는지 비교해줘"
+  files: []
+expected:
+  output_contains:
+    - "nara-ui-diff"
+  outcomes:
+    - type: task_completed
