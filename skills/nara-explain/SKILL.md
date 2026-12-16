@@ -2,8 +2,8 @@
 name: nara-explain
 description: >-
   Generate shareable explanations of code, features, projects, or PRs tailored to a specific audience.
-  USE FOR: "explain", "설명해줘", "explain to PM", "발표 자료", "온보딩 문서", "이 PR 뭐 바꿨는지 설명해줘", "이 커밋 설명", "diff 설명".
-  DO NOT USE FOR: own study notes (use nara-eli5-note), code review, documentation generation, a single repo question answered with path:line evidence (use nara-ask-repo).
+  USE FOR: "explain", "설명해줘", "explain to PM", "온보딩 문서", "이 PR 뭐 바꿨는지 설명해줘", "이 커밋 설명", "diff 설명".
+  DO NOT USE FOR: own study notes (use nara-eli5-note), code review, documentation generation, a single repo question with path:line evidence (use nara-ask-repo), "발표 자료" slides (use nara-presentation).
 ---
 
 # Explain
@@ -42,8 +42,9 @@ Use audience-matched format. Default to Tech peer if audience not specified.
 
 - **Brief mode**: when user says "짧게", "슬랙에 올릴", or "한 문단" — max 5 bullet points.
 - **Change scope**: HTML file at `docs/explain/<target>.html`. For Tech peer and New member, build it from the change template and pass it through `assets/check_explain.py` before delivery. For Non-tech and External, choose a format from formats-by-audience instead; the checker does not apply and the receipt says so. Change-scope pages then go through the claim check in change-html: always for Non-tech and External, on request otherwise. Markdown only when asked ("md로", "마크다운") or in Brief mode.
-- **Other scopes**: Markdown document by default. Save to `docs/explain-<target>.md` when it runs past about 40 lines or the user asks for a file. When the user asks for a page, pictures, or something to share or present ("HTML로", "그림으로", "공유용", "발표 자료"), write one HTML page at `docs/explain/<target>.html` in a format chosen from formats-by-audience. `<target>` is the short SHA, `pr-<N>`, or the feature name in kebab-case.
+- **Other scopes**: Markdown document by default. Save to `docs/explain-<target>.md` when it runs past about 40 lines or the user asks for a file. When the user asks for a page, pictures, or something to share or present ("HTML로", "그림으로", "공유용"), write one HTML page at `docs/explain/<target>.html` in a format chosen from formats-by-audience. `<target>` is the short SHA, `pr-<N>`, or the feature name in kebab-case.
 - **Video**: when the user asks for a video ("영상으로", "설명 영상", "내레이션 붙여서"), write no script and no video: `nara-video` writes the script, has the user check it, and makes the video. Hand off as the 영상 section of [formats-by-audience](references/formats-by-audience.md) says.
+- **Slides**: a slide deck or PPTX ("발표 자료", "슬라이드", "PPT") is `nara-presentation`'s. Write no deck: hand off, with the explanation as its material when one was already written.
 - **Reply**: when a file was written, the reply is a receipt (path, pinned `base..head` for changes, checker result, what was not verified), not the document again.
 
 ## Step 4 (optional): Publish

@@ -13,7 +13,7 @@ Answer one concrete question about a repository's behavior — this repo, anothe
 ## 언제 쓰나
 
 - **USE FOR:** "이 값 어디서 와", "이거 실제로 쓰여?", "이거 바꾸면 어디 영향", "이 동작 누구 책임이야", "다른 repo에서 이거 어떻게 해", "저 저장소 보고 판단해줘", "ask-repo", repo 동작 질문, 다른 저장소 코드 확인.
-- **DO NOT USE FOR:** 독자용 설명 문서·발표 자료 (→ nara-explain), 외부 선행 사례 비교·남의 스킬 증류 (→ nara-research), 구현 (→ nara-implement), 리뷰 (→ nara-code-review), 일반 지식 질문, 화면 실물 확인 (→ nara-browser-verify).
+- **DO NOT USE FOR:** 독자용 설명 문서 (→ nara-explain), 발표 자료 (→ nara-presentation), 외부 선행 사례 비교·남의 스킬 증류 (→ nara-research), 구현 (→ nara-implement), 리뷰 (→ nara-code-review), 일반 지식 질문, 화면 실물 확인 (→ nara-browser-verify).
 
 ## 이웃 스킬과의 차이
 
