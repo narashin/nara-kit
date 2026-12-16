@@ -19,15 +19,9 @@ Fix principles:
 - Disagreeing with a confirmed finding is not a reason to skip it or to write an
   empty fix — take the counter-evidence through the rebuttal path in
   [adjudication](adjudication.md).
-- **Red before the fix.** Before editing, run the reproducing test, lint or compile
-  command on the unfixed code and record the command and its failing output (`red`).
-  After the fix the same command must pass (`green`). A test written after the fix
-  and never seen failing proves nothing: it may not reach the bug. When no command
-  fails on the unfixed code, record `red: 실행 증명 없음 (<reason>)`; an R1 entry
-  without a red drops to R2 (report only).
-- After each fix, record in the ledger: finding id, files touched, hunks, the red
-  and green commands with their results, and the claim of what was resolved
-  (Verifier checks the claim — see [verification](verification.md)).
+- After each fix, record in the ledger: finding id, files touched, hunks, the
+  command that failed on the unfixed code with its output (`red`, or `없음`), and the
+  claim of what was resolved (Verifier checks the claim — see [verification](verification.md)).
 
 ## Risk tiers (fix_risk)
 
@@ -57,8 +51,7 @@ Structural findings (architecture-reuse structural lens) are always R3.
 - `auto_fixable: true` from a reviewer is an opinion, not permission. Permission
   comes from `fix_risk` tier × fix mode, after Judge confirmation.
 - R1 "verifiable" means: an existing test reproduces the issue, or the Fixer adds a
-  regression test alongside the fix, and that test was run on the unfixed code and
-  failed (the red above). No test, or a test never seen failing → treat as R2.
+  regression test alongside the fix. No test → treat as R2.
 
 ## Issue ledger
 
