@@ -29,7 +29,7 @@ jobs:
           fi
           # Print locations only, never the matched text: these logs are public.
           tree=$( { git grep -nIiE -e '/p1[0-9]{15}' -f "$P" -- . ':(exclude)results' | grep -viE '/p170000000000000';
-                    git grep -nIE 'C0[0-9A-Z]{8,}' -- . ':(exclude)results' | grep -vE 'C0123456789'; } | cut -d: -f1,2 | sort -u)
+                    git grep -nIE 'C0[0-9A-Z]{8,}' -- . ':(exclude)results' | grep -vE 'C0123456789' | grep -vE '"integrity": "sha(256|384|512)-'; } | cut -d: -f1,2 | sort -u)
           log=$(git log --format='%H %B' HEAD | awk '/^[0-9a-f]{40} /{sha=$1} {print sha "\t" $0}')
           msgs=$( { printf '%s\n' "$log" | grep -iE -e '/p1[0-9]{15}' -f "$P" | grep -viE '/p170000000000000';
                     printf '%s\n' "$log" | grep -E 'C0[0-9A-Z]{8,}' | grep -vE 'C0123456789'; } | cut -f1 | sort -u )

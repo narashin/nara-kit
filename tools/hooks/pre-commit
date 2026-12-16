@@ -14,7 +14,8 @@ fi
 added=$(git diff --cached -U0 --no-color -- . ':(exclude)results' | grep -E '^\+' | grep -vE '^\+\+\+ ')
 hits=$(printf '%s\n' "$added" | grep -iE -e '/p1[0-9]{15}' -f "$P" | grep -viE '/p170000000000000')
 # Slack channel IDs stay case-sensitive: the case-insensitive form matches lowercase git SHAs.
-slack=$(printf '%s\n' "$added" | grep -E 'C0[0-9A-Z]{8,}' | grep -vE 'C0123456789')
+# npm lockfile integrity lines are base64 hashes, where the ID shape occurs by chance.
+slack=$(printf '%s\n' "$added" | grep -E 'C0[0-9A-Z]{8,}' | grep -vE 'C0123456789' | grep -vE '"integrity": "sha(256|384|512)-')
 if [ -n "$hits$slack" ]; then
   echo "pre-commit BLOCK: internal identifier in staged additions (use a placeholder, see CLAUDE.md):" >&2
   printf '%s\n' "$hits" "$slack" | grep -v '^$' >&2
