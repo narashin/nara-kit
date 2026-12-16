@@ -9,7 +9,9 @@ Tour JSON:
   title, overview          page title and the opening paragraph
   base, head               commits to compare; omit base (or null) to tour head only
   project, link            optional label and source URL for the header line
-  steps[]                  title, cue (2-4 words for the flow strip), text,
+  order?                   "flow" (default: the steps happen in this order) | "set" (independent changes)
+  groups?                  {name: "flow" | "set"} for a tour that mixes both; steps name theirs in `group`
+  steps[]                  title, cue (2-4 words for the flow strip), text, group?,
                            figure? {title, before{label, svg?}, after{label, svg?}},
                            check? {q, a}, refs[]
   steps[].refs[]           path, side ("new" default | "old"), start, end, note, cue?
@@ -119,6 +121,26 @@ def window(rows: list[Row], side: str, start: int, end: int) -> tuple[int, int, 
     return max(0, hit[0] - CONTEXT), min(len(rows), hit[-1] + CONTEXT + 1), hit[0], hit[-1]
 
 
+def lanes(tour: dict) -> list[tuple[str, str, list[int]]]:
+    """Consecutive steps of one group form a lane: (name, "flow" | "set", step numbers from 1)."""
+    groups = tour.get("groups") or {}
+    out: list[tuple[str, str, list[int]]] = []
+    for n, step in enumerate(tour["steps"], 1):
+        name = str(step.get("group") or "")
+        if out and out[-1][0] == name:
+            out[-1][2].append(n)
+            continue
+        if any(lane[0] == name for lane in out):
+            raise TourError(f"step {n}: group {name!r} is split; keep a group's steps together")
+        order = groups.get(name, "flow") if name else tour.get("order", "flow")
+        if order not in ("flow", "set"):
+            raise TourError(f"group {name or '(none)'}: order must be flow or set, not {order!r}")
+        out.append((name, order, [n]))
+    if any(not name for name, _, _ in out) and len(out) > 1:
+        raise TourError("when steps use groups, every step needs one")
+    return out
+
+
 def esc(value: object) -> str:
     return html.escape(str(value), quote=True)
 
@@ -203,6 +225,8 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
     problems: list[str] = []
     chapters: list[str] = []
     steps = tour["steps"]
+    lane_list = lanes(tour)
+    lane_start = {numbers[0]: name for name, _, numbers in lane_list if name}
     ref_count = 0
 
     for n, step in enumerate(steps, 1):
@@ -257,6 +281,8 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
             f'<details class="answer"><summary>답 보기</summary><p>{"</p><p>".join(prose(check.get("a", "")))}</p></details>'
             if check.get("q") else ""
         )
+        if n in lane_start:
+            chapters.append(f'<h2 class="lane-title">{esc(lane_start[n])}</h2>')
         chapters.append(
             f'<section class="chapter" id="step-{n}"><div class="narr"><h2>{esc(step["title"])}</h2>'
             f'<p class="count">{n:02d} / {len(steps):02d}</p>{body}{extra}{quiz}<ul class="files">{"".join(files)}</ul></div>'
@@ -281,7 +307,14 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
         metrics.append(f'<li><span class="ins">+{plus}</span> <span class="del">−{minus}</span></li>')
     else:
         metrics.append(f"<li>참조 파일 <b>{len(cache)}</b>개</li>")
-    story = "".join(f'<li><a href="#step-{n}">{esc(s["cue"])}</a></li>' for n, s in enumerate(steps, 1))
+    story = "".join(
+        # a one-step lane is already named by its cue
+        f'<div class="lane">{f"<span class=lane-name>{esc(name)}</span>" if name and len(numbers) > 1 else ""}'
+        f'<ol class="storyboard {order}">'
+        + "".join(f'<li><a href="#step-{n}">{esc(steps[n - 1]["cue"])}</a></li>' for n in numbers)
+        + "</ol></div>"
+        for name, order, numbers in lane_list
+    )
     band = "".join(figure(s["figure"]) for s in steps if s.get("figure"))
     limits = tour.get("limits") or {}
     limit_items = "".join(f"<li><strong>확인함</strong> {''.join(prose(x))}</li>" for x in limits.get("checked", []))
@@ -304,7 +337,7 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
   {"".join(f'<p class="overview">{p}</p>' for p in prose(tour["overview"]))}
   <ul class="metrics">{"".join(metrics)}</ul>
 </header>
-<ol class="storyboard" aria-label="전체 흐름">{story}</ol>
+<nav class="lanes" aria-label="전체 흐름">{story}</nav>
 {f'<div class="band">{band}</div>' if band else ""}
 {"".join(chapters)}
 {limit_block}
@@ -335,8 +368,14 @@ h1 { font-size:22px; line-height:1.32; letter-spacing:-.045em; margin:5px 0 8px;
 .metrics { display:flex; flex-wrap:wrap; gap:4px 18px; list-style:none; margin:8px 0 12px; padding:0; font-size:12px; font-weight:600; color:var(--muted); }
 .metrics b { font-weight:600; } .metrics span { font:600 14px/1.4 "SFMono-Regular",Menlo,monospace; }
 span.ins { color:var(--good); } span.del { color:var(--bad); }
-.storyboard { display:flex; flex-wrap:wrap; justify-content:center; gap:6px 0; list-style:none; margin:0; padding:14px 12px;
-  border-block:1px solid var(--line); background:var(--paper); font-size:13px; font-weight:600; }
+.lanes { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 40px; padding:14px 12px;
+  border-block:1px solid var(--line); background:var(--paper); }
+.lane { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.lane + .lane { padding-left:40px; border-left:1px solid var(--line); }
+.lane-name { font-size:11px; font-weight:600; color:var(--muted); }
+.lane-title { margin:28px 0 -4px; font-size:13px; font-weight:600; color:var(--muted); }
+.storyboard { display:flex; flex-wrap:wrap; align-items:center; gap:6px 0; list-style:none; margin:0; padding:0; font-size:13px; font-weight:600; }
+.storyboard.set li + li::before { content:"·"; }
 .storyboard li + li::before { content:"→"; color:var(--muted); font-weight:400; margin:0 clamp(12px,4vw,56px); }
 .storyboard a { color:var(--fg); text-decoration:none; } .storyboard a:hover { color:var(--accent); text-decoration:underline; }
 .band { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1px; background:var(--line); border-bottom:1px solid var(--line); }
@@ -386,7 +425,7 @@ td.c.add::before, td.c.del::before { font-weight:700; }
 .limits h2 { font-size:15px; letter-spacing:-.02em; margin:0 0 6px; } .limits ul { margin:0; padding-left:18px; }
 @media (max-width: 860px) { .page { padding:14px 12px 60px; } .chapter { grid-template-columns:minmax(0,1fr); }
   .narr { position:static; max-height:none; } .panels { border-left:0; border-top:1px solid var(--line); }
-  .storyboard { justify-content:flex-start; } .storyboard li + li::before { margin:0 8px; } }
+  .lanes { justify-content:flex-start; } .lane + .lane { padding-left:0; border-left:0; } .storyboard li + li::before { margin:0 8px; } }
 """
 
 
@@ -403,6 +442,15 @@ def selftest() -> None:
     else:
         raise AssertionError("a range past the end of the file must fail")
     assert "<script>" not in highlight('x = "<script>"  # c', "py")
+    mixed = {"groups": {"A": "set", "B": "flow"}, "steps": [{"group": "A"}, {"group": "B"}, {"group": "B"}]}
+    assert lanes(mixed) == [("A", "set", [1]), ("B", "flow", [2, 3])]
+    assert lanes({"order": "set", "steps": [{}, {}]}) == [("", "set", [1, 2])]
+    for bad in ({"steps": [{"group": "A"}, {"group": "B"}, {"group": "A"}]}, {"steps": [{"group": "A"}, {}]}):
+        try:
+            lanes(bad)
+        except TourError:
+            continue
+        raise AssertionError(f"lanes must reject {bad}")
     print("ok: selftest passed")
 
 
