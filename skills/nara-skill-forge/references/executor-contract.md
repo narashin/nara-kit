@@ -53,10 +53,24 @@ the run as `notes: same turn`.
 The caller grades the first reply against the graders (skill target) or the
 checklist (prompt target), from the deliverable and the tool trace. The executor's
 own claim that it met a requirement is not evidence. Confirm from the executor's
-tool calls that it never opened a path outside the workspace and, for a no-skill
-baseline, never called the Skill tool; a run that did is discarded and rerun.
-Claude Code keeps them in the session's `subagents/agent-<agentId>.jsonl`
-(`tool_use` entries). Where no trace exists, say the check was not run.
+tool calls that:
+
+- a skill-target run with the target present opened the workspace copy of its
+  SKILL.md. One that never did measured the model, not the skill. A target the
+  runtime injects itself (a `CLAUDE.md` section, a system prompt) skips this check;
+- it never opened a path outside the workspace;
+- it never invoked a skill through the runtime's skill mechanism (Claude Code: the
+  Skill tool) and never read an installed copy, wherever the runtime installs skills
+  (`npx skills add` puts them under `~/.agents/skills`). This holds for every run: a
+  run with the target that loads the installed copy measures an older version.
+
+A run that fails any of these is discarded and rerun. After three discards for one
+task and run kind, record that task `unmeasurable` (with the reason) and stop
+rerunning it. Report the discarded count per task next to its result (`2 runs,
+1 discarded: no-target read installed copy`), so a clean score that took five
+attempts does not read like one that took two. Claude Code keeps the calls in the
+session's `subagents/agent-<agentId>.jsonl` (`tool_use` entries). A run with no
+trace is reported `checks: not run`, not as clean.
 
 Take `tool_uses` / `duration_ms` from the result's usage metadata. Without it, the
 notes turn's tool-call count stands in (fallback rules in

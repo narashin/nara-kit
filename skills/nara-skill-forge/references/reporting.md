@@ -6,7 +6,7 @@ results until convergence.
 ```
 ## Forge Iteration N
 ### Static: Size {bytes} (baseline {bytes}) · Violations {list}
-### Execution (EPT): | Task | Pass | Score | Steps | Duration | Unclear |
+### Execution (EPT): | Task | Pass | No-target | Discarded | Score | Steps | Duration | Unclear |
 ### Qualitative: Unclear {list} · Discretionary {list}
 ### Fix: {theme} → ratchet {kept | restored}
 (Convergence: {N}/2 consecutive clears)
