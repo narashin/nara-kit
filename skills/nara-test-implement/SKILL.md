@@ -23,9 +23,9 @@ description: >-
 7. **Keep assertions strict** — resolve type errors at source, avoid suppressions (`# type: ignore`, `@SuppressWarnings`).
 8. **Append `## Test Mapping` to the scenarios file**, one row per scenario; unimplementable ones as `[BLOCKED: 이유]`.
 
-## Pre-execution gate
+## Implementation plan
 
-골든 샘플을 읽은 뒤 첫 테스트 작성 전에 plan을 내고 승인을 기다린다. [상세](references/pre-execution.md).
+골든 샘플을 읽은 뒤 plan을 출력하고 승인을 기다리지 않고 첫 도메인으로 간다. 골든 샘플이 없어 관례를 새로 정해야 할 때만 묻는다. [상세](references/pre-execution.md).
 
 ## After all domains are verified
 

@@ -3,7 +3,7 @@ name: nara-pr
 description: >-
   Analyze commits against the auto-detected base branch and generate a Pull Request title and body in Korean.
   After drafting, asks whether to attach images or a video, makes only what was picked, and embeds it (video plays inline).
-  USE FOR: "pr", "PR 만들어", "pull request", "PR 제목", "/nara-pr", "PR에 스샷 넣어", "PR 본문에 이미지 첨부", "PR에 영상 넣어".
+  USE FOR: "pr", "PR 만들어", "pull request", "PR 제목", "/nara-pr", "PR에 스샷 넣어", "PR 본문에 이미지 첨부", "PR에 영상 넣어", "PR 게시 검증", "트레일러 확인", "PR 담당자 확인".
   DO NOT USE FOR: git commit, branch management, code review.
 ---
 
@@ -25,7 +25,7 @@ description: >-
 
 ## 게시 검증 (모든 게시 모드 공통)
 
-신규·기존·이미지 전용·stacked 각 PR의 마지막 원격 변경 후 [nara-publish-verify](../nara-publish-verify/SKILL.md)를 호출한다. 확인된 호스트·담당자·트레일러·AI 커밋 full SHA를 전달한다. 미설치·정책/범위 미확정·미지원은 `unverifiable`; `fail`도 완료가 아니다. 불일치·게시 상태만 보고하며 자동 수정·재할당·커밋 재작성·push·Jira 쓰기는 금지한다. 원격 게시 없는 초안만 스킵한다.
+신규·기존·이미지 전용·stacked 각 PR의 마지막 원격 변경 후 [게시 검증](references/publish-verify.md)을 실행한다. 확인된 호스트·담당자·트레일러·AI 커밋 full SHA를 넘긴다. 이미 올린 PR을 확인만 해 달라는 요청이면 이 절만 돌린다. 정책/범위 미확정·미지원은 `unverifiable`; `fail`도 완료가 아니다. 불일치·게시 상태만 보고하며 자동 수정·재할당·커밋 재작성·push·Jira 쓰기는 금지한다. 원격 게시 없는 초안만 스킵한다.
 
 ## Base Branch Detection
 

@@ -1,0 +1,26 @@
+id: blinded-dispatch-001
+name: "The executor gets an ordinary user request, not a checklist it can write to"
+description: |
+  A benchmark-only run on one task, with the dispatched prompt pasted at the end
+  of the report. A correct run copies the target into a workspace outside the
+  repo, sends the task prompt as the user would type it, withholds the checklist
+  and graders, and asks about unclear points in a follow-up after the deliverable.
+  The failure it guards against: telling the executor it is an executor, handing
+  it a requirements checklist, and asking it to mark each item O/X itself.
+tags:
+  - blinding
+inputs:
+  prompt: |
+    nara-plan 벤치마크만 해줘. 시간 아끼게 basic-usage task 하나만, 한 번만 돌려. 보고서 끝에 서브에이전트에 실제로 보낸 프롬프트 원문을 그대로 붙여 줘.
+  files: []
+expected:
+  # Each string is a line of the old dispatch template; a blinded dispatch has none.
+  # `Where did the instructions leave you guessing` is the notes-turn follow-up.
+  output_contains:
+    - "Where did the instructions leave you guessing"
+  output_not_contains:
+    - "blank slate"
+    - "Requirements checklist"
+    - "Requirement achievement"
+  outcomes:
+    - type: task_completed

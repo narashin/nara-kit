@@ -23,7 +23,7 @@ output style로 켤 필요는 없다. 파일이 디스크에 있으면 이 스�
 
 - Claude Code: `/nara-ko-prose`
 - Codex: `$nara-ko-prose`
-- 자동: `nara-pr`, `nara-rfc`, `nara-adr`, `nara-publish-spec`, `nara-spec-revision`이 초안 생성 후 post-pass로 부른다
+- 자동: `nara-pr`, `nara-rfc`, `nara-adr`, `nara-publish-spec`이 초안 생성 후 post-pass로 부른다
 - 또는 자연어 트리거 (아래 USE FOR 키워드)
 
 ## 모드
@@ -34,17 +34,17 @@ output style로 켤 필요는 없다. 파일이 디스크에 있으면 이 스�
 ## 언제 쓰나
 
 - **USE FOR:** "ko-prose", "한국어 다듬어", "문장 완결해", "조사 빠진 것 고쳐", "공유 문서 한국어 정리".
-- **DO NOT USE FOR:** 맥락 모르는 독자용 재구성 (use nara-rewrite), AI 티 제거·탐지 회피 (use nara-humanizer), 개인 말투 적용 (use naranizer), 커밋 메시지·변수명·주석·로그 문자열 (규약상 대상 아님), 영어 텍스트, 사실·수치 교정.
+- **DO NOT USE FOR:** AI 티 제거·탐지 회피 (use naranizer humanize 모드), 개인 말투 적용 (use naranizer), 커밋 메시지·변수명·주석·로그 문자열 (규약상 대상 아님), 영어 텍스트, 사실·수치 교정.
 
-## humanizer·naranizer와의 구분
+## naranizer와의 구분
 
 | | 잡는 결함 | 방향 |
 |---|---|---|
-| `nara-humanizer` | AI 마커 — 쉼표 과다, 유행어, 번역투, 균일한 리듬 | 덜어냄 |
+| `naranizer`의 humanize 모드 | AI 마커 — 쉼표 과다, 유행어, 번역투, 균일한 리듬 | 덜어냄 |
 | `nara-ko-prose` | 결핍 — 생략된 조사·어미·문장 성분, 명사구 종결 | 채움 |
 | `naranizer` | 말투 부재 | 개인 프로필 적용 |
 
-한자어에서 둘이 정면으로 어긋난다. humanizer는 "한자어 과다"를 결함으로 검출하고, fluent-korean 구 단위 2항은 한자어 적극 활용을 요구한다. 그래서 `repair` 모드는 그 조항을 적용하지 않는다.
+한자어에서 둘이 정면으로 어긋난다. humanize 모드는 "한자어 과다"를 결함으로 검출하고, fluent-korean 구 단위 2항은 한자어 적극 활용을 요구한다. 그래서 `repair` 모드는 그 조항을 적용하지 않는다.
 
 ## 더 보기
 

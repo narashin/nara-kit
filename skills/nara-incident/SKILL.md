@@ -3,7 +3,7 @@ name: nara-incident
 description: >-
   Generate a structured incident analysis report with root cause hypotheses, evidence, and proposed fix.
   USE FOR: "incident", "/nara-incident TICKET", "장애 분석", "버그 원인 찾아", "root cause".
-  DO NOT USE FOR: code modification (use /nara-incident-fix), general debugging, code review.
+  DO NOT USE FOR: code modification (use /nara-implement), general debugging, code review.
 ---
 
 # incident — 장애 분석 리포트 생성

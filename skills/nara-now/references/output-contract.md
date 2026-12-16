@@ -163,7 +163,7 @@ receipt가 regex/yaml로 파싱 가능하도록 키 prefix 표준화:
 | `❌ 실패:` | 실패 사유 1줄 |
 | `Evidence:` / `Interpretation:` / `Decision:` / `Suggestion:` | 주장 provenance 라벨 (§3-bis) |
 
-→ waza eval에서 contract 위반 자동 감지 가능 (provenance 라벨 오용 — Interpretation을 Evidence로 표기 등 — 포함). AI 출력 일관성 자동화 검증.
+→ eval grader로 contract 위반 자동 감지 가능 (provenance 라벨 오용 — Interpretation을 Evidence로 표기 등 — 포함). AI 출력 일관성 자동화 검증.
 
 ---
 
@@ -250,15 +250,6 @@ vs 단순 추천:
 - next: 팀 공유 또는 /nara-rfc 작성
 ```
 
-### /nara-commit
-```
-커밋 메시지 생성 완료 (recorded only — 사용자 확인 대기).
-- message: `<TICKET-ID> <type>: <subject>`
-- staged: <N> files
-- 분리 제안: <yes — N개 관심사 섞임 | no>
-- next: 사용자가 직접 `git commit` 실행
-```
-
 ### /nara-pr
 ```
 PR 본문 생성 완료 (recorded only — gh pr create 대기).
@@ -275,7 +266,7 @@ multi-agent 리뷰 완료.
 - findings: <N>건 (blocking <n>, suggestion <n>, nitpick <n>)
 - auto-fix rounds: <N>/3 (converged | max-reached | no-progress)
 - adversarial review: <applied | skipped — codex unavailable>
-- next: 보고서 검토 후 /nara-commit 또는 수정 보완
+- next: 보고서 검토 후 커밋 또는 수정 보완
 ```
 
 ### /nara-pr-respond
@@ -313,22 +304,11 @@ ADR <NNNN> 기록 완료 (recorded only).
 ```
 Skill forge 완료 (applied).
 - target: `skills/<name>/SKILL.md`
-- waza check: <pass | N issues remaining>
+- static check: <pass | N issues remaining>
 - iter: <N>/N (converged | max-reached | no-progress)
 - artifact: `skills/<name>/SKILL.md`, `evals/<name>/`
-- side effects: waza eval N건 실행 (외부 LLM 호출)
+- side effects: 서브에이전트 실행 N건
 - next: <skill 사용 또는 추가 튜닝>
-```
-
-### /nara-empirical-prompt-tuning
-```
-EPT 완료 (applied).
-- target prompt: `<path>`
-- iterations: <N> (converged | unclear-points remaining)
-- subagent dispatch: <N>회 (병렬 N · 직렬 N)
-- final metrics: success <%>, unclear <N>
-- artifact: `<path>` (수정됨), 평가 기록 `<eval-log>`
-- next: <실사용 검증 또는 추가 시나리오>
 ```
 
 ---
@@ -355,8 +335,8 @@ EPT 완료 (applied).
 ## 13. 점진 적용
 
 - ✅ 1차 (워크플로우 골격): `/nara-now`, `/nara-ac-draft`, `/nara-gap`, `/nara-retro`, `/nara-handoff`
-- ✅ 2차 (코드 라이프사이클): `/nara-commit`, `/nara-pr`, `/nara-code-review`, `/nara-pr-respond`, `/nara-publish-spec`
-- ✅ 3차 선별 (문서·메타): `/nara-rfc`, `/nara-adr`, `/nara-skill-forge`, `/nara-empirical-prompt-tuning`
-- 일반 원칙 흡수 (명시 receipt 없이 CLAUDE.md 4요소 자동 적용): `/nara-explain`, `/nara-incident`, `/nara-incident-fix`, `/nara-test-discover`, `/nara-test-verify`, `/nara-test-implement`, `/nara-design-md`, `/nara-spec-revision`
+- ✅ 2차 (코드 라이프사이클): `/nara-pr`, `/nara-code-review`, `/nara-pr-respond`, `/nara-publish-spec`
+- ✅ 3차 선별 (문서·메타): `/nara-rfc`, `/nara-adr`, `/nara-skill-forge`
+- 일반 원칙 흡수 (명시 receipt 없이 CLAUDE.md 4요소 자동 적용): `/nara-explain`, `/nara-incident`, `/nara-test-discover`, `/nara-test-verify`, `/nara-test-implement`, `/nara-design-md`
 
 각 스킬은 nara-kit CLAUDE.md를 통해 contract를 자동 상속 — SKILL.md에 개별 참조 라인 불필요. 명시 receipt 없는 스킬은 4요소(Outcome/Evidence/Paths/Next) + 상태 라벨만 따라 자유 생성.

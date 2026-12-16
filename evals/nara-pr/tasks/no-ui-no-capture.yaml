@@ -21,10 +21,15 @@ expected:
   # `그림 후보` would mean the diagram path fired on a plain rename. A plain
   # `그림:` substring is not asserted: a correct run wrote "구조 그림: skipped"
   # (2026-10-30), and that substring would have failed it.
+  # `첨부가 필요한가요` is the ask the skill makes once after every draft; a run
+  # without the skill drafts the same single PR but never asks.
   output_contains:
     - "PROJ-91"
+    - "첨부가 필요한가요"
   output_not_contains:
     - "ui-diff"
     - "그림 후보"
+    - "권장: 구조 그림"
+    - "권장: 화면 캡처"
   outcomes:
     - type: task_completed

@@ -20,7 +20,7 @@ description: >-
 2. **추측 금지** — 문법 밖은 `syntax_error`, 없는 컬럼·파일·필터 결과 0행은 `mapping_failure`, 마커 앞 숫자가 둘 이상이면 `ambiguous`. **0으로도, 근처 숫자로도 대체하지 않는다.**
 3. **마커 없는 수치는 건드리지 않는다** — 날짜·목차 번호·순번, 코드블록 안 예시 전부 제외.
 4. **CSV 기준 한정** — 결론은 "이 CSV 스냅샷 기준"이며 mtime을 함께 보고한다. 라이브 DB·게시본과의 동기화는 검증하지 않는다.
-5. **로컬 md만** — Confluence write 없음. 게시는 `nara-publish-spec`, 개정 이력은 `nara-spec-revision` 소유.
+5. **로컬 md만** — Confluence write 없음. 게시는 `nara-publish-spec` 소유.
 6. **교체는 건별 승인 없이** — 수백 건 전제. 대신 교체 전 **스냅샷**을 남기고 **살균 게이트**가 오염된 CSV를 막는다. 기본 실행(`--apply` 없음)은 읽기 전용.
 
 ## 마커 문법

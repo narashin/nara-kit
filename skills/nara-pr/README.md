@@ -13,7 +13,7 @@ After drafting, asks whether to attach images or a video, makes only what was pi
 
 ## 언제 쓰나
 
-- **USE FOR:** "pr", "PR 만들어", "pull request", "PR 제목", "/nara-pr", "PR에 스샷 넣어", "PR 본문에 이미지 첨부", "PR에 영상 넣어".
+- **USE FOR:** "pr", "PR 만들어", "pull request", "PR 제목", "/nara-pr", "PR에 스샷 넣어", "PR 본문에 이미지 첨부", "PR에 영상 넣어", "PR 게시 검증", "트레일러 확인", "PR 담당자 확인".
 - **DO NOT USE FOR:** git commit, branch management, code review.
 
 ## 더 보기

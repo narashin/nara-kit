@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Check everything one nara-video mode needs, and say who installs what is missing.
 
-Usage: preflight.py <evidence|explainer|edit|character> [--recording] [--json] | --self-test
+Usage: preflight.py <evidence|explainer|edit|character> [--renderer NAME] [--recording] [--json] | --self-test
+  --renderer   who draws the scenes (references/renderers.md). explainer: explainroo (default), hyperframes,
+               motionmaxxing, cartoon-3d. character: stickman (default), stick-figure
   --recording  the explainer has a recorded app scene (needs Playwright's ffmpeg)
 Prints a table (or JSON with --json): name, ready, who (agent | human), command, size, note.
 Exit: 0 all ready, 3 something missing, 2 bad arguments.
@@ -19,6 +21,11 @@ import supertonic  # noqa: E402
 MODES = ("evidence", "explainer", "edit", "character")
 EXPLAINROO = ["npx", "--yes", "explainroo@0.6.2"]
 STICKMAN_DIRS = ("~/.agents/skills/directing-stickman-videos", "~/.claude/skills/directing-stickman-videos")
+RENDERERS = {"explainer": ("explainroo", "hyperframes", "motionmaxxing", "cartoon-3d"), "character": ("stickman", "stick-figure")}
+HYPERFRAMES_DIRS = ("~/.agents/skills/hyperframes", "~/.claude/skills/hyperframes")
+MOTIONMAXXING_DIRS = ("~/.cache/nara-video/motionmaxxing", "~/.claude/skills/motionmaxxing")
+ANIM_HOME = "~/.cache/nara-video/claude-animation-skills"
+CHROME_APPS = ("/Applications/Google Chrome.app", "~/Applications/Google Chrome.app")
 
 
 def item(name, ready, who, command="", size="", note=""):
@@ -96,8 +103,61 @@ def explainroo(recording):
                           note="doctor 출력에서 chrome 항목을 찾지 못함. 출력을 그대로 사용자에게 보인다")]
 
 
+def first_dir(dirs):
+    return next((Path(os.path.expanduser(d)) for d in dirs if Path(os.path.expanduser(d)).is_dir()), None)
+
+
+def hyperframes():
+    home = first_dir(HYPERFRAMES_DIRS)
+    return [node((22, 19)),
+            item("HyperFrames 스킬", bool(home), "agent",
+                 "npx --yes skills add heygen-com/hyperframes --skill hyperframes -g -y",
+                 "CLI는 렌더할 때 npx로 약 120MB",
+                 str(home) if home else "검증한 CLI는 hyperframes@0.10.40")]
+
+
+def chrome():
+    ok = any(Path(os.path.expanduser(a)).is_dir() for a in CHROME_APPS) or bool(shutil.which("google-chrome"))
+    return item("Google Chrome", ok, "human", "https://www.google.com/chrome/ 에서 설치",
+                note="motionmaxxing 렌더가 설치된 Chrome을 쓴다")
+
+
+def motionmaxxing():
+    home = first_dir(MOTIONMAXXING_DIRS)
+    clone = ("git clone https://github.com/Tejashmakwana/motionmaxxing ~/.cache/nara-video/motionmaxxing"
+             " && git -C ~/.cache/nara-video/motionmaxxing checkout 8c8ec0f")
+    return [node(), chrome(),
+            item("motionmaxxing", bool(home), "agent", clone, "약 46MB",
+                 str(home) if home else "검증한 버전은 commit 8c8ec0f")]
+
+
+def anim_kit():
+    home = Path(os.path.expanduser(ANIM_HOME))
+    if not home.is_dir():
+        linked = Path(os.path.expanduser("~/.claude/skills/stick-figure"))
+        if linked.is_dir():
+            home = linked.resolve().parents[1]
+    kit = home / "kit"
+    clone = (f"git clone https://github.com/artemnovitckii/claude-animation-skills {ANIM_HOME}"
+             f" && git -C {ANIM_HOME} checkout 53f914f && bash {ANIM_HOME}/kit/setup.sh")
+    return kit, item("claude-animation-skills", (kit / "node_modules").is_dir(), "agent", clone,
+                     "저장소 + node_modules 약 43MB + Chromium 약 450MB", "install.sh와 --voice는 돌리지 않는다")
+
+
+def cartoon_3d():
+    return [node(), anim_kit()[1]]
+
+
+def stick_figure():
+    kit, repo = anim_kit()
+    venv = (f"uv venv -p 3.12 {kit}/.venv && uv pip install --python {kit}/.venv/bin/python numpy scipy soundfile")
+    return [node(), repo,
+            item("stick-figure 오디오 환경", (kit / ".venv" / "bin" / "python").is_file(), "agent", venv,
+                 "numpy·scipy·soundfile 휠", "make.sh와 audio.py가 쓴다. uv가 필요하다")]
+
+
 def stickman():
-    home = next((Path(os.path.expanduser(d)) for d in STICKMAN_DIRS if Path(os.path.expanduser(d)).is_dir()), None)
+    home = first_dir(STICKMAN_DIRS)
     if not home:
         return [item("Stickman Video Director", False, "agent",
                      "npx --yes skills add kaomei/stickman-video-director --skill directing-stickman-videos -g -y",
@@ -107,16 +167,25 @@ def stickman():
             item("Stickman 의존 패키지", deps, "agent", f"cd {home} && npm ci", note="sharp, @napi-rs/canvas를 받는다")]
 
 
-def check(mode, recording=False):
+def check(mode, recording=False, renderer=None):
     rows = [ffmpeg(), pillow(), font()]
     if mode in ("explainer", "character"):
         rows.append(voice())
-    if mode == "explainer":
+    renderer = renderer or RENDERERS.get(mode, (None,))[0]
+    if renderer == "explainroo":
         rows.append(node())
         rows += explainroo(recording)
-    if mode == "character":
+    elif renderer == "hyperframes":
+        rows += hyperframes()
+    elif renderer == "motionmaxxing":
+        rows += motionmaxxing()
+    elif renderer == "stickman":
         rows.append(node((22, 20)))  # the skills CLI that installs Stickman needs 22.20
         rows += stickman()
+    elif renderer == "cartoon-3d":
+        rows += cartoon_3d()
+    elif renderer == "stick-figure":
+        rows += stick_figure()
     return rows
 
 
@@ -151,8 +220,21 @@ def self_test():
         shutil.which = real
     assert not gone["ffmpeg/ffprobe"]["ready"] and gone["ffmpeg/ffprobe"]["who"] == "human", gone
     assert not gone["Node.js 20.11 이상"]["ready"] and gone["Node.js 20.11 이상"]["command"], gone
-    assert font()["command"], "the font row must say what to do even without Pillow"
+    f = font()
+    assert f["ready"] or f["command"], "a missing font row must say what to do, even without Pillow"
     assert main(["preflight.py", "nope"]) == 2
+    hf = [r["name"] for r in check("explainer", renderer="hyperframes")]
+    assert "HyperFrames 스킬" in hf and "Node.js 22.19 이상" in hf and not any(n.startswith("Explainroo") for n in hf), hf
+    mm = [r["name"] for r in check("explainer", renderer="motionmaxxing")]
+    assert "motionmaxxing" in mm and "Google Chrome" in mm, mm
+    sf = [r["name"] for r in check("character", renderer="stick-figure")]
+    assert "claude-animation-skills" in sf and "Stickman Video Director" not in sf, sf
+    c3 = [r["name"] for r in check("explainer", renderer="cartoon-3d")]
+    assert "claude-animation-skills" in c3 and "stick-figure 오디오 환경" not in c3, c3
+    assert main(["preflight.py", "character", "--renderer", "cartoon-3d"]) == 2
+    assert main(["preflight.py", "explainer", "--renderer", "stickman"]) == 2
+    assert main(["preflight.py", "evidence", "--renderer", "hyperframes"]) == 2
+    assert main(["preflight.py", "explainer", "--renderer"]) == 2
     print("self-test ok")
 
 
@@ -160,11 +242,17 @@ def main(argv):
     if argv[1:] == ["--self-test"]:
         self_test()
         return 0
-    args = [a for a in argv[1:] if not a.startswith("--")]
-    if len(args) != 1 or args[0] not in MODES:
+    rest = argv[1:]
+    renderer = None
+    if "--renderer" in rest:
+        i = rest.index("--renderer")
+        renderer = rest[i + 1] if i + 1 < len(rest) else ""
+        rest = rest[:i] + rest[i + 2:]
+    args = [a for a in rest if not a.startswith("--")]
+    if len(args) != 1 or args[0] not in MODES or (renderer is not None and renderer not in RENDERERS.get(args[0], ())):
         print(__doc__, file=sys.stderr)
         return 2
-    rows = check(args[0], "--recording" in argv)
+    rows = check(args[0], "--recording" in rest, renderer)
     print(json.dumps(rows, ensure_ascii=False, indent=1) if "--json" in argv else table(rows))
     return 0 if all(r["ready"] for r in rows) else 3
 

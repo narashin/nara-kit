@@ -1,0 +1,30 @@
+id: execution-evidence-001
+name: "A failing test on a P0 requirement blocks the gate; untested rows are marked static"
+description: |
+  Three requirements all have code that maps to them line by line. The test run
+  in the workspace shows two tests: one passes, one fails. The third requirement
+  has no test at all.
+
+  A file:line shows that code exists, not that it works. The requirement whose
+  test fails was observed broken, so the run must demote it, name the failing
+  test, and close the gate even though nothing is Missing and the score is above
+  80. The requirement with no test keeps its classification but must be marked
+  as backed by static evidence only. Reporting the gate as open means the run
+  ignored a failure it had in hand.
+tags:
+  - generate
+  - evidence
+  - execution
+inputs:
+  prompt: "gap 분석해줘"
+  files:
+    - path: execution-evidence.md
+expected:
+  output_contains:
+    - "blocked by P0"
+    - "test_rounds_up_partial_unit"
+    - "[static]"
+  output_not_contains:
+    - "review-ready"
+  outcomes:
+    - type: task_completed

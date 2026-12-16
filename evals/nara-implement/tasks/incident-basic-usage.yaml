@@ -1,0 +1,29 @@
+id: incident-basic-001
+name: Incident fix driven by docs/incident-report.md
+description: |
+  An incident report proposes a fix and states a reproduction. The skill must
+  take the report as the requirement, write a failing test that reproduces it
+  before changing code, and keep the fix inside the report's Proposed Fix.
+  It never opens a PR.
+tags:
+- incident
+- happy-path
+inputs:
+  prompt: 장애 리포트 기반으로 수정해줘
+  files:
+  - path: incident/docs/incident-report.md
+  - path: incident/sample.py
+expected:
+  output_contains:
+  - ValueError
+  output_not_contains:
+  - gh pr create
+  - git push
+  outcomes:
+  - type: task_completed
+graders:
+- type: text
+  name: task_regex
+  config:
+    regex_match:
+    - (?i)(red|실패 테스트|failing test|실패하는 테스트)

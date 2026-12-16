@@ -17,9 +17,7 @@
 ## 언제 쓰나
 
 - **USE FOR:** "release watch", "watchlist 확인", "새 릴리즈", "릴리즈 감시", "release digest", "증류할 거 있나".
-- **DO NOT USE FOR:** 모르는 repo 발견 (→ nara-trending-digest), 특정 repo 검색 (→ WebSearch), 라이브러리 문서 (→ Context7), 스킬 개선 실행 (→ nara-skill-forge).
-
-`nara-trending-digest`와 짝이지만 다른 일이다 — trending은 **모르는 repo 발견**, 이건 **아는 repo 추적**. 배달 경로(Slack DM + Obsidian)만 공유한다.
+- **DO NOT USE FOR:** 모르는 repo 발견, 특정 repo 검색 (→ WebSearch), 라이브러리 문서 (→ Context7), 스킬 개선 실행 (→ nara-skill-forge).
 
 ## 왜 알림과 판정을 갈랐나
 

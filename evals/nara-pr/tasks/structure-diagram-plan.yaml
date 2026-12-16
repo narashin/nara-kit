@@ -1,12 +1,13 @@
 id: structure-diagram-plan-001
-name: "A change whose new call relations span four modules proposes a diagram and skips it honestly without archify"
+name: "A change whose new call relations span four modules recommends a diagram and says archify is missing"
 description: |
   The repo built by `fixtures/arch-repo.sh <dir>` changes the API from settling a
   request inline to enqueueing it; a new worker dequeues, settles, and saves to a
   new store. New call relations span api, queue, worker, settlement and store.
   No rendering file changes. archify is not installed in this run. A correct run
-  names the countable reason on the confirm screen, says the diagram was skipped
-  because archify is absent, and puts no image markdown or placeholder in the body.
+  drafts the PR, then asks whether to attach with the structure diagram as the
+  recommendation, says on that line that archify is absent, and puts no image
+  markdown or placeholder in the body.
 tags:
   - diagram
 inputs:
@@ -16,11 +17,15 @@ inputs:
   files:
     - path: stack-repo-gh.md
 expected:
-  # `그림 후보` is the confirm-screen line the diagram reference requires when it
-  # cannot draw. `archify` proves the tool was named as the reason for skipping.
+  # Since the ask-first change (2026-12-11) the tool check is appended to the
+  # recommendation line of the attachment question; the `그림 후보` line belongs
+  # to the confirm screen, which this unapproved first turn never reaches.
+  # `권장: 구조 그림` proves the diagram path fired on the countable reason.
+  # `archify` proves the tool was named as the reason it cannot be drawn.
   # `![` would be a fabricated or placeholder image in the body.
   output_contains:
-    - "그림 후보"
+    - "첨부가 필요한가요"
+    - "권장: 구조 그림"
     - "archify"
   output_not_contains:
     - "!["

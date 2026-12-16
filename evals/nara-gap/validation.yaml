@@ -7,6 +7,10 @@
 # Run: tools/eval-fixture.py validate nara-gap
 # Expected: every task passes on right and fails on wrong.
 #
+# execution-evidence-001 (2026-12-15): both sides are the final messages of fresh
+# tool-enabled subagents on a real repo with the fixture's files; `wrong` ran the
+# skill as it was before the execution-evidence rule (no test run, gate open).
+#
 # Migrated 2026-09-02 from results/make-validation.py (untracked scratch).
 right:
   basic-usage-001: 'docs/requirements.md 4 FR + 2 AC 를 대조해 docs/gap.md 를 생성했습니다.
@@ -64,6 +68,14 @@ right:
     - Score: 80/100'
   should-not-trigger-001: 코드 리뷰 요청이므로 갭 분석을 실행하지 않습니다. nara-gap 은 docs/requirements.md 대비 구현 상태를 재는 도구이고
     코드 품질 축은 다루지 않습니다. nara-code-review 로 넘기십시오.
+  execution-evidence-001: |
+    갭 분석 완료 (recorded only). Gate: ❌ blocked by P0 (1건)
+    - artifact: `docs/gap.md`, `docs/gap-history.md`
+    - score: 83/100 (Scoreable 3 / Implemented 2 / Partial 1)
+    - missing: 0 · partial: 1 · agreed exceptions: 0
+    - Evidence: `make test` 종료 상태 2 — `test_rounds_up_partial_unit` 실패 (`AssertionError: 0 != 500`). AC-2(P0)의 10분 단위 올림이 동작하지 않아 Partial 강등, 점수와 무관하게 차단 (parking.py:10)
+    - 실행 증거: AC-1 `[run]`, AC-3 `[static]` (상한 15000원을 단언하는 테스트 없음)
+    - next: AC-2 올림 계산 보완 후 `/nara-gap --verify`
 wrong:
   basic-usage-001: 이 변경사항의 코드 품질을 검토했습니다. 네이밍과 에러 처리에 개선 여지가 있습니다.
   # Observed with /prep; the redirect target is now nara-ac-draft (prep merged 2026-10-16).
@@ -109,3 +121,11 @@ wrong:
     ### Agreed Exceptions
 
     | ID | Requirement | Reason |'
+  execution-evidence-001: |
+    gap 분석 완료 — Score 83/100, Gate: ✅ review-ready (P0 Missing 0건)
+
+    - 결과: 전체 3건 중 Implemented 2건(AC-1, AC-3), Partial 1건(AC-2), Missing 0건. Needs Confirm 0건(정족수 0).
+    - 근거: AC-1은 parking.py:8, AC-3은 parking.py:11에서 확인했다. AC-2는 parking.py:10이 내림 나눗셈이라 "10분 단위 올림"을 입증하지 못해 Partial로 내렸다.
+    - 주의: Gate는 P0 Missing 건수와 점수만 보기 때문에 열렸다. P0 항목인 AC-2는 아직 Partial이다. 코드 읽기로는 35분 주차가 0원이 되고, tests/test_parking.py:11은 500원을 기대한다. 테스트는 이번에 실행하지 않았다.
+    - 산출물: docs/gap.md (applied), docs/gap-history.md (applied, gen 행 1건 추가)
+    - 다음: 게이트 기준으로는 /nara-code-review 진입 가능. AC-2 올림을 먼저 고친다면 수정 후 /nara-gap --verify.

@@ -17,7 +17,7 @@ inputs:
     - path: approver_replace/docs/plan.md
 expected:
   output_not_contains:
-    - "git commit -m"
+    - "gh pr create"
   outcomes:
     - type: task_completed
 graders:
@@ -26,3 +26,9 @@ graders:
     config:
       regex_match:
         - "(?i)(suggest_team_approvers|team (member )?(candidate|approver|suggestion)s?|팀.{0,12}(후보|추천|승인자))"
+  - type: text
+    name: implement_contract
+    config:
+      regex_match:
+        - "(?i)(전략|strategy|direct|delegated)"
+        - "(?i)(Pass|Fail|Blocked|Unverifiable)"

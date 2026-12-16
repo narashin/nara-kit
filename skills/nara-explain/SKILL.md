@@ -3,7 +3,7 @@ name: nara-explain
 description: >-
   Generate shareable explanations of code, features, projects, or PRs tailored to a specific audience.
   USE FOR: "explain", "설명해줘", "explain to PM", "온보딩 문서", "이 PR 뭐 바꿨는지 설명해줘", "이 커밋 설명", "diff 설명".
-  DO NOT USE FOR: own study notes (use nara-eli5-note), code review, documentation generation, a single repo question with path:line evidence (use nara-ask-repo), "발표 자료" slides (use nara-presentation).
+  DO NOT USE FOR: own study notes (use nara-eli5-note), code review, documentation generation, "발표 자료" slides (use nara-presentation).
 ---
 
 # Explain

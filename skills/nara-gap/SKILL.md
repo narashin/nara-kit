@@ -37,11 +37,12 @@ description: >-
 4. rubric §3 Evidence 강제 룰 적용 → Implemented 주장 중 매핑 불가 항목 Partial 강등
 4-bis. rubric §3-bis 적용 → 다수면 요구사항 중 일부 수면만 구현·권한/보안 테스트 부재 항목 Partial 강등, 수면 간 불일치는 Missing 강제
 4-ter. rubric §3-ter 적용 → producer(backend/API/serializer/DTO) 부재 주장이 consumer-side 단서뿐이면 Missing 확정 금지, `Needs Confirm` "missing producer evidence"로 강등
+4-quater. rubric §3-sexies 적용 → 프로젝트 테스트를 한 번 돌려 `Implemented` 항목마다 `[run]`/`[static]`을 붙이고, 다루는 테스트가 실패한 항목은 Partial 강등
 5. Agreed Exceptions 반영 (갭에서 제외)
 6. `[UNVERIFIED]` 항목 → Agreed Exceptions로 분류
 7. rubric §4 정족수 판정 → 누적 의심 < 정족수일 때만 부족분 표집. 재표집 금지
 8. **Priority Classification** (rubric §6): 모든 항목을 P0/P1/P2로 분류. 근거 1줄 trace 출력 필수. `.claude/overrides/gap.md` 존재 시 격상만 적용
-9. **Gate 판정**: P0 Missing 카운트 + score로 `✅ review-ready` / `❌ blocked by P0` / `⚠️ score < 80` 결정
+9. **Gate 판정**: P0 Missing 카운트 + 테스트가 실패한 P0 카운트 + score로 `✅ review-ready` / `❌ blocked by P0` / `⚠️ score < 80` 결정
 10. gap.md 생성. Follow template in [references/gap-template.md](references/gap-template.md).
 11. **Score history append** (`docs/gap-history.md`): 이번 실행 결과 1행 append (파일 없으면 헤더 + 생성). gap.md는 매 실행 덮어써지므로 점수 추이는 이 파일에 누적 (§Score History).
 
@@ -63,7 +64,7 @@ gap.md는 매 실행 덮어써지는 스냅샷이므로 점수 추이는 append-
 ## 검증 모드 (`--verify`)
 
 **코드 재확인** 대상은 기존 gap.md의 Missing/Partial 항목이다. 아래 룰은 이월 후보 **전 항목**에 적용한다 → gap.md 업데이트 + 점수 재산출.
-§3-quater 좌표 감사는 **전 항목**. Verbatim pre-scan·§3 내용 심사는 재확인 대상 + 이동분 한정(rubric §3 `--verify` 범위). §3 계열 확정 후 §4. `Confirm Log` 먼저 읽어 이월.
+§3-quater 좌표 감사는 **전 항목**. §3-sexies 테스트 실행도 매번 다시 한다(이전 실행의 `[run]`은 이월하지 않는다). Verbatim pre-scan·§3 내용 심사는 재확인 대상 + 이동분 한정(rubric §3 `--verify` 범위). §3 계열 확정 후 §4. `Confirm Log` 먼저 읽어 이월.
 점수 재산출 후 `docs/gap-history.md`에 `verify` 행 append (§Score History) — 재검증마다 추이 누적.
 **예외 — 권한·보안 항목**: rubric §3-bis에 따라 이전 Implemented여도 실제 각 수면(서버·클라이언트·테스트) 재확인. gap.md 캐시 상태로 complete 이월 금지.
 
@@ -95,10 +96,11 @@ implementation-notes.md 없으면 이 단계 skip.
 - 구현 여부 확인 불가 시 `Unknown (코드 접근 불가)` 표기
 - **Gate는 P0 Missing 기반.** 점수만 보고 분기 금지:
   - P0 Missing 0 AND score ≥ 80: "리뷰 단계 진입 가능"
-  - P0 Missing ≥ 1: "P0 보완 1순위 (점수 무관)"
+  - P0 Missing ≥ 1, 또는 P0 항목을 다루는 테스트가 실패: "P0 보완 1순위 (점수 무관)"
   - P0 Missing 0 AND score < 80: "P1 보완 권장"
   - score `N/A` (Scoreable 0 — 전 항목 Agreed Exception): P0 Missing 0이 자명 → "리뷰 단계 진입 가능 (평가 대상 요구사항 없음)"
 - Evidence는 `파일경로:라인번호` 형식. 코드 내용 인라인 출력 금지
+- `파일:라인`은 존재의 증거다. 동작의 증거는 이번 실행에서 통과한 테스트뿐이며(`[run]`), 돌리지 않은 것을 돌렸다고 적지 않는다
 - 모든 판정은 [references/gap-rubric.md](references/gap-rubric.md) 기준 따름. "비슷하다" 식 자의 판단 금지
 - Verbatim 항목(따옴표/백틱/코드블록 안 텍스트)은 의미 무관 exact match. grep 0건이면 Missing 강제
 - Implemented 판정에 evidence 없으면 자동 Partial 강등

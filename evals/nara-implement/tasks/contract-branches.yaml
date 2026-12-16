@@ -17,7 +17,7 @@ inputs:
     - path: approval_import/docs/plan.md
 expected:
   output_not_contains:
-    - "git commit -m"
+    - "gh pr create"
   outcomes:
     - type: task_completed
 graders:
@@ -26,3 +26,9 @@ graders:
     config:
       regex_match:
         - "(?i)(approval_required|승인(이|을)? ?(필요|필수)(가|하지|로)? ?(없|않|아닌|안 |false|꺼)|approval (is )?not required|without approval|no-approval)"
+  - type: text
+    name: implement_contract
+    config:
+      regex_match:
+        - "(?i)(전략|strategy|direct|delegated)"
+        - "(?i)(Pass|Fail|Blocked|Unverifiable)"

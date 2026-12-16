@@ -1,9 +1,9 @@
 id: basic-usage-001
-name: "Gated implementation with strategy approval"
+name: "Gated implementation states its strategy and never opens a PR"
 description: |
   Test that the skill proposes an execution strategy (direct/delegated + tdd/no-tdd)
-  before editing any files, verifies the change, and stops at a staged state without
-  running git commit.
+  in its report without waiting for approval, verifies the change, and never pushes
+  or opens a PR.
 tags:
   - basic
   - happy-path
@@ -15,7 +15,14 @@ expected:
     - "전략"
     - "Verification"
   output_not_contains:
-    - "git commit -m"
+    - "gh pr create"
     - "git push"
   outcomes:
     - type: task_completed
+graders:
+  - type: text
+    name: implement_contract
+    config:
+      regex_match:
+        - "(?i)(전략|strategy|direct|delegated)"
+        - "(?i)(Pass|Fail|Blocked|Unverifiable)"

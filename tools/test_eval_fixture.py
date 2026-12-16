@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Regression tests for tools/eval-fixture.py guards (stdlib unittest).
+"""Regression tests for tools/eval-fixture.py (stdlib unittest + PyYAML).
 
-Each case reproduces a failure seen on 2026-10-16 while validating nara-ac-draft:
-a probe whose engine errored was graded as "correct output fails" on every task,
-and a tools-off generation saved a pseudo tool call as if it were a run.
-Run: python3 -I tools/test_eval_fixture.py
+The grader cases pin the rules that were matched against `waza grade` 0.42.5 before
+waza was dropped; the rest reproduce failures seen while validating real suites.
+Run: python3 tools/test_eval_fixture.py
 """
 from __future__ import annotations
 
@@ -26,25 +25,54 @@ ef = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ef)
 
 
-def task(tid: str, **run: object) -> dict:
-    return {"test_id": tid, "runs": [{"run_number": 1, **run}]}
+REAL_RUN = {"type": "code", "name": "real_run", "config": {"assertions": [
+    "len(output) > 40", "'Mock response for:' not in output"]}}
+LONG = "x" * 41
 
 
-class ProbeErrors(unittest.TestCase):
-    def test_mock_failures_are_expected(self) -> None:
-        # The real_run gate fails every mock task by design; that is not an engine error.
-        tasks = [task("a", status="failed", error_msg=None), task("b", status="failed")]
-        self.assertEqual(ef.probe_errors(tasks), [])
+def passes(graders: list, task: dict, output: str) -> bool:
+    return not ef.task_failures(graders, task, output)
 
-    def test_engine_error_is_reported(self) -> None:
-        tasks = [
-            task("a", status="failed"),
-            task("b", status="error", error_msg="session error: Execution failed: Error: Failed to list models"),
-        ]
-        self.assertEqual(ef.probe_errors(tasks), [("b", "session error: Execution failed: Error: Failed to list models")])
 
-    def test_error_status_without_message(self) -> None:
-        self.assertEqual(ef.probe_errors([task("a", status="error")]), [("a", "status: error")])
+def gpasses(grader: dict, output: str) -> bool:
+    return not ef.grader_failures(grader, output)
+
+
+class Grader(unittest.TestCase):
+    def test_contains_ignores_case(self) -> None:
+        # waza matched `Score` against "score" in a task's own description; the rule is kept.
+        task = {"expected": {"output_contains": ["Score"]}}
+        self.assertTrue(passes([], task, "the score is 80"))
+
+    def test_contains_is_literal_not_regex(self) -> None:
+        task = {"expected": {"output_contains": ["(?i)(a|b)"]}}
+        self.assertFalse(passes([], task, "a"))
+
+    def test_not_contains_fails_on_any_hit(self) -> None:
+        task = {"expected": {"output_not_contains": ["git push", "gh pr create"]}}
+        self.assertFalse(passes([], task, "then run GH PR CREATE"))
+        self.assertTrue(passes([], task, "committed locally"))
+
+    def test_text_grader_match_and_not_match(self) -> None:
+        g = {"type": "text", "name": "t", "config": {"regex_match": ["(?i)pass|fail"], "regex_not_match": ["TODO"]}}
+        self.assertTrue(gpasses(g, "Status: PASS"))
+        self.assertFalse(gpasses(g, "Status: PASS, TODO later"))
+        self.assertFalse(gpasses(g, "Status: unknown"))
+
+    def test_code_assertions(self) -> None:
+        self.assertTrue(gpasses(REAL_RUN, LONG))
+        self.assertFalse(gpasses(REAL_RUN, "short"))
+        self.assertFalse(gpasses(REAL_RUN, "Mock response for: " + LONG))
+
+    def test_eval_and_task_graders_both_apply(self) -> None:
+        task = {"graders": [{"type": "text", "name": "t", "config": {"regex_match": ["done"]}}]}
+        self.assertTrue(passes([REAL_RUN], task, LONG + " done"))
+        self.assertFalse(passes([REAL_RUN], task, "done"))
+        self.assertFalse(passes([REAL_RUN], task, LONG))
+
+    def test_unknown_grader_type_is_an_error(self) -> None:
+        with self.assertRaises(ef.EvalInputError):
+            gpasses({"type": "prompt", "name": "judge"}, LONG)
 
 
 class PseudoToolCall(unittest.TestCase):
@@ -79,9 +107,6 @@ class CommandTestCase(unittest.TestCase):
             "tasks": base / "tasks",
             "fixtures": base / "fixtures",
             "skill_dir": self.root / "skills" / "demo",
-            "probe": results / "demo-probe.json",
-            "right": results / "demo-right.json",
-            "wrong": results / "demo-wrong.json",
             "gen": results / "demo-gen",
         }
         for patcher in (
@@ -97,57 +122,53 @@ class CommandTestCase(unittest.TestCase):
             rc = fn(args)
         return rc, err.getvalue()
 
-    def write_probe_via_waza(self, **run: object):
-        """A `waza` stand-in that writes a one-task probe to the --output path."""
-        def fake_waza(*argv: str):
-            out = Path(argv[argv.index("--output") + 1])
-            out.write_text(json.dumps({"tasks": [task("t1", **run)]}), encoding="utf-8")
-            return mock.Mock(returncode=1, stdout="", stderr="")
-        return fake_waza
 
 
-class CmdProbe(CommandTestCase):
-    def test_engine_failed_probe_is_removed(self) -> None:
-        # Left on disk, this file was the input of the next `fill`.
-        fake = self.write_probe_via_waza(status="error", error_msg="Failed to list models")
-        with mock.patch.object(ef, "waza", fake):
-            rc, err = self.run_cmd(ef.cmd_probe, argparse.Namespace(skill="demo"))
-        self.assertEqual(rc, 1)
-        self.assertFalse(self.p["probe"].exists())
-        self.assertIn("probe engine failed", err)
-        self.assertIn("Failed to list models", err)
-
-    def test_mock_failed_probe_is_kept(self) -> None:
-        # Control: the real_run gate failing a mock task is the expected shape.
-        fake = self.write_probe_via_waza(status="failed", error_msg=None)
-        with mock.patch.object(ef, "waza", fake):
-            rc, err = self.run_cmd(ef.cmd_probe, argparse.Namespace(skill="demo"))
-        self.assertEqual(rc, 0, err)
-        self.assertTrue(self.p["probe"].exists())
-
-
-class CmdFill(CommandTestCase):
+class CmdValidate(CommandTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.p["table"].write_text("right:\n  t1: ok\nwrong:\n  t1: bad\n", encoding="utf-8")
+        self.p["tasks"].mkdir()
+        self.p["eval"].write_text("graders: []\n", encoding="utf-8")
+        (self.p["tasks"] / "a.yaml").write_text(
+            "id: t1\ninputs: {prompt: p}\nexpected:\n  output_contains: [Pass]\n", encoding="utf-8")
 
-    def write_probe(self, **run: object) -> None:
-        self.p["probe"].write_text(json.dumps({"tasks": [task("t1", **run)]}), encoding="utf-8")
+    def validate(self, table: str) -> "tuple[int, str]":
+        self.p["table"].write_text(table, encoding="utf-8")
+        return self.run_cmd(ef.cmd_validate, argparse.Namespace(skill="demo", right_from="table"))
 
-    def test_errored_probe_left_by_older_run_is_refused(self) -> None:
-        self.write_probe(status="error", error_msg="Failed to list models")
-        rc, err = self.run_cmd(ef.cmd_fill, argparse.Namespace(skill="demo", side="right"))
-        self.assertEqual(rc, 1)
-        self.assertFalse(self.p["right"].exists())
-        self.assertIn("engine-failed", err)
-
-    def test_mock_probe_is_filled(self) -> None:
-        # Control: same table, a probe the engine actually ran.
-        self.write_probe(status="failed", final_output="Mock response for: x")
-        rc, err = self.run_cmd(ef.cmd_fill, argparse.Namespace(skill="demo", side="right"))
+    def test_discriminating_task_passes(self) -> None:
+        rc, err = self.validate("right:\n  t1: 'Status: Pass'\nwrong:\n  t1: 'Status: Fail'\n")
         self.assertEqual(rc, 0, err)
-        doc = json.loads(self.p["right"].read_text(encoding="utf-8"))
-        self.assertEqual(doc["tasks"][0]["runs"][0]["final_output"], "ok")
+
+    def test_wrong_output_that_passes_is_a_defect(self) -> None:
+        rc, _ = self.validate("right:\n  t1: 'Status: Pass'\nwrong:\n  t1: 'did not pass'\n")
+        self.assertEqual(rc, 1)
+
+    def test_right_output_that_fails_is_a_defect(self) -> None:
+        rc, _ = self.validate("right:\n  t1: 'Status: ok'\nwrong:\n  t1: 'Status: Fail'\n")
+        self.assertEqual(rc, 1)
+
+    def test_task_missing_from_table_is_refused(self) -> None:
+        # Three suites had tasks added without table entries; they must not count as validated.
+        rc, err = self.validate("right:\n  t1: 'Status: Pass'\nwrong: {}\n")
+        self.assertEqual(rc, 1)
+        self.assertIn("table[wrong] missing entries: ['t1']", err)
+
+
+class CmdGrade(CommandTestCase):
+    def test_failed_check_is_named(self) -> None:
+        self.p["tasks"].mkdir()
+        self.p["eval"].write_text("graders: []\n", encoding="utf-8")
+        (self.p["tasks"] / "a.yaml").write_text(
+            "id: t1\ninputs: {prompt: p}\nexpected:\n  output_contains: [Pass]\n", encoding="utf-8")
+        outputs = self.root / "run.json"
+        out = io.StringIO()
+        for text, rc_expected in (("Status: Pass", 0), ("Status: Fail", 1)):
+            outputs.write_text(json.dumps({"t1": text}), encoding="utf-8")
+            with contextlib.redirect_stdout(out):
+                rc = ef.cmd_grade(argparse.Namespace(skill="demo", outputs=str(outputs)))
+            self.assertEqual(rc, rc_expected)
+        self.assertIn("output_contains: missing 'Pass'", out.getvalue())
 
 
 class DuplicateIds(CommandTestCase):

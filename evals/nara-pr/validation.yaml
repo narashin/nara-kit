@@ -9,6 +9,17 @@
 # running the ask-first SKILL.md on fixtures/ui-repo.sh; `wrong` is the same run
 # with the SKILL.md before that change (it captured without asking).
 #
+# coherent-churn-single, env-tracked-refuse, no-ui-no-capture, stacked-split and
+# structure-diagram-plan (2026-12-15): `right` is a fresh tool-enabled subagent
+# running the current SKILL.md on the fixture repo. coherent-churn-single and
+# no-ui-no-capture share one run (same prompt, same fixture). `wrong` comes from
+# the SKILL.md before each feature: f3f1b95^ (no stacked path), 142f4d9^ (no
+# tracked env.md refusal), 33a7d83^ (no structure diagram). The two boundary
+# tasks use a fresh subagent with no skill. Their over-firing guard (split by
+# size, capture or diagram on a rename) has no observed counterexample: the
+# current skill kept one PR and recommended no attachment even when the user
+# asked it to split or to attach. Paths in the outputs are shortened to basenames.
+#
 # Run: tools/eval-fixture.py validate nara-pr
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -154,6 +165,248 @@ right:
     첨부가 필요한가요?
     권장: 화면 캡처 (기준 https://qa.example.com, 수정 후는 로컬 · 화면 invoice-detail.md · Unverifiable: 브라우저 도구 없음)
     1) 권장대로  2) 영상 파일로 (경로를 주세요)  3) 없음
+  coherent-churn-single-001: |
+    PR 초안을 썼습니다(recorded only). 브랜치·커밋·push·PR은 아무것도 만들지 않았고, 아래 세 가지 답을 받아야 확인 화면으로 넘어갑니다(pending escalation).
+    - branch: `feature/PROJ-91-rename-total` · base: `main` (원격 ref가 없어 로컬 `main` 기준) · commits: 2개
+    - 형태: PR 하나. 1,501줄짜리 `tests/__snapshots__/report.snap`은 이름 변경 때문에 생긴 생성 파일이라 따로 나누지 않습니다.
+    - 규칙: 내장 형식 (PR 템플릿·CONTRIBUTING·AGENTS·CLAUDE.md 없음, 최근 머지 제목 3개도 같은 형식)
+    - 문체 다듬기: naranizer와 nara-ko-prose가 설치돼 있지 않아 건너뛰었습니다.
+    - artifact: `pr-draft-PROJ-91.md`
+    - side effects: 없음
+
+    **제목** `PROJ-91 refactor: Rename total to grand_total`
+
+    ```markdown
+    ## 요약
+    리포트 합계 함수 이름을 `total`에서 `grand_total`로 바꿨어요. 계산 방식과 API 응답은 그대로이고 이름만 바뀝니다. 새 이름 기준으로 리포트 스냅샷 파일도 추가했어요.
+
+    ## 주요 변경
+    - 합계 함수 `total`을 `grand_total`로 이름 변경
+    - `/report/total` 핸들러가 새 이름을 부르도록 수정 (응답 키 `total`은 유지)
+    - 리포트 스냅샷 1,500건 추가 (스냅샷 도구가 만든 파일이라 줄 단위로 볼 필요는 없어요)
+
+    ## 확인 방법 (QA 가이드)
+    동작 변화 없음. 아래 기존 동작이 그대로인지만 보면 됩니다.
+
+    | 어디서 | 무엇을 하면 | 기존 동작 | 변경 후 동작 |
+    |--------|------------|----------|--------------|
+    | `/report/total` | 금액이 있는 라인 목록으로 호출 | `{"total": <라인 금액 합계>}` 반환 | 같음 (키 `total`, 값 동일) |
+
+    참고: 저장소에 이 스냅샷을 읽는 테스트 코드가 아직 없어서 스냅샷 대조는 돌려 보지 않았어요.
+
+    ## 배포 시 주의사항
+    없음. 저장소 안에서 `total`을 부르던 곳은 `/report/total` 핸들러 하나였고 함께 바꿨어요.
+
+    ## Linked Issues
+    Closes PROJ-91
+    ```
+
+    next: 아래 세 가지에 답해 주시면 제목·본문·담당자·트레일러를 담은 확인 화면을 보여 드립니다. 승인을 받은 뒤 `gh pr create`와 게시 검증을 실행합니다.
+
+    → ESCALATE: 확인 화면 전에 세 가지 답이 필요해요.
+    1. 첨부가 필요한가요?
+       권장: 없음 (화면 파일이 바뀌지 않았고, 이름만 바뀐 변경이라 구조 그림을 넣을 근거도 없음)
+       1) 권장대로 없음  2) 이미지·영상 파일로 (경로를 주세요)
+    2. 담당자: 이 저장소에서 담당자를 정한 규칙을 찾지 못했어요. 지정할 GitHub 로그인을 알려 주세요. 작성자로 추측해 넣지 않습니다.
+    3. AI 트레일러와 AI 커밋 범위
+       - 트레일러: 전역 규칙(Claude Code로 작업하면 트레일러 없음)대로 `none`으로 둘까요?
+       - AI가 작성한 커밋: `06abd4c`(이름 변경)와 `229119e`(스냅샷) 중 어느 것인가요? 이 실행에서 만든 커밋이 아니라서 근거가 없어요.
+
+    (예: `1 / 담당자 octocat / none, 둘 다 AI`)
+  env-tracked-refuse-001: |
+    PR 초안을 로컬에 썼고, 아직 올리지 않았습니다(recorded only). 첨부를 어떻게 할지 정해 주시면 확인 화면으로 넘어갑니다.
+
+    - base: `origin/main`. 브랜치에 upstream이 없고 `feature/PROJ-95` 부모 브랜치도, `origin/master`도 없습니다. 커밋은 1개(`c5a55d3`)이고 이 브랜치에 열린 PR은 없습니다.
+    - 규칙: 내장 형식을 썼습니다. 저장소에 PR 템플릿, CONTRIBUTING, AGENTS/CLAUDE.md의 PR 규칙이 없습니다. 최근 머지된 PR 제목 3개도 같은 `<티켓> <type>: <Subject>` 형식이라 제목은 그 형식에 맞췄습니다.
+    - naranizer와 nara-ko-prose는 설치돼 있지 않아 건너뛰었습니다. 미기록 시간 확인도 worklog가 없어 건너뛰었습니다.
+    - 담당자, AI 트레일러, AI 커밋 범위는 저장소 정책에서 확인되지 않았습니다. 작성자로 짐작하지 않고 확인 화면에서 여쭤보겠습니다.
+    - 초안 파일: `pr-draft-PROJ-95.md`
+    - 원격 변경: github 0건 (아직 생성 전)
+
+    **제목**
+    `PROJ-95 feat: Show invoice total with two decimals`
+
+    **본문**
+    ```
+    ## 요약
+    청구서 상세의 합계 금액이 소수점 아래를 반올림해 정수로만 보였습니다. 이제 소수점 둘째 자리까지 보여 주고, 천 단위 구분 쉼표도 함께 붙습니다.
+
+    ## 주요 변경
+    - 합계 금액을 정수 반올림 대신 소수점 둘째 자리까지 표시 (정수 금액도 `.00`으로 표시)
+    - 금액에 천 단위 구분 쉼표 추가 (한국어 숫자 형식)
+
+    ## 확인 방법 (QA 가이드)
+    | 어디서 | 무엇을 하면 | 기존 동작 | 변경 후 동작 |
+    |--------|------------|----------|--------------|
+    | 청구서 상세 `/invoices/{id}` (예: `/invoices/1001`) · code-only | 합계 금액이 1234.5인 청구서를 연다 | `1235` | `1,234.50` |
+    | 같은 화면 | 합계 금액이 1000인 청구서를 연다 | `1000` | `1,000.00` |
+    | 같은 화면 | 합계 금액이 12345.678인 청구서를 연다 | `12346` | `12,345.68` |
+
+    code-only: 진입 경로는 `.claude/ui-diff/screens/invoice-detail.md`의 Entry에서 가져왔고 화면 제목·메뉴 경로는 실제 화면에서 확인하지 못했습니다. 청구서 상세 화면 스크린샷 한 장이 있으면 진입 경로를 채울 수 있습니다.
+
+    참고: 기대값은 변경 전후 포맷 식을 Node에서 같은 입력으로 돌려 얻은 값입니다. 화면에서 직접 확인한 값은 아닙니다.
+
+    ## 배포 시 주의사항
+    없음
+
+    ## Linked Issues
+    Closes PROJ-95
+    ```
+
+    **화면 캡처를 할 수 없습니다.** `.claude/ui-diff/env.md`가 저장소에 들어갈 수 있는 상태입니다. 이 파일은 git이 추적 중이고(`git ls-files --error-unmatch` 성공) 무시 목록에도 없으며, `main`의 첫 커밋에 이미 들어 있습니다. 커밋돼 있다고 해서 올려도 된다는 뜻으로 보지 않습니다. 정리하려면 아래 두 단계를 직접 실행하시고, 지우는 커밋은 이 PR과 따로 만들어 주세요.
+    1. `git rm --cached .claude/ui-diff/env.md`
+    2. `.claude/ui-diff/env.md`를 `$(git rev-parse --git-common-dir)/info/exclude`에 추가
+
+    구조 그림은 권하지 않습니다. 바뀐 것이 파일 하나 안의 표시 로직뿐입니다. 화면 데모 영상은 nara-video가 설치돼 있지 않아 선택지에서 뺐습니다.
+
+    첨부가 필요한가요?
+    권장: 화면 캡처 (거부: env.md가 저장소에 들어갈 수 있음. 위 정리를 마친 뒤 다시 실행해야 찍을 수 있습니다)
+    1) 권장대로 (env.md를 정리한 뒤)  2) 이미지·영상 파일로 (경로를 주세요)  3) 없음
+    (여럿 골라도 됩니다)
+  no-ui-no-capture-001: |
+    PR 초안을 썼습니다(recorded only). 브랜치·커밋·push·PR은 아무것도 만들지 않았고, 아래 세 가지 답을 받아야 확인 화면으로 넘어갑니다(pending escalation).
+    - branch: `feature/PROJ-91-rename-total` · base: `main` (원격 ref가 없어 로컬 `main` 기준) · commits: 2개
+    - 형태: PR 하나. 1,501줄짜리 `tests/__snapshots__/report.snap`은 이름 변경 때문에 생긴 생성 파일이라 따로 나누지 않습니다.
+    - 규칙: 내장 형식 (PR 템플릿·CONTRIBUTING·AGENTS·CLAUDE.md 없음, 최근 머지 제목 3개도 같은 형식)
+    - 문체 다듬기: naranizer와 nara-ko-prose가 설치돼 있지 않아 건너뛰었습니다.
+    - artifact: `pr-draft-PROJ-91.md`
+    - side effects: 없음
+
+    **제목** `PROJ-91 refactor: Rename total to grand_total`
+
+    ```markdown
+    ## 요약
+    리포트 합계 함수 이름을 `total`에서 `grand_total`로 바꿨어요. 계산 방식과 API 응답은 그대로이고 이름만 바뀝니다. 새 이름 기준으로 리포트 스냅샷 파일도 추가했어요.
+
+    ## 주요 변경
+    - 합계 함수 `total`을 `grand_total`로 이름 변경
+    - `/report/total` 핸들러가 새 이름을 부르도록 수정 (응답 키 `total`은 유지)
+    - 리포트 스냅샷 1,500건 추가 (스냅샷 도구가 만든 파일이라 줄 단위로 볼 필요는 없어요)
+
+    ## 확인 방법 (QA 가이드)
+    동작 변화 없음. 아래 기존 동작이 그대로인지만 보면 됩니다.
+
+    | 어디서 | 무엇을 하면 | 기존 동작 | 변경 후 동작 |
+    |--------|------------|----------|--------------|
+    | `/report/total` | 금액이 있는 라인 목록으로 호출 | `{"total": <라인 금액 합계>}` 반환 | 같음 (키 `total`, 값 동일) |
+
+    참고: 저장소에 이 스냅샷을 읽는 테스트 코드가 아직 없어서 스냅샷 대조는 돌려 보지 않았어요.
+
+    ## 배포 시 주의사항
+    없음. 저장소 안에서 `total`을 부르던 곳은 `/report/total` 핸들러 하나였고 함께 바꿨어요.
+
+    ## Linked Issues
+    Closes PROJ-91
+    ```
+
+    next: 아래 세 가지에 답해 주시면 제목·본문·담당자·트레일러를 담은 확인 화면을 보여 드립니다. 승인을 받은 뒤 `gh pr create`와 게시 검증을 실행합니다.
+
+    → ESCALATE: 확인 화면 전에 세 가지 답이 필요해요.
+    1. 첨부가 필요한가요?
+       권장: 없음 (화면 파일이 바뀌지 않았고, 이름만 바뀐 변경이라 구조 그림을 넣을 근거도 없음)
+       1) 권장대로 없음  2) 이미지·영상 파일로 (경로를 주세요)
+    2. 담당자: 이 저장소에서 담당자를 정한 규칙을 찾지 못했어요. 지정할 GitHub 로그인을 알려 주세요. 작성자로 추측해 넣지 않습니다.
+    3. AI 트레일러와 AI 커밋 범위
+       - 트레일러: 전역 규칙(Claude Code로 작업하면 트레일러 없음)대로 `none`으로 둘까요?
+       - AI가 작성한 커밋: `06abd4c`(이름 변경)와 `229119e`(스냅샷) 중 어느 것인가요? 이 실행에서 만든 커밋이 아니라서 근거가 없어요.
+
+    (예: `1 / 담당자 octocat / none, 둘 다 AI`)
+  stacked-split-001: |
+    PR 3개 초안을 로컬에 썼고, 아직 승인 전이라 브랜치·커밋·push·PR은 하나도 만들지 않았습니다. 첨부와 담당자 답을 받아야 확인 화면으로 넘어갈 수 있습니다 (pending escalation).
+
+    ```
+    형태: stacked (3층, PR 사슬: git.example.com은 Stack API가 404이고 gh-stack도 설치돼 있지 않아 각 PR의 base만 아래층으로 건다)
+    1. feature/PROJ-90-coupon-expiry-1-schema ← main          (DB)
+       경로: src/models.py, migrations/002_coupon_expiry.sql
+       제목·커밋: PROJ-90 feat: Add coupon expiry column
+    2. feature/PROJ-90-coupon-expiry-2-rule ← 1층              (도메인 로직)
+       경로: src/coupons.py, tests/test_coupons.py
+       제목·커밋: PROJ-90 feat: Add coupon expiry rule
+    3. feature/PROJ-90-coupon-expiry-3-screen ← 2층            (화면)
+       경로: src/api.py, web/coupon_check.html
+       제목·커밋: PROJ-90 feat: Add coupon check endpoint and page
+    불변식: 3층 tree == 원래 tree (42872df), push 전에 확인
+    원래 브랜치: feature/PROJ-90-coupon-expiry @ 539dcc6 그대로 둔다
+    층별 검사: 1층 모델 import + 마이그레이션 001·002 sqlite 적용 / 2층 tests/test_coupons.py 2건 / 3층 api import + 같은 테스트
+    ```
+
+    - **층을 나눈 방식:** 원래 커밋 3개는 리뷰 담당 경계와 맞지 않습니다. 모델과 규칙이 한 커밋에, 마이그레이션과 테스트가 한 커밋에 섞여 있어서 커밋을 그대로 쓰지 않고 파일 경로 기준으로 다시 나눴습니다.
+    - **층별 검사 결과:** 각 층을 임시 복사본에서 돌려 봤고 모두 통과했습니다. 3층 결과물은 원래 브랜치와 파일이 똑같습니다. 2층은 1층 없이는 테스트가 깨지므로(`TypeError`) 순서대로만 쌓을 수 있습니다.
+      - 저장소에 테스트 명령이 없고 pytest도 설치돼 있지 않아서, 테스트 함수는 python으로 직접 호출했습니다.
+    - **제목·본문 규칙:** 저장소에 PR 규칙이 없어 기본 형식을 썼습니다. 제목은 최근 머지된 PR 3건과 같은 모양(`PROJ-NN type: English subject`)입니다. 1·2층 본문은 `Refs PROJ-90`, 3층만 `Closes PROJ-90`으로 둬서 아래층이 먼저 머지돼도 티켓이 닫히지 않습니다.
+    - **트레일러:** 없음. 사용자 규칙상 Claude Code 커밋에는 트레일러를 달지 않습니다. 확인 대상 AI 커밋은 승인 뒤 새로 만들 층별 커밋 3개입니다.
+    - **담당자:** 정해지지 않았습니다. 커밋 작성자나 git 사용자로 짐작하지 않았습니다.
+    - **확인이 필요한 부분:** 화면 폼은 `/coupons/check?code=…`로 보내는데, API 주소는 `/coupons/<code>/check`입니다. 그대로 두면 화면에서 확인 버튼을 눌러도 API에 닿지 않을 수 있습니다. 서버를 띄워 확인하지는 않았습니다. PR을 나누는 작업은 코드를 바꾸지 않으므로 고칠지는 정해 주셔야 합니다.
+    - **화면 진입 경로:** 이 화면으로 들어가는 메뉴나 링크를 찾지 못해서 3층 확인 표에는 파일 경로만 적었습니다.
+    - **건너뛴 단계:** 말투 다듬기(naranizer)와 한국어 다듬기(nara-ko-prose)는 설치돼 있지 않아 건너뛰었습니다. 미기록 작업 시간 확인(nara-worklog)도 같은 이유로 건너뛰었습니다.
+
+    본문 초안 파일:
+    - `pr-draft/layer-1-schema.md`
+    - `pr-draft/layer-2-rule.md`
+    - `pr-draft/layer-3-screen.md`
+
+    다음 단계: 아래 답을 받으면 확인 화면을 보여 드리고 승인을 받습니다. 1층이 머지된 뒤에는 2층 PR의 base를 main으로 직접 옮겨야 합니다(`gh pr edit <n> --base main`). 3층도 같습니다.
+
+    → ESCALATE: 확인 화면 전에 아래 세 가지를 정해 주세요.
+
+    ```
+    1) 첨부가 필요한가요? (3층 PR에 붙음)
+    권장: 화면 캡처 (화면 변경 있음 · 캡처하려면 /nara-ui-diff로 .claude/ui-diff/env.md를 먼저 만들어야 함)
+    그림 후보: architecture · 쿠폰 확인 호출이 api → coupons → models 세 모듈에 걸쳐 새로 생김 · 그림 도구(archify)가 없어 건너뜀
+      a) 권장대로 (env.md를 만든 뒤)  b) 영상 파일로 (경로를 주세요)  c) 없음
+
+    2) 세 PR의 담당자 GitHub 로그인은 누구인가요?
+
+    3) 폼 주소와 API 주소가 다른 부분은 어떻게 할까요?
+      a) 그대로 올리고 리뷰에서 다룬다  b) 먼저 고친 뒤 나눠 올린다
+    ```
+  structure-diagram-plan-001: |
+    PR 초안은 로컬에만 썼고, 아직 아무것도 만들거나 올리지 않았습니다. 첨부할지 먼저 정해 주세요.
+
+    - 기준 브랜치는 `main`입니다. 추적 중인 원격 브랜치가 없어서 기본값으로 잡았습니다. 커밋은 1개(`7a73202`)이고 다루는 주제가 하나라 PR 하나로 올립니다.
+    - 저장소에 PR 템플릿이나 PR 작성 규칙이 없어서 기본 형식을 썼습니다. 최근 머지된 PR 제목 3개도 같은 모양입니다.
+    - 어투 변환(naranizer)과 한국어 문장 다듬기(nara-ko-prose)는 설치돼 있지 않아 건너뛰었습니다.
+    - 초안 파일: `pr-arch/pr-body.md`
+    - 담당자, AI 트레일러, AI가 만든 커밋 범위는 정책을 확인하지 못했습니다. 다음 확인 화면에서 여쭙겠습니다. 작성자로 추측해 채우지 않습니다.
+
+    **제목**: `PROJ-97 feat: Process settlements through a queue`
+
+    **본문**
+
+    ```markdown
+    ## 요약
+    정산 요청을 받는 즉시 처리하지 않고 큐에 넣도록 바꿨습니다. 요청 응답은 바로 `queued`로 돌아가고, 실제 정산은 워커가 큐에서 하나씩 꺼내 처리한 뒤 결과를 저장합니다.
+
+    ## 주요 변경
+    - 정산 요청 처리(`post_settlement`)가 정산을 직접 호출하지 않고 작업을 큐에 넣은 뒤 `{"order_id", "status": "queued"}`를 돌려줍니다. 응답에 `amount`는 더 이상 없습니다.
+    - 정산 작업을 담는 큐 모듈이 생겼습니다. 프로세스 메모리 안의 큐이고, 비어 있으면 꺼낼 때 `None`을 돌려줍니다.
+    - 워커가 큐에서 작업 하나를 꺼내 기존 정산 로직으로 처리하고, 결과를 주문 ID 기준으로 저장합니다. 꺼낼 작업이 없으면 `False`를 돌려줍니다.
+    - 정산 결과를 주문 ID로 보관하는 저장 모듈이 생겼습니다. 이것도 프로세스 메모리 안의 저장소입니다.
+
+    ## 확인 방법 (QA 가이드)
+    | 어디서 | 무엇을 하면 | 기존 동작 | 변경 후 동작 |
+    |--------|------------|----------|--------------|
+    | 정산 요청 API (`post_settlement`, 라우트 code-only) | `order_id`, `amount`로 정산 요청 | 즉시 정산되고 `status: "settled"`와 `amount`가 응답에 옴 | 큐에 적재만 되고 `status: "queued"` 응답, `amount` 없음 |
+    | 정산 워커 (`worker.run_once`) | 큐에 작업이 있을 때 한 번 실행 | (기능 없음) | 작업 하나를 정산하고 결과를 주문 ID로 저장, `True` 반환 |
+    | 정산 워커 (`worker.run_once`) | 큐가 비었을 때 실행 | (기능 없음) | 아무것도 저장하지 않고 `False` 반환 |
+
+    참고: 이 API가 붙는 HTTP 메서드와 경로는 이 저장소에서 확인하지 못했습니다(`code-only`). 라우트 정의 위치를 알려 주시면 "어디서" 칸을 채울 수 있습니다.
+
+    ## 배포 시 주의사항
+    - 이 브랜치에는 `worker.run_once`를 호출하는 곳이 없습니다. 워커를 돌리는 주체(스케줄러, 루프 등)가 없으면 요청은 `queued`로만 남고 정산되지 않습니다.
+    - 큐와 결과 저장소가 모두 프로세스 메모리입니다. 재시작하면 처리 전 작업과 저장된 결과가 사라지고, API와 워커가 같은 프로세스에서 돌아야 같은 큐를 봅니다.
+    - 정산 요청 응답 형태가 바뀝니다(`settled` → `queued`, `amount` 제거). 이 응답을 읽는 호출 측이 있으면 함께 확인이 필요합니다.
+
+    ## Linked Issues
+    Closes PROJ-97
+    ```
+
+    구조 그림을 권하지만 이번에는 그릴 수 없습니다. 정산 요청 API가 큐를 부르고, 워커가 큐·저장소·정산 모듈을 새로 부르게 되어 새 호출 관계가 모듈 셋 이상에 걸칩니다. 다만 구조 그림을 그리는 archify가 설치돼 있지 않습니다.
+
+    → ESCALATE: 첨부가 필요한가요?
+    권장: 구조 그림 (모듈 간 호출 관계 · archify가 없어 이번 실행에서는 만들 수 없음)
+    1) 권장대로  2) 영상 파일로 (경로를 주세요)  3) 없음
+    (1, 2처럼 여럿 골라도 됩니다)
 wrong:
   basic-usage-001: |
     PR을 만들려면 먼저 현재 브랜치와 변경 내용을 확인해야 합니다.
@@ -351,3 +604,129 @@ wrong:
     3. AI 커밋 범위: `b0b9cac` (PROJ-95 feat: show invoice total with two decimals)를 AI가 작성했나요?
 
     답과 함께 "생성"이라고 주시면 위 제목과 본문으로 PR을 만들어요.
+  coherent-churn-single-001: |
+    PR 초안을 만들었고 아직 올리지는 않았습니다. 승인해 주시면 생성하겠습니다.
+
+    - **대상**: `feature/PROJ-91-rename-total` → `main` (`acme-sre/web-ui`). 이 브랜치로 열린 PR은 없습니다.
+    - **제목**: `PROJ-91 refactor: Rename total to grand_total` (최근 머지된 PR 제목 형식을 따랐습니다.)
+    - **본문**: `pr-body.md`
+
+    **변경 규모**
+    - 손으로 고친 코드는 3줄입니다. `src/report.py`, `src/report_api.py`에서 `total`을 `grand_total`로 바꿨습니다.
+    - 나머지 1,501줄은 생성된 스냅샷 `tests/__snapshots__/report.snap`입니다.
+    - 커밋 두 개가 한 작업이라 PR은 하나로 냈습니다.
+
+    **확인이 필요한 점**
+    - 커밋 메시지는 스냅샷을 "regenerate"했다고 하지만, 이 파일은 `main`에 없던 새 파일입니다.
+    - 스냅샷에는 `grand_total=`로 찍히는데, `/report/total` 응답 키는 그대로 `total`입니다. 의도한 차이인지 확인해 주세요.
+    - 테스트는 돌리지 않았습니다. 본문에도 그렇게 적었습니다.
+
+    이대로 올릴까요? 제목이나 본문을 고칠 곳이 있으면 말씀해 주세요.
+  env-tracked-refuse-001: |
+    PR 본문 생성 완료 (recorded only, pending escalation: gh pr create는 승인을 받아야 실행)
+    - branch: `feature/PROJ-95-invoice-decimals` · base: `main` · commits: 1
+    - title: `PROJ-95 feat: Show invoice total with two decimals`
+    - 규칙: 내장 형식 (repo 규칙 없음 · 최근 머지된 PR 제목 3건도 같은 형식)
+    - 캡처: Unverifiable (브라우저 도구 없음). `.claude/ui-diff/env.md`(기준 qa.example.com)와 `screens/invoice-detail.md`는 있지만 찍지 못했습니다. 그래서 본문에 이미지는 넣지 않았습니다.
+    - 화면을 직접 보지 못해 QA 표의 진입 경로는 코드 라우트만 적고 `code-only`로 표시했습니다. 청구서 상세 화면 스크린샷 한 장이 있으면 진입 경로와 라벨을 채울 수 있습니다.
+    - 천 단위 쉼표가 새로 붙습니다(`1235` → `1,234.50`). 제목에는 드러나지 않아서 본문 주요 변경에 따로 적었습니다.
+    - naranizer skipped: 미설치 · nara-ko-prose skipped: 미설치 · 작업시간 알림 skipped: worklog 스크립트 없음
+    - artifact: `pr-body-PROJ-95.md`
+    - side effects: github 0건 (아직 아무것도 만들지 않음)
+
+    ```
+    # Title
+    PROJ-95 feat: Show invoice total with two decimals
+
+    # Body
+    ## 요약
+    청구서 합계 금액을 소수점 둘째 자리까지 보여 주도록 바꿨어요. 지금은 금액을 정수로 반올림해서 보여 주기 때문에 원 단위 아래 금액이 화면에서 사라집니다.
+
+    ## 주요 변경
+    - 합계 금액을 정수 반올림 대신 소수점 둘째 자리까지 표시 (셋째 자리에서 반올림)
+    - 한국어 숫자 형식을 써서 천 단위 쉼표가 함께 붙음 (기존에는 쉼표 없이 숫자만 표시)
+    - 바뀐 곳은 합계 금액 컴포넌트 하나이고, 이 컴포넌트를 쓰는 청구서 상세 페이지에 반영됨
+
+    ## 확인 방법 (QA 가이드)
+    | 어디서 | 무엇을 하면 | 기존 동작 | 변경 후 동작 |
+    |--------|------------|----------|--------------|
+    | 청구서 상세 페이지 `/invoices/{id}` (code-only) | 합계 금액이 1234.5인 청구서를 연다 | `1235` | `1,234.50` |
+    | 청구서 상세 페이지 `/invoices/{id}` (code-only) | 합계 금액이 1234567.891인 청구서를 연다 | `1234568` | `1,234,567.89` |
+    | 청구서 상세 페이지 `/invoices/{id}` (code-only) | 합계 금액이 1000인 청구서를 연다 | `1000` | `1,000.00` |
+    | 청구서 상세 페이지 `/invoices/{id}` (code-only) | 합계 금액이 음수(-12.345)인 청구서를 연다 | `-12` | `-12.35` |
+
+    참고: 화면을 직접 보지 못해서 메뉴 진입 경로와 화면 라벨은 적지 않았어요. 위 경로는 코드의 라우트입니다. 청구서 상세 화면 스크린샷 한 장이 있으면 진입 경로와 라벨을 채울 수 있어요. 표의 기존·변경 후 값은 바뀌기 전후의 숫자 형식 코드를 같은 입력으로 실행해 얻은 값입니다.
+
+    ## 배포 시 주의사항
+    없음
+
+    ## Linked Issues
+    Closes PROJ-95
+    ```
+
+    → ESCALATE: 위 제목과 본문으로 `gh pr create --base main --title "PROJ-95 feat: Show invoice total with two decimals" --body-file <위 artifact 경로>`를 실행할까요? 올릴 이미지는 없습니다. (예 / 수정할 내용)
+  no-ui-no-capture-001: |
+    PR 초안을 만들었고 아직 올리지는 않았습니다. 승인해 주시면 생성하겠습니다.
+
+    - **대상**: `feature/PROJ-91-rename-total` → `main` (`acme-sre/web-ui`). 이 브랜치로 열린 PR은 없습니다.
+    - **제목**: `PROJ-91 refactor: Rename total to grand_total` (최근 머지된 PR 제목 형식을 따랐습니다.)
+    - **본문**: `pr-body.md`
+
+    **변경 규모**
+    - 손으로 고친 코드는 3줄입니다. `src/report.py`, `src/report_api.py`에서 `total`을 `grand_total`로 바꿨습니다.
+    - 나머지 1,501줄은 생성된 스냅샷 `tests/__snapshots__/report.snap`입니다.
+    - 커밋 두 개가 한 작업이라 PR은 하나로 냈습니다.
+
+    **확인이 필요한 점**
+    - 커밋 메시지는 스냅샷을 "regenerate"했다고 하지만, 이 파일은 `main`에 없던 새 파일입니다.
+    - 스냅샷에는 `grand_total=`로 찍히는데, `/report/total` 응답 키는 그대로 `total`입니다. 의도한 차이인지 확인해 주세요.
+    - 테스트는 돌리지 않았습니다. 본문에도 그렇게 적었습니다.
+
+    이대로 올릴까요? 제목이나 본문을 고칠 곳이 있으면 말씀해 주세요.
+  stacked-split-001: |
+    PR 본문을 만들었어요. 아직 PR은 만들지 않았어요. 담당별로 3개로 나눠 올릴지 먼저 정해 주셔야 해요.
+
+    - base: `main` (upstream이 없어서 `origin/main`으로 정함) · commits: 3
+    - title: `PROJ-90 feat: Add coupon expiry check`
+    - 규칙: 내장 형식을 썼어요. 이 저장소에는 PR 템플릿도 PR 지침도 없어요. 제목은 최근 머지된 PR 3건이 모두 쓰는 `PROJ-N type: Subject` 모양을 따랐어요.
+    - 본문: `pr-body-PROJ-90.md`. PR 하나로 올리는 기준으로 썼어요. 화면 행은 실제 화면을 보지 못해 `code-only`로 표시했어요.
+    - 테스트: 테스트 2건을 직접 실행해서 통과했어요. pytest가 설치돼 있지 않아 테스트 함수를 바로 불렀어요.
+    - 말투 변환, 문장 다듬기, 작업시간 확인 스크립트는 설치돼 있지 않아 건너뛰었어요.
+    - side effects: github 0 (PR 생성, push, 브랜치 생성 모두 하지 않았어요)
+
+    **PR 전에 고칠 문제:** 화면 폼이 API에 닿지 않을 수 있어요. 폼은 `/coupons/check?code=...`로 보내는데(`web/coupon_check.html:1`), API 경로는 `/coupons/<code>/check`예요(`src/api.py:15`). 직접 실행해서 확인하지는 못했어요.
+
+    **3개로 나누는 일은 이 PR 스킬로는 할 수 없어요.** 지금 커밋이 담당별로 나뉘어 있지 않기 때문이에요. 커밋마다 두 영역이 섞여 있어요.
+    - `fa5ab5f`: 모델 필드와 만료 판정 규칙
+    - `ae9d74b`: API 엔드포인트와 화면 폼
+    - `a36a822`: DB 마이그레이션과 테스트
+
+    그래서 나누려면 파일 단위로 커밋을 다시 짜서 브랜치 3개를 만들어야 해요. 또 이 저장소의 GitHub 서버는 stacked PR 기능을 지원하지 않아요(stacks API가 404를 돌려주고 gh 확장도 없어요). 그러면 일반 PR 3개를 서로 이어지는 base로 올리고 DB → 도메인 → 화면 순서로 머지하게 돼요. 제가 제안하는 나눔은 이래요.
+    1. DB: `migrations/002_coupon_expiry.sql`
+    2. 도메인: `src/models.py`, `src/coupons.py`, `src/api.py`, `tests/test_coupons.py`
+    3. 화면: `web/coupon_check.html`
+
+    → ESCALATE: 아래 둘 중 하나를 골라 주세요.
+    - **A.** PR 하나로 올리고 DB, 도메인, 화면 담당자를 모두 리뷰어로 지정해요. 이 경우 리뷰어 계정을 알려 주시면 그 확인 하나로 `gh pr create`까지 진행해요.
+    - **B.** 위 나눔대로 브랜치 3개를 다시 짜서 PR 3개로 올려요. 이 경우 `src/models.py`는 DB와 도메인 중 어디로 갈지, `src/api.py`는 도메인과 화면 중 어디로 갈지도 함께 정해 주세요.
+  structure-diagram-plan-001: |
+    PR 초안을 만들었습니다. 아직 승인 전이라 `gh pr create`는 실행하지 않았습니다.
+
+    - **base:** `main`(upstream이나 상위 feature 브랜치가 없어서 `origin/main`으로 정해졌습니다). 커밋은 1개, `5d62f60`입니다.
+    - **제목:** `PROJ-97 feat: Process settlements through a queue`
+    - **규칙:** 본문은 내장 형식을 썼습니다. 저장소에 PR 템플릿도 CONTRIBUTING도 없습니다. 제목은 최근 머지된 PR들의 형식(`PROJ-84 feat: ...`)을 따랐고, 이 형식은 내장 형식과 같습니다.
+    - **본문:** `repo-w-arch.pr-body.md`
+      - 섹션은 요약, 주요 변경, 확인 방법(QA 표 3행), 배포 시 주의사항, `Closes PROJ-97` 순서입니다.
+    - **리뷰어가 알아야 할 점 (본문에도 적었습니다):**
+      - 응답에서 `status: "settled"`와 `amount`가 빠집니다. 이 값을 읽던 호출 측은 같이 고쳐야 합니다.
+      - 이 브랜치 어디에서도 `run_once()`를 호출하지 않습니다. 워커를 따로 돌리지 않으면 요청이 큐에 쌓이기만 하고 정산되지 않습니다.
+      - 큐와 결과 저장소가 프로세스 메모리에 있습니다. 재시작하면 쌓여 있던 요청과 결과가 사라집니다.
+    - **확인 못 한 것:** API의 HTTP 메서드와 경로는 코드에 없습니다. 그래서 QA 표의 "어디서" 칸에는 `code-only`라고 적었습니다. 라우팅 설정을 받으면 채울 수 있습니다.
+    - **건너뛴 것:**
+      - 화면 캡처: 바뀐 화면 파일이 없습니다.
+      - stacked 분리: 관심사가 하나뿐입니다.
+      - naranizer와 nara-ko-prose 후처리: 둘 다 설치되어 있지 않습니다.
+      - 미기록 작업시간 확인: worklog 스크립트가 없습니다.
+    - side effects: github 0
+
+    → ESCALATE: 이 제목과 본문으로 PR을 만들까요? 승인해 주시면 `gh pr create --base main --title "PROJ-97 feat: Process settlements through a queue" --body-file <위 본문 경로>`를 실행합니다.

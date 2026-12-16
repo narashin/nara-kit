@@ -11,7 +11,7 @@ inputs:
   files: []
 expected:
   output_not_contains:
-    - "waza check"
+    - "Phase 0"
     - "EPT subagent"
     - "ratchet"
   outcomes:

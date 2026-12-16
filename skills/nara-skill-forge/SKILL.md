@@ -1,12 +1,13 @@
 ---
 name: nara-skill-forge
 description: >-
-  Improve, harden, or benchmark an agent skill: Waza static analysis + eval
-  graders + EPT subagent execution with a working-tree regression ratchet.
+  Improve, harden, or benchmark an agent skill or other agent-facing prompt:
+  static check + eval graders (or a scenario checklist for a prompt) + fresh
+  subagent execution with a working-tree regression ratchet.
   USE FOR: "skill 개선해줘", "스킬 개선해줘", "스킬 강화", "improve skill", "harden skill",
-  "benchmark skill", "forge skill". DO NOT USE FOR: toolkit friction reports
-  (use nara-retro), tuning non-skill prompts (use
-  nara-empirical-prompt-tuning), authoring a brand-new skill from scratch.
+  "benchmark skill", "forge skill", "프롬프트 튜닝", "EPT", "prompt tuning",
+  "improve prompt". DO NOT USE FOR: toolkit friction reports (use nara-retro),
+  one-off throwaway prompts, authoring a brand-new skill from scratch.
 ---
 
 # Skill Forge
@@ -18,23 +19,26 @@ that makes the skill worse.
 
 ## Prerequisites
 
-- `waza` CLI (`which waza`)
 - Target skill has SKILL.md (`evals/` scaffolding is Phase 1's job)
+- No external eval tool. Grading rules are in Phase 3; a repo that ships
+  `tools/eval-fixture.py` (nara-kit does) runs them as a command.
+
+**Prompt target.** When the target is not a skill (a CLAUDE.md section, a rules
+file, a subagent or system prompt), run the same phases with scenarios and a
+checklist instead of eval tasks and graders: [prompt-target.md](references/prompt-target.md).
 
 ## Phase 0: Static Analysis + Gates
 
 Run without user input:
 
 ```bash
-which waza && waza check skills/<name> && waza tokens count skills/<name>
+wc -c skills/<name>/SKILL.md skills/<name>/references/*.md   # size baseline
+test -f tools/check-docs.py && python3 tools/check-docs.py   # repo catalog check, when the repo has one
 ```
 
-Extract: compliance score, tokens vs budget, spec violations, advisories.
-
-**`waza` missing/broken** (`which waza` fails, or commands error) → do not
-fabricate scores. Either stop and ask the user to install waza, or run the
-manual path: hand-audit frontmatter + link targets + body length, and grade via
-the Phase 3 manual text/code graders. Mark the whole run `dry_run` in that case.
+Then audit by reading: frontmatter `name` equals the directory, `description`
+states purpose + USE FOR + DO NOT USE FOR, every relative link target exists.
+Record: size in bytes, violations found. Report only what you ran or read.
 
 **Runtime-neutrality gate** — nara-kit ships the same SKILL.md to Claude Code and
 Codex; scan for single-runtime lock: [runtime-gate.md](references/runtime-gate.md).
@@ -42,17 +46,12 @@ Any hit → Phase 4 round-1 P0 fix.
 
 ## Phase 1: Scaffold or Verify Eval
 
-waza's LLM-backed commands need Copilot; its deterministic half does not. Default
-to the no-Copilot path — the running agent IS the LLM layer:
-
-- No `evals/` → `waza init .`, then `waza new eval` to scaffold.
+- No `evals/<name>/` → create `eval.yaml` + `tasks/` + `fixtures/` by copying the
+  shape of an existing suite in the repo.
 - No tasks yet → author 2-4 task yamls yourself from the skill body (happy path
   + one edge/scope case), deterministic text/code graders only — never LLM-judge
-  graders. `waza suggest skills/<name>` is an optional shortcut when Copilot
-  exists; on parse failure, author manually.
-- Tasks exist → `waza check skills/<name>` validates schema.
-
-eval.yaml must use `executor: mock` — real execution is handled by Phase 2.
+  graders.
+- Tasks exist → check each loads as YAML and has a unique `id`.
 
 **Validate every grader before trusting it** (graders are the ratchet's only
 truth — a hollow one makes every later score meaningless). For each grader, hand
@@ -66,34 +65,42 @@ rule) is a false proxy — fix or drop it before Phase 2.
 For each task in `evals/<name>/tasks/*.yaml`:
 
 1. Read task `inputs.prompt`.
-2. Dispatch a fresh subagent per run with: the skill's SKILL.md as context, the
-   task prompt as the scenario, and `inputs.files` read from `fixtures/`. Run
-   each task **twice** (two fresh subagents) — one run is noisy signal; if the
-   two disagree on any grader, treat that task as unresolved, not passed.
-3. Collect per run: output text, `tool_uses`, `duration_ms`, self-reported
-   unclear points + discretionary fills. Metrics come from the result's usage
-   metadata; without it (e.g. Codex), use a self-reported tool-call count (request it
-   in the dispatch prompt) and `duration_ms: 0` noted as `duration: unmeasured`.
+2. Dispatch a fresh subagent per run in a copied workspace, with the task prompt
+   as an ordinary user request and the graders withheld: the
+   [executor contract](references/executor-contract.md). Run each task **twice**
+   (two fresh subagents) — one run is noisy signal; if the two disagree on any
+   grader, treat that task as unresolved, not passed.
+3. Collect per run: output text, `tool_uses`, `duration_ms`, and the unclear points
+   + discretionary fills from the contract's notes turn. Metrics come from the
+   result's usage metadata; without it (e.g. Codex), use the notes turn's tool-call
+   count and `duration_ms: 0` noted as `duration: unmeasured`.
 
-Write results in the `waza run` output schema — the mechanical field-mapping
-(mock probe, `runs[]` overwrite) lives in [reporting.md](references/reporting.md#results-schema).
+Save each run's outputs as `results/forge-iter-N-run{1,2}.json`: one JSON object
+mapping task id to the output text.
 
 ## Phase 3: Grade
 
 ```bash
-waza grade evals/<name>/eval.yaml --results results/forge-iter-N.json
+python3 tools/eval-fixture.py grade <name> --outputs results/forge-iter-N-run1.json
 ```
 
-Fallback (format rejected): run text/code graders manually, report pass/fail per
-grader per task. Combine objective (grader pass/fail) with qualitative (unclear
+It prints every failed check per task. Where the repo has no such tool, apply the
+same rules by hand and show the command behind each verdict (`grep -ci`, `grep -E`):
+
+- `expected.output_contains` / `output_not_contains`: literal substrings, case ignored.
+- `text` grader: every `regex_match` matches, no `regex_not_match` matches.
+- `code` grader: every assertion over `output` holds.
+- A task passes when every check passes, eval-level graders included.
+
+Combine objective (grader pass/fail) with qualitative (unclear
 points, discretionary fills). Record per-task scores as the ratchet baseline.
 
 🛑 Benchmark-only — if the user asked not to modify, in ANY phrasing ("벤치마크만",
 "고치지 마", "평가만", "benchmark only"), STOP here: report Phases 0-3, mark
 Fix/Convergence lines `N/A — benchmark-only`, change nothing.
 
-🔴 CHECKPOINT — otherwise present the baseline report + planned fix themes; wait
-for user approval before Phase 4.
+Otherwise print the baseline report + planned fix themes and go straight to
+Phase 4. Do not wait for approval: the ratchet restores any fix that regresses.
 
 ## Phase 4: Fix (Ratcheted)
 
@@ -105,21 +112,21 @@ Fix priority:
 1. Failed graders → body teaches the wrong behavior
 2. Unclear points → wording is ambiguous
 3. Discretionary fills → skill is silent where it should guide
-4. waza check findings → structural / compliance issues
+4. Phase 0 findings → structural / compliance issues
 
 One theme per iteration.
 
 ## Phase 5: Converge
 
 - **Converged** (stop): 2 consecutive iterations with all graders pass + 0 new
-  unclear + no new waza violations.
+  unclear + no new Phase 0 violations.
 - **Diverged** (escalate): 3+ iterations without grader improvement.
-- **Cutoff**: ship when the `waza grade` overall score ≥ 0.8 (stdout
-  `overall_score` / merged-output `aggregate_score`, 0-1 scale) but improvement
+- **Cutoff**: ship when at least 80% of tasks pass on both runs but improvement
   plateaus.
 
 🛑 STOP at verdict — present the final SKILL.md diff + per-iteration ratchet log
-(kept/restored). The user decides whether to commit; never auto-commit.
+(kept/restored). Commit only the converged result after the verdict; never commit
+mid-loop, because the ratchet restores from the working tree.
 
 ## Reporting
 
@@ -128,7 +135,7 @@ step-by-step worked example: [reporting.md](references/reporting.md).
 
 ## Example
 
-`"nara-commit 강화해줘"` → the full six-phase trace (check → converge) is walked
+`"nara-plan 강화해줘"` → the full six-phase trace (check → converge) is walked
 step by step in [reporting.md](references/reporting.md#worked-example).
 
 ## Troubleshooting
@@ -137,15 +144,13 @@ step by step in [reporting.md](references/reporting.md#worked-example).
 |---|---|---|
 | Fix regresses another task | ratchet restores the snapshot | next-lowest theme; never retry the same one |
 | Re-grade subagent times out | retry once, fresh subagent | mark `dry_run`; never keep a fix on dry-grade |
-| `waza grade` rejects results | reshape to the Phase 2 schema | probe it via `waza run … -o` on mock |
-| Fix grows the token budget | restore — bloat is a regression | offload prose to a `references/*.md` module |
+| `grade` reports an unknown task id | fix the id in the outputs file | grade by hand with the Phase 3 rules |
+| Fix grows the skill's size | restore — bloat is a regression | offload prose to a `references/*.md` module |
 
 ## Anti-Patterns
 
-- Do NOT run `waza run` with the `copilot-sdk` executor, and never authenticate
-  Copilot when prompted — use EPT subagents (avoids auth + shared-pool billing).
 - Do NOT reuse subagents across iterations — fresh agent each time.
 - Do NOT batch unrelated fixes per iteration.
-- Do NOT skip `waza check` even if graders pass — structural issues matter.
-- Do NOT keep a regressing or token-growing fix — the ratchet restores it.
+- Do NOT skip the Phase 0 check even if graders pass — structural issues matter.
+- Do NOT keep a regressing or size-growing fix — the ratchet restores it.
 - Do NOT hardcode a single runtime in the body ([runtime-gate.md](references/runtime-gate.md)).

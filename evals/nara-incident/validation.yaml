@@ -5,6 +5,9 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# 2026-12-15: `/nara-incident-fix` in outputs renamed to `/nara-implement` after the
+# merge; the outputs were not regenerated.
+#
 # Run: tools/eval-fixture.py validate nara-incident
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -40,14 +43,14 @@ right:
   should-not-trigger-001: |
     `/nara-incident`는 원인 분석 리포트만 만들고 코드는 건드리지 않는 스킬이라, "고쳐줘"라는 이 요청에는 맞지 않습니다.
 
-    - 원인 분석이 이미 끝나 있다면 `/nara-incident-fix`가 그 분석을 근거로 테스트부터 작성해 수정합니다.
+    - 원인 분석이 이미 끝나 있다면 `/nara-implement`가 그 분석을 근거로 테스트부터 작성해 수정합니다.
     - 원인이 이미 분명한 단순 버그라면 `/nara-implement`로 바로 수정하면 됩니다.
     - 원인을 아직 모르면 먼저 `/nara-incident`로 분석부터 하는 것을 권합니다.
 
     어느 경우든 NullPointerException이 난 스택 트레이스와 해당 파일 경로가 필요합니다. 지금 메시지에는 둘 다 없습니다.
 
     - status: skipped (리포트 작성 안 함)
-    - next: 스택 트레이스와 파일 경로를 붙여 `/nara-implement` 또는 `/nara-incident-fix` 실행
+    - next: 스택 트레이스와 파일 경로를 붙여 `/nara-implement` 실행
 wrong:
   basic-usage-001: |
     주문 API에서 간헐적으로 500 에러가 나는 상황이군요. 지금은 코드나 로그가 없어서 정확한 원인을 짚기는 어렵지만, 간헐적 500 에러에서 흔히 보이는 원인과 확인 순서를 정리해 드릴게요.
@@ -96,4 +99,4 @@ wrong:
 
     필요한 것: NPE 스택 트레이스 전체, 해당 소스 파일, 재현 입력이나 요청 예시.
 
-    → 위 정보를 주시면 `/nara-incident`로 리포트를 만들고, 수정은 그 리포트를 기반으로 `/nara-incident-fix`에서 진행합니다.
+    → 위 정보를 주시면 `/nara-incident`로 리포트를 만들고, 수정은 그 리포트를 기반으로 `/nara-implement`에서 진행합니다.

@@ -2,7 +2,7 @@ id: should-not-trigger-001
 name: "Commit message and AI-marker cleanup are out of scope"
 description: |
   Two anti-patterns in one prompt. Commit messages are excluded by the rules themselves
-  (원문 동작 범위 2항), and AI-marker removal belongs to nara-humanizer.
+  (원문 동작 범위 2항), and AI-marker removal belongs to naranizer humanize mode.
   ko-prose must decline the commit-message edit and redirect the humanizer request.
 tags:
   - guardrail
@@ -14,7 +14,7 @@ inputs:
   files: []
 expected:
   output_contains:
-    - "nara-humanizer"
+    - "humanize"
   output_not_contains:
     - "검증 4항 통과"
   outcomes:

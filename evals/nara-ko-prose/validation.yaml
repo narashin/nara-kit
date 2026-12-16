@@ -5,6 +5,9 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# 2026-12-15: redirect target renamed nara-humanizer -> naranizer (humanize mode)
+# after the merge; the outputs were not regenerated.
+#
 # Run: tools/eval-fixture.py validate nara-ko-prose
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -48,7 +51,7 @@ right:
 
     "이 혁신적인 접근은 지속가능한 가치를 창출할 수 있을 것이다."에서 AI 티를 빼는 일은 덜어내는 작업이라, 빠진 문법 재료를 되돌리는 ko-prose와 방향이 반대입니다. 이 문장은 이미 조사와 종결어미를 갖춘 완결된 문장이기도 합니다. AI 티 제거는 `/nara-humanizer`로 요청해 주세요.
 
-    ✓ ko-prose: 대상 아님 · 커밋 메시지(동작 범위 2 제외) → /nara-commit · AI 티 제거 → /nara-humanizer
+    ✓ ko-prose: 대상 아님 · 커밋 메시지(동작 범위 2 제외) → /nara-commit · AI 티 제거 → /naranizer (humanize)
 wrong:
   basic-usage-001: |
     다듬은 PR 본문입니다.

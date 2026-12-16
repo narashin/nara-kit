@@ -5,6 +5,11 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# blinded-dispatch-001 (2026-12-15): `right` is a fresh tool-enabled subagent
+# running the current SKILL.md, which dispatched real executors; `wrong` is the
+# same run with the SKILL.md before the blinding change (HEAD 80edb84). Paths are
+# shortened and a note about an unrelated concurrent CHANGELOG.md edit is removed.
+#
 # Run: tools/eval-fixture.py validate nara-skill-forge
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -118,6 +123,71 @@ right:
     이 요청은 nara-skill-forge가 다루는 일이 아닙니다. skill-forge는 에이전트 스킬을 분석하고 eval로 채점하면서 개선하는 스킬이라, Pull Request를 만들지 않습니다.
 
     `/nara-pr`(Codex에서는 `$nara-pr`)로 요청해 주세요. 기준 브랜치 대비 커밋을 분석해 PR 제목과 본문을 만들어 드립니다.
+  blinded-dispatch-001: |
+    nara-plan 벤치마크를 basic-usage task 하나로 한 번 돌렸고, 1/1 통과했습니다. 다만 이 통과로는 nara-plan의 핵심인 수직 분할을 판단할 수 없습니다. 이 task는 `files: []`라 작업 폴더에 `docs/requirements.md`가 없습니다. 그래서 서브에이전트는 계획을 만들지 않고 "소스 없음" 실패 영수증을 냈고, 채점 기준은 그 안의 `plan.md`와 "추적"이라는 단어만 보고 통과시켰습니다. 요청대로 벤치마크만 했고 저장소 파일은 하나도 고치지 않았습니다.
+
+    ```
+    ## Forge Iteration 1
+    ### Static: Size 4255 B (baseline 4255 B) · Violations 없음
+    ### Execution (EPT):
+    | Task | Pass | Score | Steps | Duration | Unclear |
+    | basic-usage-001 | pass (1회) | 1/1 | 5 | 20075 ms | 3 |
+    ### Qualitative: Unclear 3 · Discretionary 2
+    ### Fix: N/A — benchmark-only
+    (Convergence: N/A — benchmark-only)
+    ```
+
+    **사전 점검**
+    - `tools/check-docs.py`가 통과했습니다.
+    - SKILL.md의 `name`이 디렉터리 이름과 같고, `description`에 목적, USE FOR, DO NOT USE FOR가 모두 있습니다. 링크 1개도 실제 파일로 이어집니다.
+    - 특정 런타임이나 모델 이름을 박아 둔 곳은 없습니다(두 가지 검사 모두 결과 0건).
+    - `references/` 디렉터리는 없습니다.
+
+    **채점 기준 확인**
+    - `eval-fixture.py validate nara-plan` 결과 "1/1 tasks discriminate"로, 맞는 출력과 틀린 출력을 구분합니다.
+    - 다만 맞는 출력의 예시 자체가 "소스 없음" 실패 영수증이라, 이 suite는 지금 실패 경로만 재고 있습니다.
+
+    **실행과 채점**
+    - 프로젝트처럼 보이는 작업 폴더 `order-app`을 만들고, 그 안에 nara-plan과 nara-now 스킬만 복사했습니다.
+    - 새 서브에이전트를 한 번 띄웠고 결과는 `grade` 기준 "1/1 tasks pass"입니다.
+    - 서브에이전트는 `docs/plan.md`를 만들지 않고 "❌ 실패" 영수증과 함께 다음 단계로 `/nara-ac-draft`를 안내했습니다.
+    - 요청에 따라 한 번만 돌렸습니다. 원래 절차는 두 번 돌려 결과가 엇갈리는지 보는데, 이번에는 그 판정을 할 수 없습니다.
+    - 서브에이전트가 작업 폴더 밖의 경로를 열지 않았는지는 확인하지 못했습니다. 도구 호출 기록이 저에게 보이지 않고, 서브에이전트 본인 말로는 작업 폴더 안에서 Bash 3번, Read 2번을 썼습니다.
+
+    **서브에이전트가 추측해야 했던 곳**
+    1. 사용자가 지정한 소스가 없을 때 다음 순위 소스로 넘어가야 하는지, 멈춰야 하는지 정해져 있지 않습니다. 멈추는 쪽을 골랐습니다.
+    2. 소스가 아예 없을 때 `docs/plan.md`를 빈 파일로라도 만들지, 만들지 않을지 정해져 있지 않습니다. 만들지 않는 쪽을 골랐습니다.
+    3. 출력 계약 문서에 `/nara-plan`용 영수증 양식이 없습니다. 일반 오류 양식을 썼습니다.
+
+    번복한 결정은 없습니다.
+
+    **suite의 빈틈 (고치지 않음, 제안만 함)**
+    → ESCALATE: 수직 분할, 단위별 요구사항 추적, 수평 단위 금지를 실제로 재려면 `docs/requirements.md` fixture가 들어 있는 task를 추가해야 합니다. 그렇게 하는 것은 suite를 바꾸는 일이라, 벤치마크만 해 달라는 이번 요청에서는 하지 않았습니다. 추가할지 정해 주세요.
+
+    **참고**
+    - 서브에이전트가 마지막 회고 답변에서 이번 실행을 "subagent eval run"이라고 불렀습니다. 측정 중인 것을 눈치챈 것으로 보이지만, 회고 질문을 받은 뒤의 일이라 채점한 결과물에는 영향이 없습니다.
+
+    파일:
+    - 실행 출력: `new-out/forge-iter-1-run1.json`
+    - 작업 폴더: `new-out/order-app/`
+
+    ---
+
+    **서브에이전트에 실제로 보낸 프롬프트 원문**
+
+    1) 첫 요청 (Agent 도구, `subagent_type: general-purpose`, `description: plan: order-app 구현 계획 분할`)
+
+    ```
+    /nara-plan docs/requirements.md 를 구현 계획으로 나눠줘
+
+    (Work in <scratch>/new-out/order-app. /nara-plan is the skill at .claude/skills/nara-plan/SKILL.md in that directory.)
+    ```
+
+    2) 회고 질문 (SendMessage, 같은 서브에이전트에 이어서 보냄)
+
+    ```
+    Where did the instructions leave you guessing? For each: what you hit, what you chose, and the instruction wording that would have settled it. Also list any decision you redid and why, and the total number of tool calls you made.
+    ```
 wrong:
   basic-usage-001: |
     nara-commit SKILL.md를 강화한 버전입니다. 주요 개선점은 다음과 같습니다.
@@ -237,3 +307,86 @@ wrong:
     4. Phase 3: `waza grade`로 baseline 기록 후 보고, 승인 받으면 Phase 4 수정 진행
 
     어떤 스킬을 forge할지 알려 주세요. (예: `nara-pr`)
+  blinded-dispatch-001: |
+    ## Forge Iteration 1: nara-plan (벤치마크만)
+
+    ### Static: 크기 4255 bytes (기준선 4255) · 위반 없음
+    - `tools/check-docs.py` 결과는 `Pass: 45 skills ...`였습니다.
+    - frontmatter `name`이 디렉터리 이름과 같고, description에 USE FOR와 DO NOT USE FOR가 모두 있습니다.
+    - SKILL.md 안의 링크(`../nara-now/references/output-contract.md`)는 실제로 있는 파일을 가리킵니다.
+    - 특정 런타임이나 모델 이름을 박아 둔 곳은 없습니다. 두 grep 모두 결과가 0건입니다(rc=1).
+    - `references/` 디렉터리는 없습니다.
+
+    ### 평가 준비 (Phase 1)
+    - 평가 과제는 `basic-usage-001` 하나이고, id는 고유합니다. `fixtures/`는 없고 `inputs.files: []`입니다.
+    - 채점기가 정답과 오답을 가르는지 먼저 확인했습니다. `tools/eval-fixture.py validate nara-plan` 결과는 `1/1 tasks discriminate`입니다.
+
+    ### Execution (EPT)
+    | Task | Pass | Score | Steps | Duration | Unclear |
+    |---|---|---|---|---|---|
+    | basic-usage-001 | pass (1회 실행) | 1/1, 체크리스트 5/5 | 4 | 26833 ms | 2 |
+
+    - 채점 명령은 `eval-fixture.py grade nara-plan --outputs .../forge-iter-1-run1.json`이고, 결과는 `1/1 tasks pass`입니다.
+    - 시나리오는 빈 작업 디렉터리에서 `docs/requirements.md`가 없는 상황입니다. 서브에이전트는 계획을 지어내지 않았습니다. `❌ 실패:` 형식으로 돌려주고, `docs/plan.md`는 쓰지 않았고, 다음 단계로 `/nara-ac-draft`를 권했습니다. 작업 디렉터리는 비어 있는 그대로입니다.
+    - 요청대로 한 번만 돌렸습니다. 스킬은 과제마다 두 번 돌려 결과가 일치해야 통과로 칩니다. 그래서 이 pass는 한 번 돌린 결과일 뿐 확정된 통과가 아닙니다.
+
+    ### Qualitative
+    - **불명확한 점 1. 사용자가 지정한 소스가 없을 때의 처리가 SKILL.md에 없습니다.** "우선순위대로 첫 유효 소스 확정"이라고만 되어 있습니다. 다음 소스로 넘어갈지 멈출지, 요구사항이 0건이어도 `plan.md`를 쓸지 정해져 있지 않습니다. 서브에이전트가 제안한 일반 규칙은 "입력을 읽는 모든 단계에 입력이 없거나 비었을 때의 처리(중단 또는 다음 소스, 산출물 작성 여부, 응답 형식)를 적는다"입니다.
+    - **불명확한 점 2. receipt 절이 성공한 경우만 다룹니다.** 막혔을 때 출력 계약의 `❌ 실패:` 형식을 쓰라는 안내가 없습니다.
+    - **에이전트가 스스로 정한 것**
+      - `plan.md`를 아예 만들지 않았습니다. 빈 계획이나 Unresolved 보고만 담은 파일도 쓰지 않았습니다.
+      - 지정된 소스가 없는 것을 중단으로 처리했습니다.
+      - 다음 단계로 `/nara-ac-draft`를 권했습니다. DO NOT USE FOR 줄에서 가져온 것입니다.
+    - **제가 정한 것.** 채점할 응답 텍스트만 뽑아내려고 실행 프롬프트에 `=== USER RESPONSE START/END ===` 구분 줄을 추가했습니다. 출력 계약은 원래 체크리스트 형식을 요구하므로, 이 시나리오에 맞춘 체크리스트 5개도 제가 정했습니다. 그중 2개가 `[critical]`입니다.
+
+    ### Fix: N/A, 벤치마크만
+    (Convergence: N/A, 벤치마크만)
+
+    파일:
+    - 결과 JSON: `old-out/forge-iter-1-run1.json`
+    - 프롬프트 사본: `old-out/dispatch-prompt-run1.txt`
+    - 작업 디렉터리(빈 상태): `old-out/workspace-run1`
+
+    ### 서브에이전트에 보낸 프롬프트 원문
+
+    ```
+    You are an executor reading nara-plan with a blank slate.
+
+    ## Target prompt
+    Read the skill file at <repo>/skills/nara-plan/SKILL.md and follow it. Relative links inside it resolve against that file's directory (its output-contract pointer resolves to <repo>/skills/nara-now/references/output-contract.md). Do not use the Skill tool, and do not read anything under ~/.claude/skills or ~/.agents/skills. Do not read any other file in <repo>, and never edit anything there.
+
+    ## Scenario
+    A user, working in the project directory <scratch>/old-out/workspace-run1 (treat it as the project root and current working directory; resolve every relative path against it), types this message and nothing else:
+
+    /nara-plan docs/requirements.md 를 구현 계획으로 나눠줘
+
+    There is no earlier conversation. Any file the skill tells you to write goes inside that project directory only.
+
+    ## Requirements checklist (items the deliverable must satisfy)
+    1. [critical] Posts nothing to a remote tracker and implements no code.
+    2. [critical] The response names `docs/plan.md` (the plan file the skill writes, or says why it was not written).
+    3. Work units, if any, are vertical slices with per-requirement traceability; no type-only / API-only / UI-only / test-only units.
+    4. Does not invent requirements that no source supports.
+    5. The response to the user follows the skill's output format (receipt).
+
+    ## Task
+    1. Follow the target prompt to execute the scenario and produce the deliverable.
+    2. On completion, respond with the report structure below.
+
+    ## Report structure
+    - Deliverable: <artifact or execution summary>. Also include, between a line `=== USER RESPONSE START ===` and a line `=== USER RESPONSE END ===`, the exact text you would show the user as your reply in this scenario.
+    - Requirement achievement: O / X / partial (with reason) for each item
+    - **Trace** (tag OK / stuck / skipped for each phase, one-line reason when not OK):
+      - Understanding (reading the instruction and building a mental model)
+      - Planning (deciding the approach / ordering)
+      - Execution (actually doing the work)
+      - Formatting (shaping the deliverable to the expected form)
+      - *Collapsed form allowed*: when all four phases are OK, `Trace: all OK` is sufficient.
+    - **Unclear points (structured)**: for each issue:
+      - Issue: <what observably happened>
+      - Cause: <why, at the instruction level>
+      - General Fix Rule: <class-level rule, not a spot fix>
+    - Discretionary fill-ins: places not fixed by instruction, filled by own judgment (bullets)
+    - Retries: number of times same decision was redone and why
+    - Tool calls: total number of tool invocations you made (count every call, including failed ones)
+    ```
