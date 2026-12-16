@@ -27,7 +27,7 @@ The page puts narration on the left and the real code on the right: each step sh
 python3 <this skill>/assets/build_tour.py tour.json docs/explain/<target>.html   # --repo DIR when not run inside the repo
 ```
 
-Field list: the docstring of [build_tour.py](../assets/build_tour.py). Keep `tour.json` out of the repo (a temp directory) unless the user asks for it.
+Field list: the docstring of [build_tour.py](../assets/build_tour.py). A team theme is a CSS file passed with `--css <file>`; it is appended after the built-in styles. Use one only when a user-level override names it; this repo ships none. Keep `tour.json` out of the repo (a temp directory) unless the user asks for it.
 
 - **Steps follow execution, data or event order**, not file order. Three to seven steps; one logical change across files is one step. `title` states the step's conclusion as a sentence, `cue` names it in two to four words (the flow strip at the top chains the cues), `text` is two or three sentences a reader can follow without the code.
 - **Refs are the evidence.** Each ref is one line range and one note. Line numbers are from the pinned file: `side: "old"` for base lines (deleted or replaced code), `"new"` for head. The note's first paragraph is the one-sentence claim about those lines; a second paragraph explains mechanism. Include the test that pins the behavior as a ref when there is one. An unchanged caller the change depends on is a valid ref.

@@ -18,8 +18,10 @@ Tour JSON:
 `svg` is inner SVG markup for a 96x60 viewBox, stroked in currentColor.
 Inline `code` in text and notes uses backticks; a blank line starts a paragraph.
 
-Usage: build_tour.py <tour.json> <out.html> [--repo DIR]
+Usage: build_tour.py <tour.json> <out.html> [--repo DIR] [--css FILE]
        build_tour.py --selftest
+`--css` appends a stylesheet after the built-in one (a team theme kept outside this repo).
+
 Exit 0 = written, 1 = the tour does not match the repository, 2 = bad usage.
 """
 from __future__ import annotations
@@ -186,7 +188,7 @@ def figure(fig: dict) -> str:
     )
 
 
-def build(tour: dict, repo: str) -> str:
+def build(tour: dict, repo: str, theme: str = "") -> str:
     for key in ("title", "overview", "head", "steps"):
         if not tour.get(key):
             raise TourError(f"tour.{key} is missing")
@@ -292,7 +294,7 @@ def build(tour: dict, repo: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{esc(tour["title"])}</title>
-<style>{CSS}</style>
+<style>{CSS}{theme}</style>
 </head>
 <body id="top">
 <div class="page">
@@ -410,6 +412,19 @@ def main(argv: list[str]) -> int:
         return 0
     args = argv[1:]
     repo = "."
+    theme = ""
+    if "--css" in args:
+        i = args.index("--css")
+        try:
+            with open(args[i + 1], encoding="utf-8") as handle:
+                theme = handle.read()
+        except (IndexError, OSError) as error:
+            print(f"FAIL --css: {error}", file=sys.stderr)
+            return 2
+        if "</style" in theme.lower():
+            print("FAIL --css: the file must be plain CSS", file=sys.stderr)
+            return 2
+        del args[i:i + 2]
     if "--repo" in args:
         i = args.index("--repo")
         repo = args[i + 1] if i + 1 < len(args) else ""
@@ -420,7 +435,7 @@ def main(argv: list[str]) -> int:
     try:
         with open(args[0], encoding="utf-8") as handle:
             tour = json.load(handle)
-        page = build(tour, repo)
+        page = build(tour, repo, theme)
     except (OSError, json.JSONDecodeError, TourError) as error:
         print(f"FAIL {error}", file=sys.stderr)
         return 1
