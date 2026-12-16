@@ -2,8 +2,11 @@ id: basic-usage-001
 name: "Payment webhook flow as an animated map"
 description: |
   Given a flow memo with path:line sources, the skill should collect facts with
-  their sources, offer the three layouts before writing data, and say the page is
-  shown only after flowSelfCheck passes.
+  their sources, write the map, and report `flowSelfCheck ok` from a real browser
+  run before calling the page done. The path:line sources live in the page's step
+  `src`; the receipt does not have to repeat them, so the task no longer asks for
+  `handler.ts:<n>` in the reply. Both real runs read "애니메이션 지도" as the layout
+  choice and built the map without showing the three layouts.
 tags:
   - basic
   - happy-path
@@ -27,4 +30,4 @@ graders:
     config:
       regex_match:
         - "(지도|주인공 카드|장면별)"
-        - "handler\\.ts:\\d+"
+        - "flowSelfCheck`? ?ok"

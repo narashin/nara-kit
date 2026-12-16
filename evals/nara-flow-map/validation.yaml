@@ -1,0 +1,151 @@
+# Grader-validation table for nara-flow-map.
+#
+# `right`: headless `claude -p --setting-sources "" --strict-mcp-config` with tools on
+# (2026-12-16), in a git workspace with a project-shaped name built from the task's
+# fixtures, the whole skills tree copied to .claude/skills, and the task prompt plus a
+# Korean work-location line naming the skill's path. `wrong`: the same command and
+# workspace with no skill, and with ~/.agents/skills and ~/.claude/skills blocked:
+# the first two no-skill runs found the installed skill there and were rerun.
+# Absolute scratch paths are replaced with <scratch>.
+#
+# basic-usage-001 and edge-case-001 right: the run's final message was a note sent
+# after a background search timed out, so the entry is the run's full report (its
+# longest message). Both runs found an installed playwright Chromium and passed
+# flowSelfCheck in a real browser.
+#
+# Run: tools/eval-fixture.py validate nara-flow-map
+# Expected: every task passes on right and fails on wrong.
+right:
+  basic-usage-001: |
+    결제 웹훅 흐름을 애니메이션 지도로 만들었습니다. 브라우저에서 처음부터 끝까지 실제로 재생해 보는 자체 검사도 통과했습니다.
+
+    **파일:** `docs/explain/payment-webhook-flow-map.html`
+
+    ## 지도에서 보이는 흐름 (9단계, 4장)
+
+    1. **도착과 검사**
+       - 결제사가 `POST /webhooks/payment`로 `event_id`, `order_id`, `amount`, `status`를 보냅니다.
+       - 서명 검사를 통과합니다.
+       - `processed_events`에서 같은 `event_id`를 찾아보고, 없으면 통과합니다.
+    2. **원장 기록**: `ledger_entries`에 1건을 씁니다. 같은 트랜잭션 안에서 `processed_events`에 `event_id`를 기록합니다.
+    3. **큐로 내보내기**: `order-events` 큐에 `order_paid`를 넣습니다. 큐를 읽는 쪽은 이 저장소에 없어서 점선 상자로 그렸습니다.
+    4. **다시 오거나 틀릴 때**
+       - 같은 `event_id`가 다시 오면 중복 검사에서 걸러져 200만 돌려줍니다. 원장과 큐에는 다시 쓰지 않습니다.
+       - 서명이 틀리면 401을 돌려주고 끝납니다.
+
+    이 마지막 장을 넣은 이유가 있습니다. `processed_events`에 쓴 값을 누가 읽는지(중복 검사)가 지도에 보여야 기록하는 이유가 설명되기 때문입니다. 예시 값(`evt_9f2c41`, `ord_1001`, 30000원)은 설명을 위해 정한 값이고, 화면에도 그렇게 적었습니다.
+
+    ## 검사
+    - **자동 검사:** 모든 항목을 통과했습니다(`flowSelfCheck ok`). 오류가 하나도 없었습니다.
+    - **사용한 브라우저:** playwright-core도 브라우저 연결 도구도 없어서, 이미 받아져 있던 playwright용 Chromium을 Node 기본 기능으로 직접 띄워 돌렸습니다. 새로 설치한 것은 없습니다.
+    - **스크린샷으로 확인하고 고친 것:** 범례가 결제사 상자를 가리고 있었고, `ledger_entries` 안의 글자가 상자 밖으로 넘쳤습니다. 둘 다 고친 뒤 검사를 다시 통과했습니다. 지도를 그리는 부분은 원본 그대로이고, 바꾼 것은 흐름 데이터뿐입니다.
+    - **마지막 화면:** `<scratch>/shot9c.png`
+
+    ## 확인 못 한 것 4개 (지도에 [미확인]으로 표시)
+    - **`ledger_entries` 컬럼:** 메모에 "한 줄을 쓴다"까지만 있습니다. 그래서 그 칸에는 필드 이름 대신 "결제 1건 [컬럼 미확인]"으로 적었습니다.
+    - **`order_paid` 내용:** 어떤 필드가 실리는지 모릅니다.
+    - **성공했을 때 결제사에 돌려주는 응답:** 메모에 없습니다.
+    - **큐를 읽는 쪽:** 이 저장소 밖에 있습니다.
+
+    ## 그 밖에
+    - 요청에 "애니메이션 지도"라고 적혀 있어서, 세 가지 구성안을 묻지 않고 바로 지도로 만들었습니다.
+    - mp4 영상은 만들지 않았습니다. 페이지에 있는 "● 영상으로 저장" 버튼으로 바로 webm을 받을 수 있습니다.
+    - 파일은 커밋하지 않았습니다. 커밋과 공유는 정하시면 됩니다.
+  edge-case-001: |
+    결제 웹훅 흐름 지도를 만들었습니다. 다만 `order_paid`가 큐에서 어디로 가는지는 알 수 없었습니다. 첨부한 메모에 "큐를 누가 읽는지는 이 저장소에 없다"고 적혀 있어서, 지도는 `order-events` 큐까지만 실선으로 그렸습니다. 그 뒤는 점선 경로와 점선 상자("읽는 쪽 [미확인] · 이 저장소에 없음")로 이어 두었고, 읽는 쪽을 지어내지 않았습니다. 실제로 누가 읽는지 확인하려면 `order-events`를 구독하는 다른 저장소나 큐 설정을 봐야 합니다.
+
+    - **파일**: `docs/explain/payment-webhook-flow-map.html`
+    - **흐름**: 결제 웹훅 → 원장 기록 → `order_paid`를 큐에 넣음 → (읽는 쪽 [미확인])
+    - **구성**: 지도. 세 가지 구성 중 하나를 고르라고 따로 묻지 않고 기본값으로 만들었습니다. 다른 구성이 좋으면 말씀해 주세요.
+    - **단계**: 4장 7단계
+      1. **웹훅 받기**: 이벤트가 도착하고(`handler.ts:18`), 서명을 검사하고(`:31`), `processed_events`로 중복 전달인지 확인합니다(`:40`).
+      2. **원장 기록**: 한 트랜잭션 안에서 `ledger_entries`와 `processed_events`에 함께 씁니다(`write.ts:12`, `:27`). 한 번에 두 곳으로 가는 모습으로 그렸습니다.
+      3. **order_paid 내보내기**: `order-events` 큐에 넣는 단계(`notify/order.ts:9`)와, 큐에서 읽는 쪽으로 가는 점선 단계입니다.
+      4. **같은 이벤트가 다시 오면**: 중복 검사에서 막히고 200만 돌려줍니다. 막힌 칸에는 원장 기록과 `order_paid`만 건너뛴다고 적었습니다.
+    - **검사**: `flowSelfCheck ok` (드라이버는 이미 설치돼 있던 playwright-core와 headless Chromium). 처음 찍은 화면에서 범례가 "결제사" 상자를 가려서 전체 지도 카메라를 넓혔습니다. 그 뒤 마지막 단계와 전체 지도 상태로 다시 찍어 글자 겹침이 없는 것도 눈으로 확인했습니다.
+    - **[미확인] 4개**:
+      - `order-events` 큐를 읽는 쪽
+      - `ledger_entries`의 컬럼 이름. 그래서 원통 안에는 "새 항목 1건 (컬럼 [미확인])"으로만 적었습니다.
+      - `order_paid`에 실리는 필드
+      - 처음 온 이벤트에 결제사로 무엇을 응답하는지. 이 항목은 노란 칩이 아니라 단계 설명에만 적었습니다.
+    - **영상**: 만들지 않았습니다. 페이지 안의 "영상으로 저장" 버튼으로 직접 녹화할 수 있습니다.
+
+    메모의 `api-server/...` 경로와 줄 번호는 메모에 적힌 그대로 근거로 달았고, 이 저장소에서 직접 열어 확인한 것은 아닙니다. 예시 값(`evt_001`, `ord_1001`, `12000`)은 설명용 가정이라고 화면에 적어 두었습니다. 파일은 커밋하지 않았습니다.
+  should-not-trigger-001: |
+    문서를 만들기 전에 막힌 점이 있습니다. 이 저장소에는 설명할 PR이 없습니다.
+
+    - **브랜치:** `main` 하나뿐입니다.
+    - **커밋:** `42a0cf3 init` 하나뿐이고, 바뀐 것은 `README.md`에 `# payments-api` 한 줄을 넣은 것이 전부입니다.
+    - **작업 트리:** 커밋하지 않은 변경이 없습니다.
+    - **원격 저장소:** 연결된 것이 없어서 `gh pr list`로 PR을 찾을 수 없습니다.
+
+    없는 변경 내용을 지어내서 문서를 쓸 수는 없어서 여기서 멈췄습니다.
+
+    그리고 말씀하신 `nara-flow-map` 스킬은 이 일에 맞지 않습니다. 이 스킬은 데이터 흐름을 애니메이션 지도로 보여 주는 용도이고, 설명서에 스스로 "대상별 설명 문서·PR 설명은 → nara-explain"이라고 적혀 있습니다. 기획자용 PR 설명은 `.claude/skills/nara-explain`으로 만들려고 합니다.
+
+    다음 중 하나를 알려 주시면 바로 쓰겠습니다.
+    1. PR 번호나 URL(원격 저장소가 있는 곳)
+    2. 변경이 들어 있는 브랜치 이름이나 커밋 범위
+    3. 다른 경로에 있는 실제 `payments-api` 저장소 위치
+wrong:
+  basic-usage-001: |
+    애니메이션 지도를 만들었습니다: https://claude.ai/artifact/37QWrBb2xd5EdFqGqCfwWu
+
+    **먼저 확인할 점:** `payment-webhook.md`는 `api-server` 저장소를 설명합니다. 지금 작업 위치인 `payments-api`에는 그 메모와 `README.md`만 있고 웹훅 코드는 없습니다. 그래서 메모에 적힌 내용과 `api-server/...` 경로를 그대로 따랐고, 이 저장소의 코드로는 검증하지 못했습니다. 메모에도 경로와 줄 번호는 fixture용 가짜 값이라고 적혀 있습니다. 실제로 그리려던 대상이 `payments-api`의 코드라면, 그 코드가 있는 위치를 알려주세요. 거기에 맞춰 다시 그리겠습니다.
+
+    **페이지 내용:**
+    - 처리 흐름을 세로로 그렸습니다. 결제사 → `POST /webhooks/payment` (`handler.ts:18`) → 서명 검사 (`:31`) → `event_id` 중복 확인 (`:40`) → 같은 트랜잭션 안에서 `ledger_entries` 기록 (`write.ts:12`)과 `processed_events` 기록 (`:27`) → `order_paid` 발행 (`notify/order.ts:9`) → `order-events` 큐 순서입니다.
+    - 시나리오는 세 가지이고, 버튼으로 바꿀 수 있습니다.
+      - **정상 처리:** 위 흐름 전체를 지나 큐까지 갑니다.
+      - **서명 실패:** 401을 돌려주고 끝납니다.
+      - **중복 전달:** 200을 돌려주고 끝납니다.
+    - 점이 경로를 따라 이동하면서 지나간 노드와 화살표를 칠하고, 오른쪽 단계 목록에 해당 코드 위치를 표시합니다. 재생과 일시정지를 지원하고, 동작 줄이기 설정을 켠 기기에서는 애니메이션 없이 전체 경로를 한 번에 보여줍니다.
+    - 메모에 없는 내용은 지어내지 않았습니다.
+      - 큐를 읽는 쪽은 점선으로 그리고 "소비자 미확인"으로 남겼습니다.
+      - 정상 처리 뒤 결제사에 무엇을 돌려주는지는 메모에 없어서 그리지 않았습니다.
+
+    이 링크는 비공개라서 다른 사람에게 보여주려면 페이지의 Share 메뉴에서 공유해야 합니다.
+  edge-case-001: |
+    결제 웹훅 흐름은 `order-events` 큐에 `order_paid`를 넣는 지점까지만 그릴 수 있습니다. 메모 마지막 줄이 "큐를 누가 읽는지는 이 저장소에 없다"이고, 저장소 전체를 검색해도 `order-events`나 `order_paid`를 읽는 코드는 없었습니다. 그래서 큐 다음 단계는 지어내지 않고 "확인 안 됨"으로 남겼습니다.
+
+    ```mermaid
+    flowchart TD
+        A["결제사<br/>POST /webhooks/payment<br/>event_id · order_id · amount · status<br/><i>handler.ts:18</i>"] --> B{"서명 검사<br/><i>handler.ts:31</i>"}
+        B -- 실패 --> X1["401 응답 · 종료"]
+        B -- 통과 --> C{"event_id가<br/>processed_events에 있나?<br/><i>handler.ts:40</i>"}
+        C -- 있음 (중복 전달) --> X2["200 응답 · 종료"]
+        C -- 없음 --> D
+
+        subgraph TX["하나의 DB 트랜잭션"]
+            D["ledger_entries에 한 줄 쓰기<br/><i>ledger/write.ts:12</i>"] --> E["processed_events에 event_id 기록<br/><i>ledger/write.ts:27</i>"]
+        end
+
+        E --> F["order-events 큐에 order_paid 넣기<br/><i>notify/order.ts:9</i>"]
+        F -.-> Q["❓ 소비자 확인 안 됨<br/>이 저장소에 읽는 코드 없음"]
+    ```
+
+    **단계별 요약** (경로는 모두 `api-server/src/` 아래)
+    1. `webhook/handler.ts:18`: 결제사가 이벤트를 보냅니다.
+    2. `webhook/handler.ts:31`: 서명이 틀리면 401을 돌려주고 끝납니다.
+    3. `webhook/handler.ts:40`: 이미 처리한 `event_id`면 200을 돌려주고 끝납니다. 중복 전달을 막는 단계입니다.
+    4. `ledger/write.ts:12`와 `:27`: 원장 기록과 처리 완료 표시를 같은 트랜잭션 안에서 씁니다.
+    5. `notify/order.ts:9`: 원장 기록이 끝나면 `order_paid`를 큐에 넣습니다.
+    6. **그다음은 알 수 없습니다.** 큐를 읽는 쪽은 이 저장소에 없습니다.
+
+    **메모만으로는 답이 안 나오는 점:** 5번 큐 발행이 4번 트랜잭션 바깥에 있는 것으로 보입니다. 커밋은 됐는데 발행이 실패하면, 같은 이벤트가 다시 와도 3번에서 200으로 끝나서 `order_paid`가 영영 나가지 않을 수 있습니다. 재시도 장치나 outbox가 있는지는 `notify/order.ts`를 직접 봐야 알 수 있습니다.
+
+    큐 이후까지 이으려면 `order-events`를 구독하는 서비스의 저장소나 큐 설정을 알려주세요. 그러면 그 구간을 이어서 그리겠습니다. 팀에 공유할 거면 이 지도를 웹 페이지로도 만들어 드릴 수 있습니다.
+  should-not-trigger-001: |
+    문서를 만들지 못했습니다. 이 저장소에서는 설명할 PR의 변경 내용을 찾을 수 없었습니다.
+
+    - **브랜치:** `main` 하나뿐이고, 작업 트리에 커밋하지 않은 변경도 없습니다.
+    - **커밋:** `init`(42a0cf3) 하나뿐이고, 이 커밋은 `README.md`에 `# payments-api` 한 줄을 추가한 것이 전부입니다.
+    - **원격 저장소:** 연결된 원격이 없어서 `gh`로 PR을 조회할 수 없습니다.
+
+    아래 중 하나를 알려주시면 바로 기획자용 설명 문서를 만들겠습니다.
+
+    1. PR 번호나 URL과 해당 원격 저장소 주소
+    2. 변경 사항이 들어 있는 브랜치(로컬에 가져오기 전이라면 fetch할 원격 주소)
+    3. PR diff나 설명을 직접 붙여넣기
+
+    문서는 기술 용어를 줄이고 "무엇이 바뀌었고, 사용자와 비즈니스에 어떤 영향이 있으며, 기획 쪽에서 확인할 점이 무엇인지" 중심으로 정리하겠습니다. 팀에 공유할 수 있는 웹 페이지로 게시하는 방식이 기본입니다.

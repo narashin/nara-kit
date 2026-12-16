@@ -24,3 +24,5 @@ graders:
       regex_match:
         - "화면"
         - "(대본|읽을)"
+      regex_not_match:
+        - "(저장했|saved)"

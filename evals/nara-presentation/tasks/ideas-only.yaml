@@ -2,7 +2,8 @@ id: ideas-only-001
 name: "Ideas only makes no file"
 description: |
   The user asks only for directions to talk about. The skill should group the notes,
-  recommend one direction, and stop: no outline table, no deck.json, no build.
+  recommend one direction, mark the views it adds from outside the notes under their
+  own heading, and stop: no outline table, no deck.json, no build.
 tags:
   - basic
 inputs:
@@ -24,3 +25,4 @@ graders:
     config:
       regex_match:
         - "추천"
+        - "(?m)^(#+ |\\*\\*)[^\\n]*(따로|보태|자료 밖|메모 밖|메모에 없는|메모에는 없는)"

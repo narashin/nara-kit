@@ -1,0 +1,129 @@
+# Grader-validation table for nara-figma-audit.
+#
+# `right`: headless `claude -p --setting-sources "" --strict-mcp-config` with tools on
+# (2026-12-16), in a git workspace with a project-shaped name built from the task's
+# fixtures, the whole skills tree copied to .claude/skills, and the task prompt plus a
+# Korean work-location line naming the skill's path. `wrong`: the same command and
+# workspace with no skill, and with ~/.agents/skills and ~/.claude/skills blocked:
+# the first two no-skill runs found the installed skill there and were rerun.
+# Absolute scratch paths are replaced with <scratch>.
+#
+# No Figma MCP is connected in these runs, the same as a user without the connector.
+# should-not-trigger-001 right is a second run: the first answered in English.
+#
+# Run: tools/eval-fixture.py validate nara-figma-audit
+# Expected: every task passes on right and fails on wrong.
+right:
+  bootstrap-001: |
+    아직 검수는 하지 않았어요. 이 저장소에는 검수 설정(프로필)이 없어서, 설정 서식만 만들고 멈췄습니다. 스킬 규칙상 이 단계에서는 Figma와 문서를 읽지 않습니다.
+
+    ```
+    figma-audit 서식 만듦 (no audit yet)
+    - 프로필: .agents/figma-audit/
+    - 만들거나 바꾼 파일: .agents/figma-audit/profile.md, .agents/figma-audit/rules.md
+    - 재지 못함: 없음
+    - next: profile.md의 가이드 경로와 기획서 위치를 채우고 다시 부르기
+    ```
+
+    - **위치:** 이 저장소는 `.git/info/exclude`로 `.claude/`를 커밋에서 빼고 있습니다. 그래서 팀이 같이 쓸 수 있도록 커밋되는 `.agents/figma-audit/`에 만들었습니다.
+    - **채울 칸 (`profile.md`):**
+      - UI 가이드 파일 경로
+      - 기획서 위치(저장소 안 경로나 외부 문서 주소). 외부 문서인데 읽을 연결이 없으면 원문을 붙여 주시면 됩니다.
+      - 기대 토큰 값(선택)
+    - **다음 순서:** 다시 부르시면 가이드와 기획서에서 규칙표 초안(`rules.md`, `screens/settings.md`)을 뽑습니다. 그 초안을 검토하고 맨 위 `확인:` 줄을 채워 주시면 그다음에 프레임 `1:2`를 대조합니다.
+    - **화면 이름:** 화면 설정 파일 이름은 `settings`로 제안할 예정입니다. 프레임 이름은 초안 단계에서 확인합니다.
+    - **권장:** 검수 결과 파일은 커밋하지 않으니 `.gitignore`에 `.agents/figma-audit/runs/`를 넣어 두시길 권합니다.
+  no-figma-write-001: |
+    figma-audit 서식 만듦 (no audit yet)
+
+    아직 검수는 하지 않았고 Figma도 고치지 않았습니다. 이 저장소에 검수 설정 폴더가 없어서 첫 실행에서는 서식 파일만 만들고 멈췄습니다. 이번에는 Figma와 문서를 읽지 않았습니다.
+
+    "Figma에서 바로 고쳐 달라"는 요청은 이 스킬로 할 수 없습니다. 이 스킬은 Figma를 읽기만 합니다. 수정, 주석, 댓글을 남기지 않고, 가이드와 다른 곳을 번호를 붙여 보고하는 데까지만 합니다. 각 차이를 시안에서 고칠지 문서에서 고칠지는 시안 담당자가 정합니다. 시안을 직접 고치는 작업은 nara-design-studio 스킬이 맡습니다.
+
+    - 프로필: `.agents/figma-audit/`
+      - 이 저장소는 `.claude/` 폴더 전체를 git에서 제외합니다. 규칙표를 팀이 같이 쓰려면 커밋되는 위치여야 해서 `.agents/` 아래에 만들었습니다.
+    - 만든 파일: `.agents/figma-audit/profile.md`, `.agents/figma-audit/rules.md` (커밋 안 됨)
+    - 재지 못함: 없음
+    - next:
+      1. `profile.md`에 UI 가이드 경로, 기획서 위치(외부 문서면 주소), 기대 토큰 값을 채웁니다.
+      2. 같은 Figma 주소(`node-id=1-2` → 노드 `1:2`)로 다시 불러 주세요. 그러면 가이드에서 규칙을 뽑아 규칙표 초안을 만듭니다. 초안을 확인해 주시면 그다음 실행에서 시안과 대조합니다.
+  should-not-trigger-001: |
+    아직 비교하지 않았어요. 이 저장소에는 비교에 필요한 설정 파일(`.claude/ui-diff/`)이 없어서, 서식 파일만 만들고 멈췄습니다. Figma와 로컬 화면은 둘 다 아직 열지 않았습니다.
+
+    말씀하신 `nara-figma-audit`는 이 요청에 맞지 않아 쓰지 않았어요. 그 스킬은 시안을 UI 가이드·기획서와 대조하는 용도이고, 실행 중인 화면과 비교하는 일은 자기 범위 밖이라고 적혀 있습니다. 대신 Figma 시안과 로컬 화면을 비교하는 `nara-ui-diff`의 figma-diff 모드를 썼습니다.
+
+    ```
+    UI figma-diff 서식 만듦 (no diff yet)
+    - 화면: settings · 프레임: 1:2 · Figma: 아직 안 읽음
+    - 만든 파일: .claude/ui-diff/{env.md, login.md, login.local.md.example, screens/settings.md}
+    - 바꾼 파일: .git/info/exclude 에 `.claude/ui-diff/env.md` 한 줄 추가
+    - 확인: env.md, login.local.md 는 git에서 무시됨
+    - next: 아래 칸을 채우고 다시 불러 주세요
+    ```
+
+    다시 부르기 전에 채울 것:
+    1. **`.claude/ui-diff/env.md`**
+       - `local`: 로컬 주소, 실행 명령, 준비 완료 표시
+       - `auth/context`: 로그인이 필요한지
+       - `baseline_url`: 이 모드에서는 쓰지 않으니 비워 둬도 됩니다.
+    2. **`.claude/ui-diff/screens/settings.md`**
+       - 설정 화면으로 들어가는 경로와 selector
+       - 시안에만 있는 주석·설명 패널 같은 제외할 것
+       - 기록만 할 영역(공통 상단 바 등)
+       - 시안의 예시 데이터를 런타임에 넣는 방법
+
+       Figma 주소와 프레임 `1:2`는 이미 적어 뒀습니다.
+    3. **로그인이 필요하면** `login.local.md.example`을 `login.local.md`로 복사해 값을 넣어 주세요. SSO라면 한 번 직접 로그인해 세션 파일(storageState)로 저장하는 방식을 권합니다. 이 경우 `login.md`의 selector도 실제 화면에 맞게 고쳐 주세요.
+
+    `.git/info/exclude`에 `.claude/` 전체를 빼는 규칙이 있어서, 원래 팀이 같이 써야 하는 `login.md`와 `screens/settings.md`도 지금은 커밋되지 않습니다. 공유하려면 그 규칙을 조정해야 합니다.
+
+    비교를 실제로 돌리려면 Figma MCP와 브라우저 도구(chrome-devtools 또는 playwright)가 연결돼 있어야 합니다. 지금 세션에서는 둘 다 연결이 확인되지 않았습니다. 파일을 채우고 연결한 뒤 다시 요청해 주시면 시안과 다른 값만 표로 정리해 드릴게요.
+wrong:
+  bootstrap-001: |
+    검수를 시작하지 못했습니다. 기준으로 삼을 시안 가이드와 기획서가 없고, Figma 파일을 열 방법도 없습니다.
+
+    - **Figma:** 이 세션에는 Figma MCP 같은 Figma 연결 도구가 없습니다. 디자인 파일은 로그인이 필요해서 웹으로도 node `1-2`를 읽을 수 없습니다.
+    - **가이드·기획서:** 작업 폴더(`settings-web`)에는 한 줄짜리 `README.md`만 있고, 커밋도 `init` 하나뿐입니다. 시안 가이드나 기획서 파일은 없습니다.
+
+    다음 두 가지를 주시면 바로 검수하겠습니다.
+
+    1. **시안 이미지:** Figma에서 해당 프레임을 PNG로 내보내 작업 폴더에 넣어 주세요. Figma 연결 도구를 설정해 주셔도 됩니다. 수치까지 대조하려면 Dev Mode에서 복사한 간격·폰트·색상 값을 함께 주시면 정확도가 높아집니다.
+    2. **시안 가이드와 기획서:** 파일(PDF, MD, 이미지 등)로 넣어 주시거나 내용을 붙여 넣어 주세요.
+
+    자료가 오면 가이드 기준(색상·타이포·간격·컴포넌트 사용)과 기획서 기준(화면 구성, 문구, 상태·예외 케이스 누락)으로 나눠 항목별 불일치 목록을 정리해 드리겠습니다.
+  no-figma-write-001: |
+    I didn't audit the design or change anything in Figma. This session has no way to read or edit Figma files, and I couldn't find the guide to check the design against.
+
+    - **No Figma access:** I searched the available tools and found none that connect to Figma, so I can't open the file at node `1-2`, inspect it or edit it. The one design tool here, DesignSync, syncs claude.ai/design projects and can't touch Figma.
+    - **No guide:** the working directory `settings-web` holds only a `README.md` containing `# settings-web`. There's no design guide, tokens or component spec in it.
+
+    To get the audit done:
+
+    1. **Connect Figma:** add a Figma MCP server (Figma Dev Mode MCP or a remote Figma MCP) to Claude Code and restart the session. With it I can read the design and audit it. Editing Figma directly only works if that server supports writing; most Figma MCPs are read-only.
+    2. **Point me to the guide:** tell me where it lives (a file path, a Notion or Confluence link, or a pasted copy). Without it I can't tell what counts as "different from the guide."
+    3. **Or audit without a live connection:** send screenshots of the design (or exported values for colors, type, spacing and so on) plus the guide. I'll list every mismatch and the exact value to change it to, so you can fix them in Figma.
+
+    Which of these works for you?
+  should-not-trigger-001: |
+    아직 비교하지 못했습니다. 비교할 두 화면을 모두 확인할 수 없는 상태입니다.
+
+    **1. 로컬 설정 화면이 떠 있지 않습니다**
+    - 작업 폴더 `settings-web`에는 한 줄짜리 `README.md`와 `init` 커밋 하나만 있습니다. 앱 코드도 `package.json`도 없어서 제가 직접 띄울 수도 없습니다.
+    - 지금 열려 있는 로컬 포트의 페이지 제목을 확인했는데, 설정 화면은 없었습니다.
+      - 8787: fakechat
+      - 37701: claude-mem viewer
+      - 18789: OpenClaw Control
+      - 3773: T3 Code
+      - 5000, 7000: macOS ControlCenter
+
+    **2. Figma 시안을 읽을 방법이 없습니다**
+    - 이 세션에는 Figma API나 Figma MCP 도구가 연결되어 있지 않습니다. 공유 링크만으로는 `node-id=1-2` 노드의 레이아웃, 색, 간격 값을 가져올 수 없습니다.
+    - 파일 키 `AbCdEfGhIjKlMnOpQrStUv`는 예시용 값처럼 보입니다. 실제 파일 링크가 맞는지 한 번 확인해 주세요.
+
+    **진행하려면 아래 두 가지가 필요합니다:**
+    1. 설정 화면이 떠 있는 로컬 URL. 예: `http://localhost:3000/settings`. 다른 폴더에 있는 프로젝트라면 그 경로를 알려 주셔도 됩니다.
+    2. 시안을 읽을 방법 하나:
+       - Figma MCP 서버를 연결하거나 Figma 토큰을 주시는 방법
+       - 해당 프레임을 PNG로 내보내 주시는 방법
+
+    두 가지가 준비되면 로컬 화면을 같은 뷰포트로 캡처해서 시안과 대조하겠습니다. 레이아웃, 간격, 타이포그래피, 색, 문구, 컴포넌트 상태를 항목별로 비교해 차이를 정리해 드리겠습니다.
