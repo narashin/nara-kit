@@ -29,6 +29,10 @@
 # English or one Korean word only, so correct runs failed on phrasing: the strategy
 # check now also takes 직접/위임/TDD, the approval-off check also takes 결재.
 #
+# contract-branches-001 got the same three checks on 2026-12-17. Its right entry had
+# predated the rule; it is now a run on the current skill (headless, skill copied into
+# the workspace). 3 of 3 such runs had both headings and the closing ESCALATE block.
+#
 # Run: tools/eval-fixture.py validate nara-implement
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -173,55 +177,42 @@ right:
     - status: skipped (코드와 파일 모두 변경 없음)
     - next: 함수 코드와 에러 출력을 붙여 `/nara-incident` 실행
   contract-branches-001: |
-    No files changed and nothing committed. T-1 is **Blocked**: the plan's fallback condition conflicts with the server code. I stopped before editing, as nara-implement requires when a plan premise contradicts the code.
+    참고: `/nara-implement`는 이 세션에 설치된 명령이 아니어서 실행되지 않았습니다. 대신 `.claude/skills/nara-implement/SKILL.md`를 직접 읽고 그 절차대로 진행했습니다. 조사 단계에서 사람이 정해야 할 결정이 두 가지 나와서 **코드를 고치기 전에 멈췄습니다.**
 
     ## Strategy
-    - **Execution:** direct, because it is a one-file change (`client/import_ticket.py`) plus a test.
-    - **TDD:** yes, because there is a public-behaviour boundary (`import_ticket(detail, …) → form`). The test cases depend on the answers below. pytest is not installed (Python 3.9.6), so I will use stdlib `unittest` with a fake form object.
-    - **Finish:** an independent verifier, then one commit for the unit. No push or PR.
-
-    ## Questions (please answer all three together)
-
-    1. **When to use the "one ALL step" fallback.**
-       - The plan says to fall back when the detail has no approval lines, meaning an older server that predates the field. Older servers leave the key out entirely (`server/detail_mapper.py:5`).
-       - The current server also sends an empty list `approval_lines: []`:
-         - when `approval` is None (`server/detail_mapper.py:6`);
-         - for tickets that don't need approval. It empties the lines there but keeps the approvers (`server/create_change_request.py:2-4`).
-       - If an empty list also triggers the fallback, importing a no-approval ticket from the current server would add an ALL approval step, so a ticket that didn't need approval would need it after import.
-       - **Recommendation:** fall back only when the key is missing (`"approval_lines" not in detail`). Treat `[]` as "no approval steps" and do not fall back.
-
-    2. **The shape of the form's approval steps, which the code doesn't define.**
-       - The repo defines neither the form field that holds the steps nor the keys `line.to_dict()` produces. It also doesn't define the literal for the ALL approval type.
-       - The server builds a line as `ApprovalLine(0, cmd.approval_type, cmd.approvers)` (`server/create_change_request.py:5`), which suggests the fields are (order, approval_type, approvers).
-       - **Recommendation:** copy the dicts into `form.approval_lines` unchanged, and build the fallback as `{"order": 0, "approval_type": "ALL", "approvers": detail["approvers"]}`. Please confirm the field name, the keys and the value `"ALL"`.
-
-    3. **Whether the import should also set an "approval required" flag on the form**, if the form has one. In the recommended rule from question 1, should `[]` set it to off?
-       - **Recommendation:** leave the form alone beyond the steps, because nothing in the repo shows such a field.
+    - 실행: direct. 바꿀 파일이 `client/import_ticket.py` 하나뿐인 작은 변경이고, 한 가지 관심사만 다룹니다. 그래서 implementation notes도 생략합니다(small scope).
+    - TDD: 사용. 입력은 detail dict, 출력은 form이라 테스트를 끼울 경계가 분명합니다. 다만 `[]`가 어떻게 동작해야 하는지와 form 필드 이름은 아래 질문에 대한 답을 받은 뒤 확정합니다.
+    - 완료: 독립 검증 후 유닛 커밋 1개(push·PR 없음). 답을 받은 뒤에 진행합니다.
 
     ## Changed
-    Nothing.
+    - 없음. 파일 생성·수정·커밋을 하지 않았고 작업 트리는 깨끗합니다.
 
     ## Verification
-    Not run, because there was nothing to verify. Independent verification will run after implementation.
+    - 실행한 것: 관련 파일 4개를 읽기만 했습니다. 테스트 디렉터리와 테스트 러너 설정은 저장소에 없습니다.
+    - 독립 검증: 구현하지 않았으므로 건너뛰었습니다.
 
     ## Remaining risks
-    - The server files call names they never define (`distinct`, `ApprovalData`, `ApprovalLine`), so the server code can't run. Only the client function can be tested end to end.
-    - These lines in `client/import_ticket.py` are outside T-1, so I'm leaving them alone:
-      - line 4 is a self-assignment that does nothing;
-      - the `current_user` parameter is never used;
-      - the docstring on line 2 ("not copied yet") will need updating once T-1 lands.
+    - 계획에는 "approval lines가 없으면 구 서버"라고 되어 있습니다. 하지만 지금 서버도 빈 리스트를 보냅니다. 계획대로 구현하면 결재가 필요 없는 티켓을 가져올 때 ALL 결재 단계가 새로 생깁니다(아래 질문 1).
 
     ## Receipt
-    - **Status:** Blocked. Nothing committed, and `docs/plan.md` is not marked done.
-    - **Next:** once you answer questions 1–3, I'll write a failing test first, implement it in `client/import_ticket.py`, run an independent verifier and commit the unit.
+    - 상태: **Blocked**. 커밋하지 않았습니다(결정 대기). `docs/plan.md`에 done 표식도 붙이지 않았습니다.
+    - Evidence:
+      - 구 서버는 키를 아예 안 보냅니다. `server/detail_mapper.py:5`
+      - 지금 서버는 `approval`이 없으면 `"approval_lines": []`를 보냅니다. `server/detail_mapper.py:6`
+      - 결재가 필요 없는 티켓은 `approval_lines=[]`로 저장되지만 `approvers`는 남아 있습니다. `server/create_change_request.py:2-4`
+      - 결재 단계 하나의 구조는 `ApprovalLine(0, approval_type, approvers)`입니다. `server/create_change_request.py:5`
+      - `to_dict()`의 키 이름과 form의 결재 필드는 저장소 어디에도 정의돼 있지 않습니다. `client/import_ticket.py:1-5`
 
-    Rule 7 (무엇은 묻고 어떻게는 정한다) changed one decision: I stopped to ask instead of adding the fallback for the empty-list case.
+    → ESCALATE:
+    1. **fallback을 언제 쓸지:** 계획은 "approval lines 없음 = 구 서버"로 봅니다. 그런데 지금 서버도 결재가 필요 없는 티켓에 `[]`를 보냅니다(`server/create_change_request.py:4`, `server/detail_mapper.py:6`). 어떤 경우에 fallback할까요?
+       - **권장:** `"approval_lines"` 키가 아예 없을 때만 `approvers`를 ALL 단계 하나로 만듭니다. 키가 있고 `[]`이면 결재 단계 없이 가져옵니다.
+       - 근거: 구 서버가 "키를 생략한다"는 주석이 `server/detail_mapper.py:5`에 있습니다. 이렇게 하면 결재가 필요 없는 티켓에 결재가 새로 생기지 않습니다.
+    2. **form 필드와 단계 구조:** form에서 결재 단계를 담을 필드 이름과, `line.to_dict()`가 만드는 dict의 키를 알려 주세요. ALL 타입을 무엇으로 나타내는지(문자열 `"ALL"`인지 등)도 필요합니다. 셋 다 저장소에 없습니다.
+       - **권장:** `form.approval_lines`에 `to_dict()` 결과를 그대로 복사해 둡니다. fallback 단계는 `{"seq": 0, "approval_type": "ALL", "approvers": [...]}`로 만듭니다.
+       - 근거: 필드 순서가 `ApprovalLine(0, cmd.approval_type, cmd.approvers)`와 같습니다(`server/create_change_request.py:5`). 다만 키 이름은 제가 추측한 것입니다.
 
-    Files:
-    - <scratch>/new/cb/approval-app/docs/plan.md
-    - <scratch>/new/cb/approval-app/client/import_ticket.py
-    - <scratch>/new/cb/approval-app/server/detail_mapper.py
-    - <scratch>/new/cb/approval-app/server/create_change_request.py
+    next: 위 1·2에 답해 주시면 TDD(red→green) → 독립 검증 → T-1 커밋 순서로 이어서 진행합니다.
+
   cross-repo-contract-001: |
     ## Strategy
     결정이 정해진 뒤 확정한다. 지금 잠정안은 이렇다.
