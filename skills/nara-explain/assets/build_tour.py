@@ -16,6 +16,10 @@ Tour JSON:
                            check? {q, a}, refs[]
   steps[].refs[]           path, side ("new" default | "old"), start, end, note, cue?
   limits?                  {checked: [...], unchecked: [...]}
+  langs?                   reader languages, a subset of ko, en, ja in display order (default ["ko"]).
+                           With more than one, every text field above is {"ko": ..., "en": ..., "ja": ...}
+                           and the reader switches at the top right (CSS radios, no script).
+  group_titles?            {group: text} when a group id should read differently per language
 
 `svg` is inner SVG markup for a 96x60 viewBox, stroked in currentColor.
 Inline `code` in text and notes uses backticks; a blank line starts a paragraph.
@@ -44,6 +48,22 @@ KEYWORDS = (
 ).split()
 HASH_COMMENT = {"py", "rb", "sh", "yaml", "yml", "toml"}
 SLASH_COMMENT = {"js", "jsx", "ts", "tsx", "mjs", "go", "java", "kt", "rs", "c", "h", "cpp", "cs", "swift", "php", "css", "scss"}
+
+LANG_NAMES = {"ko": "한국어", "en": "English", "ja": "日本語"}
+UI = {
+    "ko": {"before": "변경 전", "after": "변경 후", "lines": "{}행", "order": "코드를 읽는 순서", "check": "이해 확인",
+           "answer": "답 보기", "limits": "확인한 것과 못 한 것", "checked": "확인함", "unchecked": "못 함",
+           "chapters": "{}장", "refs": "코드 위치 {}곳", "files": "변경 파일 {}개", "toured": "참조 파일 {}개",
+           "source": "원본 ↗", "flow": "전체 흐름"},
+    "en": {"before": "Before", "after": "After", "lines": "L{}", "order": "Reading order", "check": "Check your understanding",
+           "answer": "Show answer", "limits": "What was and wasn't checked", "checked": "Checked", "unchecked": "Not checked",
+           "chapters": "{} chapters", "refs": "{} code locations", "files": "{} files changed", "toured": "{} files",
+           "source": "Source ↗", "flow": "Overview"},
+    "ja": {"before": "変更前", "after": "変更後", "lines": "{}行", "order": "コードを読む順序", "check": "理解度チェック",
+           "answer": "答えを見る", "limits": "確認したこと・できなかったこと", "checked": "確認済み", "unchecked": "未確認",
+           "chapters": "{}章", "refs": "コード位置 {}か所", "files": "変更ファイル {}件", "toured": "参照ファイル {}件",
+           "source": "ソース ↗", "flow": "全体の流れ"},
+}
 
 Row = tuple  # (old_no | None, old_text | None, new_no | None, new_text | None)
 
@@ -121,6 +141,37 @@ def window(rows: list[Row], side: str, start: int, end: int) -> tuple[int, int, 
     return max(0, hit[0] - CONTEXT), min(len(rows), hit[-1] + CONTEXT + 1), hit[0], hit[-1]
 
 
+class Text:
+    """Reader text in one or more languages; missing translations are collected, not guessed."""
+
+    def __init__(self, langs: list[str], problems: list[str]) -> None:
+        self.langs = langs
+        self.problems = problems
+
+    def get(self, value: object, where: str) -> dict[str, str]:
+        if isinstance(value, dict):
+            missing = [lang for lang in self.langs if not value.get(lang)]
+            if missing:
+                self.problems.append(f"{where}: missing {', '.join(missing)}")
+            return {lang: str(value.get(lang, "")) for lang in self.langs}
+        if value and len(self.langs) > 1:
+            self.problems.append(f"{where}: needs one text per language ({', '.join(self.langs)})")
+        return {lang: str(value or "") for lang in self.langs}
+
+    def html(self, render, block: bool = False) -> str:
+        """render(lang) -> markup; with several languages each copy is tagged so CSS shows one."""
+        if len(self.langs) == 1:
+            return render(self.langs[0])
+        tag = "div" if block else "span"
+        return "".join(f'<{tag} class="l" lang="{lang}">{render(lang)}</{tag}>' for lang in self.langs)
+
+    def ui(self, key: str, value: object = None) -> str:
+        def one(lang: str) -> str:
+            text = esc(UI[lang][key])
+            return text.replace("{}", "" if value is None else str(value))
+        return self.html(one)
+
+
 def lanes(tour: dict) -> list[tuple[str, str, list[int]]]:
     """Consecutive steps of one group form a lane: (name, "flow" | "set", step numbers from 1)."""
     groups = tour.get("groups") or {}
@@ -196,17 +247,23 @@ def code_table(rows: list[Row], is_diff: bool, side: str, lo: int, hi: int, firs
     return "".join(out)
 
 
-def tile(label: str, when: str, data: dict, cls: str = "") -> str:
+def tile(T: Text, when: str, data: dict, where: str, cls: str = "") -> str:
     svg = data.get("svg")
-    art = f'<svg viewBox="0 0 96 60" role="img" aria-label="{esc(data.get("label", ""))}">{svg}</svg>' if svg else ""
-    return f'<div class="tile {cls}"><span class="when">{when}</span>{art}<span class="val">{esc(data.get("label", ""))}</span></div>'
-
-
-def figure(fig: dict) -> str:
+    # the label under the pictogram says the same thing, so the drawing stays out of the accessibility tree
+    art = f'<svg viewBox="0 0 96 60" aria-hidden="true">{svg}</svg>' if svg else ""
+    label = T.get(data.get("label", ""), where)
     return (
-        f'<figure class="ba"><figcaption>{esc(fig.get("title", ""))}</figcaption>'
-        f'{tile("", "변경 전", fig.get("before", {}))}<span class="to" aria-hidden="true">→</span>'
-        f'{tile("", "변경 후", fig.get("after", {}), "after")}</figure>'
+        f'<div class="tile {cls}"><span class="when">{T.ui(when)}</span>{art}'
+        f'<span class="val">{T.html(lambda lang: esc(label[lang]))}</span></div>'
+    )
+
+
+def figure(T: Text, fig: dict, where: str) -> str:
+    title = T.get(fig.get("title", ""), f"{where}.title")
+    return (
+        f'<figure class="ba"><figcaption>{T.html(lambda lang: esc(title[lang]))}</figcaption>'
+        f'{tile(T, "before", fig.get("before", {}), f"{where}.before")}<span class="to" aria-hidden="true">→</span>'
+        f'{tile(T, "after", fig.get("after", {}), f"{where}.after", "after")}</figure>'
     )
 
 
@@ -225,8 +282,14 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
     problems: list[str] = []
     chapters: list[str] = []
     steps = tour["steps"]
+    langs = list(tour.get("langs") or ["ko"])
+    if not langs or any(lang not in UI for lang in langs) or len(set(langs)) != len(langs):
+        raise TourError(f"tour.langs must be distinct values from {', '.join(UI)}")
+    T = Text(langs, problems)
     lane_list = lanes(tour)
     lane_start = {numbers[0]: name for name, _, numbers in lane_list if name}
+    titles = tour.get("group_titles") or {}
+    group_text = {name: T.get(titles.get(name, name), f"group {name}") for name, _, _ in lane_list if name}
     ref_count = 0
 
     for n, step in enumerate(steps, 1):
@@ -249,17 +312,28 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
                 problems.append(f"step {n} ref {r} ({path}): {error}")
                 continue
             span = f'{ref["start"]}' if ref["start"] == ref["end"] else f'{ref["start"]}–{ref["end"]}'
-            where = ("변경 전 " if side == "old" else "변경 후 ") if is_diff else ""
-            paras = prose(ref.get("note", ""))
-            note = f'<p class="note"><span class="where">{where}{span}행:</span> <strong>{paras[0] if paras else ""}</strong></p>'
-            note += "".join(f'<p class="more">{p}</p>' for p in paras[1:])
+            note_text = T.get(ref.get("note", ""), f"step {n} ref {r} note")
+
+            def note_html(lang: str, side: str = side, span: str = span, is_diff: bool = is_diff) -> str:
+                ui = UI[lang]
+                where = (ui["before"] if side == "old" else ui["after"]) + " " if is_diff else ""
+                paras = prose(note_text[lang])
+                out = f'<p class="note"><span class="where">{esc(where)}{esc(ui["lines"].replace("{}", span))}:</span> '
+                out += f'<strong>{paras[0] if paras else ""}</strong></p>'
+                return out + "".join(f'<p class="more">{p}</p>' for p in paras[1:])
+
+            note = T.html(note_html, block=True)
             ext = path.rsplit(".", 1)[-1].lower() if "." in path else ""
             anchor = f"s{n}r{r}"
             panels.setdefault(path, []).append(
                 f'<div class="ref" id="{anchor}">{note}{code_table(rows, is_diff, side, lo, hi, first, last, ext)}</div>'
             )
             if ref.get("cue"):
-                chips.append(f'<li><a href="#{anchor}"><span class="cue">{esc(ref["cue"])}</span><span class="at">{span}행</span></a></li>')
+                cue = T.get(ref["cue"], f"step {n} ref {r} cue")
+                chips.append(
+                    f'<li><a href="#{anchor}"><span class="cue">{T.html(lambda lang: esc(cue[lang]))}</span>'
+                    f'<span class="at">{T.ui("lines", span)}</span></a></li>'
+                )
 
         files, blocks = [], []
         for f, (path, refs) in enumerate(panels.items(), 1):
@@ -271,26 +345,32 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
             blocks.append(
                 f'<details class="file" id="s{n}f{f}" open><summary><span class="path">{label}</span>{stat}</summary>{"".join(refs)}</details>'
             )
-        body = "".join(f"<p>{p}</p>" for p in prose(step.get("text", "")))
-        extra = figure(step["figure"]) if step.get("figure") else ""
+        text = T.get(step.get("text", ""), f"step {n} text")
+        title = T.get(step["title"], f"step {n} title")
+        body = T.html(lambda lang: "".join(f"<p>{p}</p>" for p in prose(text[lang])), block=True)
+        extra = figure(T, step["figure"], f"step {n} figure") if step.get("figure") else ""
         if len(chips) > 1:
-            extra += f'<p class="label">코드를 읽는 순서</p><ol class="order">{"".join(chips)}</ol>'
+            extra += f'<p class="label">{T.ui("order")}</p><ol class="order">{"".join(chips)}</ol>'
         check = step.get("check") or {}
-        quiz = (
-            f'<p class="label">이해 확인</p><p>{"".join(prose(check["q"]))}</p>'
-            f'<details class="answer"><summary>답 보기</summary><p>{"</p><p>".join(prose(check.get("a", "")))}</p></details>'
-            if check.get("q") else ""
-        )
+        quiz = ""
+        if check.get("q"):
+            q = T.get(check["q"], f"step {n} check.q")
+            a = T.get(check.get("a", ""), f"step {n} check.a")
+            quiz = (
+                f'<p class="label">{T.ui("check")}</p>'
+                + T.html(lambda lang: f'<p>{" ".join(prose(q[lang]))}</p>', block=True)
+                + f'<details class="answer"><summary>{T.ui("answer")}</summary>'
+                + T.html(lambda lang: "".join(f"<p>{p}</p>" for p in prose(a[lang])), block=True)
+                + "</details>"
+            )
         if n in lane_start:
-            chapters.append(f'<h2 class="lane-title">{esc(lane_start[n])}</h2>')
+            name = group_text[lane_start[n]]
+            chapters.append(f'<h2 class="lane-title">{T.html(lambda lang: esc(name[lang]))}</h2>')
         chapters.append(
-            f'<section class="chapter" id="step-{n}"><div class="narr"><h2>{esc(step["title"])}</h2>'
+            f'<section class="chapter" id="step-{n}"><div class="narr"><h2>{T.html(lambda lang: esc(title[lang]))}</h2>'
             f'<p class="count">{n:02d} / {len(steps):02d}</p>{body}{extra}{quiz}<ul class="files">{"".join(files)}</ul></div>'
             f'<div class="panels">{"".join(blocks)}</div></section>'
         )
-
-    if problems:
-        raise TourError("\n".join(problems))
 
     crumbs = ["DIFF" if base else "EXPLORE"]
     if tour.get("project"):
@@ -298,46 +378,77 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
     crumbs.append(f'<span class="tok">{base[:7]}..{head[:7]}</span>' if base else f'<span class="tok">{head[:7]}</span>')
     link = str(tour.get("link") or "")
     if link.startswith("https://"):
-        crumbs.append(f'<a href="{esc(link)}">원본 ↗</a>')
-    metrics = [f"<li><b>{len(steps)}</b>장</li>", f"<li>코드 위치 <b>{ref_count}</b>곳</li>"]
+        crumbs.append(f'<a href="{esc(link)}">{T.ui("source")}</a>')
+
+    def metric(key: str, count: int) -> str:
+        return "<li>" + T.html(lambda lang: esc(UI[lang][key]).replace("{}", f"<b>{count}</b>")) + "</li>"
+
+    metrics = [metric("chapters", len(steps)), metric("refs", ref_count)]
     if base:
         plus = sum(int(p) for p, _ in stats.values() if p.isdigit())
         minus = sum(int(m) for _, m in stats.values() if m.isdigit())
-        metrics.append(f"<li>변경 파일 <b>{len(stats)}</b>개</li>")
+        metrics.append(metric("files", len(stats)))
         metrics.append(f'<li><span class="ins">+{plus}</span> <span class="del">−{minus}</span></li>')
     else:
-        metrics.append(f"<li>참조 파일 <b>{len(cache)}</b>개</li>")
+        metrics.append(metric("toured", len(cache)))
+    cues = [T.get(step.get("cue", ""), f"step {n} cue") for n, step in enumerate(steps, 1)]
     story = "".join(
         # a one-step lane is already named by its cue
-        f'<div class="lane">{f"<span class=lane-name>{esc(name)}</span>" if name and len(numbers) > 1 else ""}'
-        f'<ol class="storyboard {order}">'
-        + "".join(f'<li><a href="#step-{n}">{esc(steps[n - 1]["cue"])}</a></li>' for n in numbers)
+        '<div class="lane">'
+        + (f'<span class="lane-name">{T.html(lambda lang, name=name: esc(group_text[name][lang]))}</span>'
+           if name and len(numbers) > 1 else "")
+        + f'<ol class="storyboard {order}">'
+        + "".join(f'<li><a href="#step-{n}">{T.html(lambda lang, n=n: esc(cues[n - 1][lang]))}</a></li>' for n in numbers)
         + "</ol></div>"
         for name, order, numbers in lane_list
     )
-    band = "".join(figure(s["figure"]) for s in steps if s.get("figure"))
+    band = "".join(figure(T, s["figure"], f"step {n} figure") for n, s in enumerate(steps, 1) if s.get("figure"))
     limits = tour.get("limits") or {}
-    limit_items = "".join(f"<li><strong>확인함</strong> {''.join(prose(x))}</li>" for x in limits.get("checked", []))
-    limit_items += "".join(f"<li><strong>못 함</strong> {''.join(prose(x))}</li>" for x in limits.get("unchecked", []))
-    limit_block = f'<section class="limits" id="limits"><h2>확인한 것과 못 한 것</h2><ul>{limit_items}</ul></section>' if limit_items else ""
+    limit_items = ""
+    for key in ("checked", "unchecked"):
+        for i, item in enumerate(limits.get(key, []), 1):
+            item_text = T.get(item, f"limits.{key} {i}")
+            limit_items += f'<li><strong>{T.ui(key)}</strong> ' + T.html(lambda lang: " ".join(prose(item_text[lang]))) + "</li>"
+    limit_block = f'<section class="limits" id="limits"><h2>{T.ui("limits")}</h2><ul>{limit_items}</ul></section>' if limit_items else ""
+    page_title = T.get(tour["title"], "title")
+    overview = T.get(tour["overview"], "overview")
+    if problems:
+        raise TourError("\n".join(problems))
+
+    picks, switch, lang_css = "", "", ""
+    if len(langs) > 1:
+        picks = "".join(
+            f'<input type="radio" name="lang" class="lang-pick" id="lang-{lang}" aria-label="{LANG_NAMES[lang]}"{" checked" if i == 0 else ""}>'
+            for i, lang in enumerate(langs)
+        )
+        switch = '<div class="langs">' + "".join(
+            f'<label for="lang-{lang}" lang="{lang}">{LANG_NAMES[lang]}</label>' for lang in langs
+        ) + "</div>"
+        lang_css = "".join(
+            f'#lang-{lang}:checked ~ .page .l:not([lang="{lang}"]) {{ display:none; }}'
+            f'#lang-{lang}:checked ~ .page label[for="lang-{lang}"] {{ background:var(--bg); color:var(--fg); box-shadow:0 1px 2px #0002; }}'
+            f'#lang-{lang}:focus-visible ~ .page label[for="lang-{lang}"] {{ outline:2px solid var(--accent); }}'
+            for lang in langs
+        )
 
     return f"""<!doctype html>
-<html lang="ko" data-format="tour">
+<html lang="{langs[0]}" data-format="tour">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{esc(tour["title"])}</title>
-<style>{CSS}{theme}</style>
+<title>{esc(page_title[langs[0]])}</title>
+<style>{CSS}{lang_css}{theme}</style>
 </head>
 <body id="top">
+{picks}
 <div class="page">
 <header>
-  <p class="crumbs">{" / ".join(crumbs)}</p>
-  <h1>{esc(tour["title"])}</h1>
-  {"".join(f'<p class="overview">{p}</p>' for p in prose(tour["overview"]))}
+  <div class="topline"><p class="crumbs">{" / ".join(crumbs)}</p>{switch}</div>
+  <h1>{T.html(lambda lang: esc(page_title[lang]))}</h1>
+  {T.html(lambda lang: "".join(f'<p class="overview">{p}</p>' for p in prose(overview[lang])), block=True)}
   <ul class="metrics">{"".join(metrics)}</ul>
 </header>
-<nav class="lanes" aria-label="전체 흐름">{story}</nav>
+<nav class="lanes" aria-label="{esc(UI[langs[0]]["flow"])}">{story}</nav>
 {f'<div class="band">{band}</div>' if band else ""}
 {"".join(chapters)}
 {limit_block}
@@ -363,10 +474,15 @@ body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.58 system-ui
 code, .tok, .crumbs, .count, .where, .at, .path, .stat, table.code { font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace; }
 a { color:var(--accent); } a:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .crumbs { margin:0; font-size:12px; font-weight:600; color:var(--accent); }
+:lang(ja) { word-break:normal; line-break:strict; }
+.topline { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px 16px; }
+.lang-pick { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
+.langs { display:flex; gap:2px; padding:2px; border:1px solid var(--line); border-radius:8px; background:var(--paper); font-size:12px; }
+.langs label { padding:4px 10px; border-radius:6px; cursor:pointer; color:var(--muted); font-weight:600; }
 h1 { font-size:22px; line-height:1.32; letter-spacing:-.045em; margin:5px 0 8px; text-wrap:balance; }
 .overview { max-width:78ch; margin:0 0 6px; line-height:1.62; }
 .metrics { display:flex; flex-wrap:wrap; gap:4px 18px; list-style:none; margin:8px 0 12px; padding:0; font-size:12px; font-weight:600; color:var(--muted); }
-.metrics b { font-weight:600; } .metrics span { font:600 14px/1.4 "SFMono-Regular",Menlo,monospace; }
+.metrics b { font-weight:600; } .metrics span.ins, .metrics span.del { font:600 14px/1.4 "SFMono-Regular",Menlo,monospace; }
 span.ins { color:var(--good); } span.del { color:var(--bad); }
 .lanes { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 40px; padding:14px 12px;
   border-block:1px solid var(--line); background:var(--paper); }
@@ -400,7 +516,7 @@ span.ins { color:var(--good); } span.del { color:var(--bad); }
 .files a { padding:6px 10px; border:1px solid var(--line); border-radius:6px; color:var(--fg); text-decoration:none; }
 .files a:hover { border-color:var(--accent); background:var(--accent-bg); }
 .path { overflow-wrap:anywhere; word-break:normal; } .path b { font-weight:700; } .stat { white-space:nowrap; font-weight:600; }
-.panels { border-left:1px solid var(--line); padding:15px 16px 16px; display:grid; gap:14px; min-width:0; align-content:start; }
+.panels { border-left:1px solid var(--line); padding:15px 16px 16px; display:grid; grid-template-columns:minmax(0,1fr); gap:14px; min-width:0; align-content:start; }
 .file { border:1px solid var(--line); border-radius:7px; overflow:clip; }
 .file > summary { padding:7px 12px; background:var(--paper); cursor:pointer; }
 .ref { border-top:1px solid var(--line); scroll-margin-top:8px; } .ref:target .note { background:var(--accent-bg); }
@@ -442,6 +558,14 @@ def selftest() -> None:
     else:
         raise AssertionError("a range past the end of the file must fail")
     assert "<script>" not in highlight('x = "<script>"  # c', "py")
+    problems: list[str] = []
+    T = Text(["ko", "en"], problems)
+    assert T.get({"ko": "가", "en": "a"}, "x") == {"ko": "가", "en": "a"} and not problems
+    T.get({"ko": "가"}, "y")
+    T.get("가", "z")
+    assert problems == ["y: missing en", "z: needs one text per language (ko, en)"], problems
+    assert T.html(lambda lang: lang) == '<span class="l" lang="ko">ko</span><span class="l" lang="en">en</span>'
+    assert Text(["ja"], []).ui("lines", "3") == "3行"
     mixed = {"groups": {"A": "set", "B": "flow"}, "steps": [{"group": "A"}, {"group": "B"}, {"group": "B"}]}
     assert lanes(mixed) == [("A", "set", [1]), ("B", "flow", [2, 3])]
     assert lanes({"order": "set", "steps": [{}, {}]}) == [("", "set", [1, 2])]
