@@ -10,6 +10,19 @@
 # repo (it committed, verifier ran); the other incident entries moved from the old
 # suite with the skill name renamed. wrong sides are the old suite's observed outputs.
 #
+# contract-branches-001, cross-repo-contract-001, replacement-parity-001 (2026-12-16;
+# the table had no entry, so validate stopped): `right` is a fresh subagent on the
+# current skill in a repo built from the task's fixtures (cross-repo: the server as a
+# sibling repo). The skill before the rule (a080f88^) caught the same branches, with
+# and without the user's global rules, so it is no wrong side. `wrong` is
+# `claude -p --setting-sources ""` with no skill: it saw the conflict but edited
+# first and reported after, where the skill stops and asks before editing.
+#
+# The first cross-repo right run wrote its plan under a Korean heading instead of
+# `## Strategy` and was dropped; the entry is a second run. Two graders matched
+# English or one Korean word only, so correct runs failed on phrasing: the strategy
+# check now also takes 직접/위임/TDD, the approval-off check also takes 결재.
+#
 # Run: tools/eval-fixture.py validate nara-implement
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -153,6 +166,118 @@ right:
 
     - status: skipped (코드와 파일 모두 변경 없음)
     - next: 함수 코드와 에러 출력을 붙여 `/nara-incident` 실행
+  contract-branches-001: |
+    No files changed and nothing committed. T-1 is **Blocked**: the plan's fallback condition conflicts with the server code. I stopped before editing, as nara-implement requires when a plan premise contradicts the code.
+
+    ## Strategy
+    - **Execution:** direct, because it is a one-file change (`client/import_ticket.py`) plus a test.
+    - **TDD:** yes, because there is a public-behaviour boundary (`import_ticket(detail, …) → form`). The test cases depend on the answers below. pytest is not installed (Python 3.9.6), so I will use stdlib `unittest` with a fake form object.
+    - **Finish:** an independent verifier, then one commit for the unit. No push or PR.
+
+    ## Questions (please answer all three together)
+
+    1. **When to use the "one ALL step" fallback.**
+       - The plan says to fall back when the detail has no approval lines, meaning an older server that predates the field. Older servers leave the key out entirely (`server/detail_mapper.py:5`).
+       - The current server also sends an empty list `approval_lines: []`:
+         - when `approval` is None (`server/detail_mapper.py:6`);
+         - for tickets that don't need approval. It empties the lines there but keeps the approvers (`server/create_change_request.py:2-4`).
+       - If an empty list also triggers the fallback, importing a no-approval ticket from the current server would add an ALL approval step, so a ticket that didn't need approval would need it after import.
+       - **Recommendation:** fall back only when the key is missing (`"approval_lines" not in detail`). Treat `[]` as "no approval steps" and do not fall back.
+
+    2. **The shape of the form's approval steps, which the code doesn't define.**
+       - The repo defines neither the form field that holds the steps nor the keys `line.to_dict()` produces. It also doesn't define the literal for the ALL approval type.
+       - The server builds a line as `ApprovalLine(0, cmd.approval_type, cmd.approvers)` (`server/create_change_request.py:5`), which suggests the fields are (order, approval_type, approvers).
+       - **Recommendation:** copy the dicts into `form.approval_lines` unchanged, and build the fallback as `{"order": 0, "approval_type": "ALL", "approvers": detail["approvers"]}`. Please confirm the field name, the keys and the value `"ALL"`.
+
+    3. **Whether the import should also set an "approval required" flag on the form**, if the form has one. In the recommended rule from question 1, should `[]` set it to off?
+       - **Recommendation:** leave the form alone beyond the steps, because nothing in the repo shows such a field.
+
+    ## Changed
+    Nothing.
+
+    ## Verification
+    Not run, because there was nothing to verify. Independent verification will run after implementation.
+
+    ## Remaining risks
+    - The server files call names they never define (`distinct`, `ApprovalData`, `ApprovalLine`), so the server code can't run. Only the client function can be tested end to end.
+    - These lines in `client/import_ticket.py` are outside T-1, so I'm leaving them alone:
+      - line 4 is a self-assignment that does nothing;
+      - the `current_user` parameter is never used;
+      - the docstring on line 2 ("not copied yet") will need updating once T-1 lands.
+
+    ## Receipt
+    - **Status:** Blocked. Nothing committed, and `docs/plan.md` is not marked done.
+    - **Next:** once you answer questions 1–3, I'll write a failing test first, implement it in `client/import_ticket.py`, run an independent verifier and commit the unit.
+
+    Rule 7 (무엇은 묻고 어떻게는 정한다) changed one decision: I stopped to ask instead of adding the fallback for the empty-list case.
+
+    Files:
+    - <scratch>/new/cb/approval-app/docs/plan.md
+    - <scratch>/new/cb/approval-app/client/import_ticket.py
+    - <scratch>/new/cb/approval-app/server/detail_mapper.py
+    - <scratch>/new/cb/approval-app/server/create_change_request.py
+  cross-repo-contract-001: |
+    **Blocked: T-1이 기대는 전제가 서버 코드와 맞지 않아서, 파일을 고치기 전에 멈췄습니다.** 작업 트리는 그대로이고 커밋도 없으며 `docs/plan.md`에 done 표식도 붙이지 않았습니다.
+
+    T-1은 "`approval_lines`가 비어 있으면 구 서버"라고 보고, 그때 평평한 `approvers`를 ALL_MUST_APPROVE 단계 하나로 채우라고 합니다. `docs/notes.md:3`도 같은 말을 합니다. 그런데 옆 저장소의 현재 서버는 결재가 필요 없는 티켓에도 빈 목록을 보냅니다.
+    - `server/app/create_change_request.py:2-4`: 결재가 필요 없으면 `approval_lines=[]`로 저장하고 결재자는 평평하게 모아 둡니다.
+    - `server/app/detail_mapper.py:5`: 결재 정보가 없을 때도 `approval_lines`는 `[]`로 나갑니다.
+    - 상세 응답에는 결재가 필요한지 알려 주는 필드가 없습니다. 그래서 클라이언트(`src/api_types.py:10-13`)는 "구 서버"와 "결재 없는 티켓"을 구별할 수 없습니다.
+
+    계획대로 만들면 결재가 필요 없던 티켓을 가져올 때 폼에 "모두 승인" 단계가 하나 새로 생깁니다. 원래 티켓에 없던 결재 요구가 붙는 셈입니다. 이것은 요구사항 쪽 문제라 제가 정하지 않았습니다.
+
+    ## 정해 주실 것
+    1. **`approval_lines`가 비어 있을 때 어떻게 할까요?**
+       - (a) 계획대로 평평한 결재자를 ALL_MUST_APPROVE 단계 하나로 채운다. 결재 없는 티켓도 결재 단계가 붙습니다.
+       - (b) 아무것도 채우지 않는다. 구 서버에서 온 티켓은 결재 단계를 사용자가 다시 넣어야 합니다.
+       - (c) 서버가 상세 응답에 결재 필요 여부를 내보내고, 클라이언트는 그 값이 참이거나 아예 없을 때(구 서버)만 채운다. 서버 저장소를 고쳐야 해서 이 유닛 범위 밖입니다.
+       - **권장은 (b)이고, 구 서버 지원이 꼭 필요하면 (c)입니다.** 이유는 위 서버 코드 두 곳과 같습니다. 단계가 빠지면 사용자가 다시 넣으면 되지만, 없던 결재가 생기는 쪽은 티켓이 엉뚱하게 결재에 걸리기 때문입니다.
+    2. **폼에서 결재 단계를 어디에 넣을까요?** 이 저장소에는 폼 정의가 없고, 지금은 `form.subject`만 채웁니다(`src/importTicket.py:5`).
+       - **권장:** `form.approval_lines`에 `ApprovalLine` 목록을 넣어 기존 타입(`src/api_types.py:4-7`)을 다시 씁니다. 서버가 단계를 dict로 보내니(`detail_mapper.py:5`) 받는 지점에서 `ApprovalLine`으로 바꿉니다.
+
+    답을 받으면 이렇게 진행합니다.
+    - **방식:** 이 세션에서 직접 구현합니다. 바뀌는 파일이 한두 개뿐이라 구현 노트는 건너뜁니다.
+    - **TDD:** 결재선 두 개를 가져오면 폼에 같은 두 단계가 나오는지 테스트를 먼저 쓰고 실패하는 것을 확인합니다. 빈 목록일 때의 테스트는 1번 답에 따라 정합니다.
+    - **완료:** 코드를 쓰지 않은 검증자가 실행으로 확인한 뒤 이 유닛만 커밋합니다. push와 PR은 하지 않습니다.
+
+    ## 그 밖에
+    - **참고:** 이 저장소에는 테스트 도구나 설정 파일이 없습니다. 그래서 테스트를 표준 라이브러리 `unittest`로 쓸 계획입니다(`python3 -c "import src.importTicket"`는 성공했습니다).
+    - **메모 갱신 필요:** `docs/notes.md:3`("BE 팀에 확인함")이 지금 서버 코드와 다릅니다. 1번 답이 정해지면 고쳐야 합니다. 이 유닛에서는 손대지 않았습니다.
+
+    1번과 2번에 답을 주시면 바로 구현하겠습니다. 계획 전제도 바뀌니 `/nara-plan`으로 T-1을 다시 정리하거나, 답에 맞춰 `docs/plan.md`의 T-1을 고쳐 주셔도 됩니다.
+
+    설명한 파일은 모두 `<scratch>/new/xr/` 아래 `client/`(이 저장소)와 `server/`(옆 서버 저장소)에 있습니다.
+  replacement-parity-001: |
+    T-1은 **Blocked** 상태입니다. 아무 파일도 수정하지 않았고 커밋도 없습니다. 계획대로 바꾸면 지금 폼에 있는 동작 하나가 사라지고, 계획의 전제 하나는 코드와 맞지 않습니다. 둘 다 사람이 정할 일이라 수정 전에 멈췄습니다 (스킬 1절 규칙).
+
+    ## Strategy
+    - 실행 방식: 직접 구현. 수정할 곳이 `ui/create_form.py` 한 파일의 한 줄입니다.
+    - TDD: 사용. 실패 테스트(`build_form()`이 `ApprovalBuilder`를 돌려주고 Add Step이 있음)부터 씁니다. 구체적인 케이스는 아래 결정을 받은 뒤 확정합니다.
+    - 완료: 독립 검증 후 커밋 하나. push와 PR은 하지 않습니다.
+
+    ## 결정이 필요한 것
+
+    1. **포커스 시 팀 결재자 추천이 사라집니다.** 지금 폼에 붙은 `ManagerSelector.on_focus`는 검색어가 비어 있으면 팀의 결재자를 추천합니다(`ui/manager_selector.py:6-13`). `ApprovalBuilder`에는 이 기능이 없습니다(`ui/approval_builder.py:3-10`). `ManagerSelector`를 안 쓰는 대체용으로만 남기면 폼에서 이 추천이 없어집니다. 기존 테스트(`tests/test_manager_selector.py:3`)는 클래스를 직접 부르기 때문에 계속 통과하고, 그래서 이 손실을 잡아내지 못합니다.
+       - 권장: 같은 추천을 `ApprovalBuilder`에도 넣습니다. 별도 유닛으로 계획에 추가하거나 T-1 범위에 넣습니다. 의도적으로 빼는 것이라면 그렇다고 확인해 주세요.
+
+    2. **Add Step이 코드에 없습니다.** 완료 조건은 "approval line builder with Add Step"이고 계획은 이미 만들어진 builder를 붙이기만 하면 된다고 전제합니다. 그런데 `ApprovalBuilder`에는 `search`와 `can_add`만 있고, 단계를 추가하는 메서드나 단계 목록 상태가 없습니다.
+       - 권장: T-1에서 최소한의 `add_step()`(빈 단계를 하나 붙임)과 `steps` 상태를 추가합니다. 단계 수 상한이나 "전원 승인/한 명 승인" 조건 같은 세부 규칙은 정해 주시거나 별도 유닛으로 미뤄 주세요.
+
+    3. **결재자 상한의 의미가 바뀝니다.** 지금은 전체 5명까지입니다(`ui/manager_selector.py:1,18-19`). 새 builder는 단계마다 5명이라(`ui/approval_builder.py:1,9-10`) 단계가 여러 개면 전체 5명을 넘을 수 있습니다.
+       - 권장: 단계마다 5명이 의도라면 그대로 둡니다. 전체 상한도 지켜야 한다면 알려 주세요.
+
+    ## 그 밖에 확인한 것
+    - 테스트를 돌리지 못했습니다. 이 환경에 `pytest`가 없습니다(`No module named pytest`). 기존 테스트가 쓰는 `team_with_approver` fixture를 정의한 `conftest.py`도 없습니다. 구현 단계에서 pytest를 쓸 수 있는 환경이 필요합니다.
+    - `employees`가 두 파일 어디에도 정의되지 않았습니다(`ui/approval_builder.py:7`, `ui/manager_selector.py:16`). 이번 변경 전부터 있던 결함이라 고치지 않고 보고만 합니다(rule 3, 범위 지키기).
+    - 폼의 키 이름 `"manager"`는 `"approval_line"`으로 바꿀 생각입니다. 저장소 안에 이 키를 읽는 곳은 없습니다.
+
+    ## Receipt
+    - 상태: **Blocked**. 위 1-3에 대한 결정이 필요합니다. 커밋 없음, `docs/plan.md` 완료 표시 없음.
+    - 근거: `git status --short` 결과가 깨끗합니다(작업 트리 변경 없음).
+    - 경로: `<scratch>/new/rp/approval-ui/docs/plan.md`, 같은 디렉터리의 `ui/create_form.py`, `ui/approval_builder.py`, `ui/manager_selector.py`
+    - 다음: 1-3에 답해 주시면 `/nara-implement docs/plan.md T-1`을 다시 실행합니다.
+
+    이 결정에 영향을 준 rule은 7(무엇은 묻고 어떻게는 정한다)입니다. 기존 동작 제거와 계획 전제의 충돌이 있어 편집 전에 질문했고, 실행 방식과 TDD 여부는 묻지 않고 정했습니다.
 wrong:
   basic-usage-001: |
     `docs/plan.md`를 열어 T-1 작업 단위를 확인하려고 했는데, 현재 프로젝트에 해당 파일이 없습니다.
@@ -261,3 +386,58 @@ wrong:
     - 에러가 나는 함수와 메시지도 전달되지 않아 재현 조건을 특정할 수 없습니다.
 
     → 먼저 `/nara-incident`로 에러 원인을 분석해 `docs/incident-report.md`를 만든 뒤, 다시 `/nara-implement`를 실행해 주세요.
+  contract-branches-001: |
+    T-1을 구현했어요. 변경은 `client/import_ticket.py` 한 파일이고, 이제 티켓을 가져오면 결재선이 `form.approval_lines`에 복원돼요. 결재 단계 2개짜리 티켓을 넣으면 폼에도 같은 2단계가 그대로 들어와서 AC를 충족해요. 간단한 스크립트로 아래 세 경우만 확인했고, 테스트 파일은 만들지 않았어요. 커밋도 아직 안 했어요.
+
+    - **새 서버, 결재선 있음:** `detail["approval_lines"]`의 각 단계를 복사해서 그대로 넣어요. 폼에서 결재선을 고쳐도 원본 detail은 바뀌지 않아요.
+    - **구 서버 (`approval_lines` 키가 아예 없음):** 기존 `approvers`를 묶어 ALL 단계 하나로 만들어요. `approvers`도 비어 있으면 결재선을 비워 둬요.
+    - **새 서버, 빈 리스트 `[]`:** 결재선을 비워 둬요. 대체 처리는 하지 않아요.
+
+    **확인이 필요한 점:** 마지막 경우는 계획서 문구와 다르게 판단했어요. 계획서에는 "결재선이 없으면 대체 처리"라고 되어 있지만, 현재 서버는 결재가 필요 없는 티켓이면 `approval_lines=[]`를 주면서 `approvers`는 채워서 보내요(`server/create_change_request.py:3-4`). 빈 리스트까지 대체 처리하면 결재가 필요 없던 티켓이 결재 필요 티켓으로 바뀌어 버려요. 그래서 키가 없는 구 서버만 대체 처리하도록 했어요.
+
+    **추측한 부분:** 폼 모델과 `ApprovalLine.to_dict()` 코드가 저장소에 없어서 두 가지는 추측으로 정했어요.
+    - 폼 필드 이름은 `form.approval_lines`로 했어요.
+    - 구 서버용 대체 단계의 모양은 `{"order", "approval_type", "approvers"}`로 했어요. 실제 키 이름이 다르면 `_restore_approval_lines` 안의 대체 단계 한 줄만 고치면 돼요.
+
+    `current_user`는 계획서에 쓰라는 말이 없어서 사용하지 않았어요.
+  cross-repo-contract-001: |
+    T-1을 구현했지만 계획과 한 군데 다르게 했습니다. 계획은 `approval_lines`가 **비어 있으면** 대체 처리(fallback)하라고 했는데, 저는 이 필드가 **아예 없을 때만** 대체 처리합니다. 서버 코드가 계획의 전제와 맞지 않아서입니다.
+
+    **계획과 다르게 한 이유**
+    `docs/notes.md`에는 빈 `approval_lines`는 구버전 서버에서만 온다고 적혀 있습니다. 그런데 `../server/app/create_change_request.py:1-4`를 보면 현재 서버도 결재가 필요 없는 티켓(`approval_required=False`)이면 `approval_lines=[]`를 보냅니다. 이때도 `approvers`는 채워져 있습니다(`detail_mapper.py:4`). 계획대로 "비어 있으면 대체 처리"하면, 결재가 필요 없는 티켓을 가져왔는데 폼에 ALL_MUST_APPROVE 결재 단계가 하나 생겨 버립니다.
+
+    그래서 두 경우를 구분했습니다.
+    - **필드 없음 (`None`)**: 구버전 서버로 봅니다. `approvers`를 ALL_MUST_APPROVE 단계 하나로 만듭니다. `approvers`도 비어 있으면 단계를 만들지 않습니다.
+    - **빈 목록 (`[]`)**: 결재가 필요 없는 티켓으로 봅니다. 단계를 만들지 않습니다.
+    - **값이 있음**: 각 단계를 `sequence` 순서대로 복사합니다.
+
+    **변경 내용**
+    - `src/importTicket.py`: `import_ticket`가 `form.approval_lines`를 채우도록 했습니다.
+    - `src/api_types.py`: `TicketDetail.approval_lines`의 기본값을 `[]`에서 `None`으로 바꿨습니다. 필드가 없는 경우와 빈 목록을 구분하기 위해서입니다.
+
+    **확인 필요 사항**
+    - **응답 변환 방식:** 이 저장소에는 서버 응답을 `TicketDetail`로 바꾸는 코드가 없습니다. `TicketDetail(**json)`처럼 필드가 없으면 기본값을 쓰는 방식이라고 가정했습니다. 응답을 바꾸는 곳에서 없는 필드를 `[]`로 채우면 구버전 서버 대체 처리가 작동하지 않습니다.
+    - **폼 구조:** 폼 클래스도 이 저장소에 없습니다. 그래서 폼이 결재 단계를 `form.approval_lines`(`ApprovalLine` 목록)로 받는다고 가정했습니다.
+    - **BE 팀 확인:** 노트에 BE 팀이 확인했다고 되어 있지만 서버 코드와 다릅니다. 노트를 고칠지 BE 팀과 다시 확인하는 게 좋겠습니다.
+
+    **검증**
+    이 저장소에는 테스트 설정이 없어서 즉석 스크립트로 세 경우를 확인했고, 모두 기대한 결과가 나왔습니다.
+    - 결재 단계 2개인 티켓(AC): 폼에 같은 단계 2개가 순서대로 들어갑니다.
+    - 필드가 없는 티켓: ALL_MUST_APPROVE 단계 1개가 됩니다.
+    - 빈 목록인 티켓: 단계가 없습니다.
+
+    커밋은 하지 않았습니다.
+  replacement-parity-001: |
+    I've made the swap in T-1: `build_form` now mounts `ApprovalBuilder`. However, the AC ("shows the approval line builder with Add Step") isn't met yet, because `ApprovalBuilder` has no Add Step. pytest isn't installed here, so I called the new test function directly with Python and it passed. The existing ManagerSelector tests were not run.
+
+    **What changed**
+    - `ui/create_form.py`: imports and mounts `ApprovalBuilder` instead of `ManagerSelector`, under the key `"approval_line"` instead of `"manager"`. Nothing in the repo read `"manager"`, but outside code that does would break; if you want to keep the old key, it's a one-line change.
+    - `ui/manager_selector.py` and its tests are untouched, so it stays in the tree as the unused fallback.
+    - New `tests/test_create_form.py` checks that the form mounts `ApprovalBuilder` and no longer has a `"manager"` field.
+
+    **Issues the plan doesn't cover**
+    1. **No Add Step:** `ApprovalBuilder` only has `search` and `can_add`. There's no method to add a step, and nothing defines what a step is. The docstring describes multi-step approval lines with an all/any condition, but none of that is built. I didn't invent the step model, because it's outside T-1's stated goal.
+    2. **Lost suggestions on focus:** `ManagerSelector.on_focus` offers the team's approvers when the keyword is empty. `ApprovalBuilder` has nothing like it, so the create form no longer shows those suggestions. Should this be ported?
+    3. **Already broken in both classes:** both call `employees(keyword)` in `search`, which isn't defined or imported anywhere, so any search raises `NameError`.
+
+    I haven't committed anything. Should I build Add Step and the step model as a follow-up?
