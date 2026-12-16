@@ -24,6 +24,9 @@ wandering.
 - No `eval`, `test`, `judge`, `grade`, `score`, `benchmark`, `checklist`,
   `executor`, `rubric` or `candidate` in the prompt, the workspace path or any
   file name the executor sees, unless the task itself is about that word.
+- Write the workspace line in the task prompt's language (`(작업 위치: ...)` under a
+  Korean task). A user never adds an English line. Every run on 2026-12-16 had one,
+  and 19 of 61 Korean-task runs reported in English; the line was not isolated.
 - No checklist, no `[critical]` items, no expected output. The caller keeps them.
 - Do not ask which rules or sections it applied. Read that from what it did.
 
