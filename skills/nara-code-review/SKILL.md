@@ -54,7 +54,8 @@ Override may reassign: 자원 노브이므로 base check가 아니고 Conflict r
 - **All report output MUST be in Korean (한국어)**
 - E1 이하는 finding이 아니라 "미검토 리스크 / 확인 질문"으로 분리 (게이트는 Flow 5)
 - Severity = impact only; never blended with confidence
-- Reviewers/Judge/Verifier never edit code; suggestions never auto-fixed;
+- Reviewers/Judge/Verifier never edit code or git state (other revisions run from a
+  `git archive` export, see [reviewer-contract](references/reviewer-contract.md)); suggestions never auto-fixed;
   R3 never auto-fixed in any mode
 - Fixer self-reports are candidates — the Verifier's hash/hunk + validation proof
   is the judge. Nothing is "applied" while unverified

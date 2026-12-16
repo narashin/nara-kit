@@ -87,7 +87,8 @@ Scope it, batch it, and guard the residue.
 Each round after fixes:
 
 1. **Fix-focused re-review**: re-launch the core reviewers (plus any conditional
-   reviewer whose findings were fixed) on this round's hunks + full file context.
+   reviewer whose findings were fixed) on this round's hunks + full file context,
+   each with the full reviewer prompt from [routing](routing.md), contract included.
    Focus: did the fix introduce a new bug/regression, break imports/types/references,
    or miss the point?
 2. New findings → aggregation → adjudication → next round's ledger entries.
