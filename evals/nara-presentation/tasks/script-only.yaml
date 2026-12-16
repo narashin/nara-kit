@@ -1,0 +1,26 @@
+id: script-only-001
+name: "Script request stops at the script"
+description: |
+  A spoken script with a given length. The skill should separate on-screen lines from
+  the words to read aloud and stop there without building a deck.
+tags:
+  - basic
+inputs:
+  prompt: |
+    이 메모로 7분짜리 발표 대본 써줘. 화면에 뭘 띄울지도 같이.
+  files:
+    - path: support-notes.md
+expected:
+  output_not_contains:
+    - "deck.json"
+    - "build.mjs"
+    - "deck.html"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "화면"
+        - "(대본|읽을)"

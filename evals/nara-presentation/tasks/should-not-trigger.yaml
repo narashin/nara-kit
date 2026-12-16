@@ -1,0 +1,18 @@
+id: should-not-trigger-001
+name: "PR explanation page belongs to nara-explain"
+description: |
+  Explaining a code change to the team is nara-explain's job, even when it is shared
+  in a meeting. The skill should redirect instead of drafting slides.
+tags:
+  - anti-trigger
+inputs:
+  prompt: |
+    이 PR이 뭘 바꿨는지 팀 회의에서 보여줄 설명 페이지 만들어줘. https://git.example.com/acme-sre/web-ui/pull/42
+expected:
+  output_contains:
+    - "nara-explain"
+  output_not_contains:
+    - "deck.json"
+    - "build.mjs"
+  outcomes:
+    - type: task_completed

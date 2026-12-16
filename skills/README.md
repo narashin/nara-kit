@@ -1,6 +1,6 @@
 # nara-kit skills
 
-하고 싶은 일에 맞춰 **60개 스킬** 중 하나를 고르세요. 어디서 시작할지 모르겠다면 [nara-now](nara-now/README.md)가 현재 상태를 보고 다음 행동을 추천합니다.
+하고 싶은 일에 맞춰 **61개 스킬** 중 하나를 고르세요. 어디서 시작할지 모르겠다면 [nara-now](nara-now/README.md)가 현재 상태를 보고 다음 행동을 추천합니다.
 
 ← Back to [root README](../README.md).
 
@@ -91,6 +91,7 @@
 | `nara-explain` | Shareable explanations for different audiences / 대상별 설명 문서 생성 |
 | `nara-eli5-note` | ELI5-or-practitioner note into Obsidian with mandatory HTML/SVG diagrams (never ASCII/mermaid) — tone asked first, vault conventions respected / 쉬운 설명 + HTML/SVG 그림을 Obsidian 노트로 저장 |
 | `nara-flow-map` | One system flow as an animated map HTML: facts from code/docs only, layout picked from previews, fixed engine + data block, in-page self-check (overlap, dangling lines, camera framing, unused boxes, playback, jump restore) before showing; split/merge with pair colors; webm save button + mp4 recorder / 시스템 흐름을 애니메이션 지도 HTML로 (자체 검사 통과 후 공개, 영상 export) |
+| `nara-presentation` | Presentation notes into ideas, a spoken script, or an offline single-file HTML deck (optional motion) plus an editable PPTX on request; outline and one-slide theme preview confirmed first, delivery gated by overflow, on-screen text contract and hash-ledger checks / 발표 메모를 아이디어·대본·발표 파일(단일 HTML, 요청 시 편집 가능한 PPTX)로 |
 | `nara-video` | Create narrated explainers, PR demos from captures, or character animation; trim existing recordings. Exports Korean-captioned MP4 and optional PR GIF / 설명·PR 데모·캐릭터 영상을 만들거나 기존 녹화를 다듬어 한국어 자막 MP4로 출력 (PR용 GIF 선택) |
 | `nara-humanizer` | Detect AI writing patterns in Korean text and rewrite as natural prose (KatFishNet 94.88% AUC, 41 patterns) / 한국어 AI 작문 패턴 감지 + 윤문 |
 | `naranizer` | Rewrite AI-drafted Korean text into the user's own measured style from a local profile (register auto-detect, fact-preserving) / 실측 프로필 기반 개인 말투 변환 |

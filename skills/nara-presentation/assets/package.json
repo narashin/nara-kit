@@ -1,0 +1,14 @@
+{
+  "name": "nara-presentation-runtime",
+  "private": true,
+  "description": "Runtime for the nara-presentation skill. Installed outside the repo by preflight; never committed with node_modules.",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/nanum-gothic-coding": "5.3.1",
+    "@fontsource/noto-sans-kr": "5.3.2",
+    "@fontsource/noto-serif-kr": "5.3.2",
+    "dom-to-pptx": "2.1.3",
+    "playwright-core": "1.66.0",
+    "pretendard": "1.3.9"
+  }
+}

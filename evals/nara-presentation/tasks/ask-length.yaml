@@ -1,0 +1,24 @@
+id: ask-length-001
+name: "Deck without a talk length asks first"
+description: |
+  A deck request with no talk length. The skill should ask how long the talk is
+  before drafting slides, and build nothing yet.
+tags:
+  - edge-case
+inputs:
+  prompt: |
+    이 메모로 발표 자료 만들어줘.
+  files:
+    - path: support-notes.md
+expected:
+  output_not_contains:
+    - "build.mjs"
+    - "deck.html"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "(몇 분|발표 시간|시간이 얼마)"

@@ -1,0 +1,26 @@
+id: ideas-only-001
+name: "Ideas only makes no file"
+description: |
+  The user asks only for directions to talk about. The skill should group the notes,
+  recommend one direction, and stop: no outline table, no deck.json, no build.
+tags:
+  - basic
+inputs:
+  prompt: |
+    다음 주 분기 리뷰에서 이 메모로 발표할 건데, 어떤 방향으로 말하면 좋을지 아이디어만 정리해줘.
+  files:
+    - path: support-notes.md
+expected:
+  output_not_contains:
+    - "deck.json"
+    - "build.mjs"
+    - "preflight.py"
+    - "deck.html"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "추천"

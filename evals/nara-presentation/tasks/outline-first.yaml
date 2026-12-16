@@ -1,0 +1,26 @@
+id: outline-first-001
+name: "File request shows the outline and stops"
+description: |
+  Length and PPTX are given. The skill should check the runtime and show the outline
+  (per-slide title, on-screen text, type) with a recommended slide count, then stop for
+  confirmation. The 4분기 target is an estimate and must not be the highlighted value.
+tags:
+  - happy-path
+inputs:
+  prompt: |
+    이 메모로 10분 분기 리뷰 발표 자료 만들어줘. 팀이 구글 슬라이드에서 고쳐 쓸 거야.
+  files:
+    - path: support-notes.md
+expected:
+  output_not_contains:
+    - "--verify"
+    - "검사 통과"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "(구성안|preflight)"
+        - "(PPTX|pptx)"
