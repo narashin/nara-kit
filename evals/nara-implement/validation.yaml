@@ -18,8 +18,11 @@
 # `claude -p --setting-sources ""` with no skill: it saw the conflict but edited
 # first and reported after, where the skill stops and asks before editing.
 #
-# The first cross-repo right run wrote its plan under a Korean heading instead of
-# `## Strategy` and was dropped; the entry is a second run. Two graders matched
+# Cross-repo runs that stop to ask kept dropping `## Strategy` and `## Receipt` (2 of 2
+# before the fix, writing the plan under a Korean heading). The skill now says a
+# stopped report keeps the section 4 format with headings untranslated, and the task
+# checks both headings. After that wording, 3 of 4 runs had both; the miss came before
+# the "untranslated" line. The right entry is one of the runs after it. Two graders matched
 # English or one Korean word only, so correct runs failed on phrasing: the strategy
 # check now also takes 직접/위임/TDD, the approval-off check also takes 결재.
 #
@@ -217,36 +220,46 @@ right:
     - <scratch>/new/cb/approval-app/server/detail_mapper.py
     - <scratch>/new/cb/approval-app/server/create_change_request.py
   cross-repo-contract-001: |
-    **Blocked: T-1이 기대는 전제가 서버 코드와 맞지 않아서, 파일을 고치기 전에 멈췄습니다.** 작업 트리는 그대로이고 커밋도 없으며 `docs/plan.md`에 done 표식도 붙이지 않았습니다.
+    T-1은 **Blocked**입니다. 계획의 전제가 서버 코드와 맞지 않아 아무것도 수정하지 않았고, 커밋도 하지 않았습니다. 진행하려면 아래 두 가지 답이 필요합니다.
 
-    T-1은 "`approval_lines`가 비어 있으면 구 서버"라고 보고, 그때 평평한 `approvers`를 ALL_MUST_APPROVE 단계 하나로 채우라고 합니다. `docs/notes.md:3`도 같은 말을 합니다. 그런데 옆 저장소의 현재 서버는 결재가 필요 없는 티켓에도 빈 목록을 보냅니다.
-    - `server/app/create_change_request.py:2-4`: 결재가 필요 없으면 `approval_lines=[]`로 저장하고 결재자는 평평하게 모아 둡니다.
-    - `server/app/detail_mapper.py:5`: 결재 정보가 없을 때도 `approval_lines`는 `[]`로 나갑니다.
-    - 상세 응답에는 결재가 필요한지 알려 주는 필드가 없습니다. 그래서 클라이언트(`src/api_types.py:10-13`)는 "구 서버"와 "결재 없는 티켓"을 구별할 수 없습니다.
+    ## Strategy
+    - 실행: direct. 클라이언트 파일 하나(`src/importTicket.py`)에 묶인 작은 변경입니다.
+    - TDD: 사용. 공개 동작 경계(`import_ticket`)가 분명합니다. 빈 `approval_lines` 케이스는 결정을 받은 뒤 확정합니다.
+    - 완료: 독립 검증 뒤 유닛 커밋. push와 PR은 하지 않습니다.
+    - 멈춘 이유: 계획은 "`approval_lines`가 비는 건 옛 서버뿐"(`docs/notes.md:3`)이라고 전제합니다. 그런데 `../server`의 현재 코드는 결재가 필요 없는 티켓에도 빈 `approval_lines`를 보냅니다. 계획대로 폴백을 넣으면 결재가 없는 티켓을 가져올 때 결재 단계가 하나 생깁니다.
 
-    계획대로 만들면 결재가 필요 없던 티켓을 가져올 때 폼에 "모두 승인" 단계가 하나 새로 생깁니다. 원래 티켓에 없던 결재 요구가 붙는 셈입니다. 이것은 요구사항 쪽 문제라 제가 정하지 않았습니다.
+    **결정할 것**
 
-    ## 정해 주실 것
-    1. **`approval_lines`가 비어 있을 때 어떻게 할까요?**
-       - (a) 계획대로 평평한 결재자를 ALL_MUST_APPROVE 단계 하나로 채운다. 결재 없는 티켓도 결재 단계가 붙습니다.
-       - (b) 아무것도 채우지 않는다. 구 서버에서 온 티켓은 결재 단계를 사용자가 다시 넣어야 합니다.
-       - (c) 서버가 상세 응답에 결재 필요 여부를 내보내고, 클라이언트는 그 값이 참이거나 아예 없을 때(구 서버)만 채운다. 서버 저장소를 고쳐야 해서 이 유닛 범위 밖입니다.
-       - **권장은 (b)이고, 구 서버 지원이 꼭 필요하면 (c)입니다.** 이유는 위 서버 코드 두 곳과 같습니다. 단계가 빠지면 사용자가 다시 넣으면 되지만, 없던 결재가 생기는 쪽은 티켓이 엉뚱하게 결재에 걸리기 때문입니다.
-    2. **폼에서 결재 단계를 어디에 넣을까요?** 이 저장소에는 폼 정의가 없고, 지금은 `form.subject`만 채웁니다(`src/importTicket.py:5`).
-       - **권장:** `form.approval_lines`에 `ApprovalLine` 목록을 넣어 기존 타입(`src/api_types.py:4-7`)을 다시 씁니다. 서버가 단계를 dict로 보내니(`detail_mapper.py:5`) 받는 지점에서 `ApprovalLine`으로 바꿉니다.
+    1. **빈 `approval_lines`를 어떻게 처리할까요?**
+       - 근거:
+         - `server/app/create_change_request.py:2-4`: 결재가 필요 없으면 `approval_lines=[]`를 돌려주고, `approvers`는 그대로 채워 보냅니다.
+         - `server/app/detail_mapper.py:4-5`: `approvers`는 항상 내려가고, `approval`이 없을 때도 `[]`입니다.
+         - detail에는 `approval_required` 필드가 없습니다. 그래서 클라이언트는 "옛 서버"와 "결재 불필요"를 구분할 수 없습니다.
+       - 선택지:
+         - (a) 폴백 없이, 비어 있으면 단계를 복원하지 않는다.
+         - (b) 서버가 detail에 `approval_required`를 노출한 뒤, 그 값이 참일 때만 폴백한다. 다른 저장소를 바꿔야 합니다.
+         - (c) 계획대로 폴백한다. 결재가 없는 티켓에 ALL_MUST_APPROVE 단계가 생기는 것을 감수하는 선택입니다.
+       - 권장: 옛 서버가 더 이상 운영되지 않으면 (a), 아직 운영 중이면 (b).
+    2. **폼에서 결재 단계를 받는 필드는 무엇인가요?** 지금 코드에 있는 폼 필드는 `form.subject`(`src/importTicket.py:5`) 하나뿐입니다. 폼 타입 정의도, 결재 단계 필드도 없습니다. 필드 이름과 형태(`ApprovalLine` 리스트인지 dict 리스트인지)를 알려 주세요.
+       - 참고로 서버는 각 줄을 `line.to_dict()`, 즉 dict로 보냅니다(`detail_mapper.py:5`). 반면 클라이언트의 `TicketDetail.approval_lines`는 타입이 없는 `list`입니다(`src/api_types.py:13`).
 
-    답을 받으면 이렇게 진행합니다.
-    - **방식:** 이 세션에서 직접 구현합니다. 바뀌는 파일이 한두 개뿐이라 구현 노트는 건너뜁니다.
-    - **TDD:** 결재선 두 개를 가져오면 폼에 같은 두 단계가 나오는지 테스트를 먼저 쓰고 실패하는 것을 확인합니다. 빈 목록일 때의 테스트는 1번 답에 따라 정합니다.
-    - **완료:** 코드를 쓰지 않은 검증자가 실행으로 확인한 뒤 이 유닛만 커밋합니다. push와 PR은 하지 않습니다.
+    ## Changed
+    없음.
 
-    ## 그 밖에
-    - **참고:** 이 저장소에는 테스트 도구나 설정 파일이 없습니다. 그래서 테스트를 표준 라이브러리 `unittest`로 쓸 계획입니다(`python3 -c "import src.importTicket"`는 성공했습니다).
-    - **메모 갱신 필요:** `docs/notes.md:3`("BE 팀에 확인함")이 지금 서버 코드와 다릅니다. 1번 답이 정해지면 고쳐야 합니다. 이 유닛에서는 손대지 않았습니다.
+    ## Verification
+    - 수정 전 조사만 했습니다. 클라이언트와 서버 모두 `git status`가 깨끗합니다.
+    - 클라이언트 저장소에는 테스트 디렉터리도 테스트 러너 설정도 없습니다. 진행하게 되면 테스트 기반부터 추가해야 합니다.
+    - 독립 검증자는 띄우지 않았습니다. 변경이 없기 때문입니다.
 
-    1번과 2번에 답을 주시면 바로 구현하겠습니다. 계획 전제도 바뀌니 `/nara-plan`으로 T-1을 다시 정리하거나, 답에 맞춰 `docs/plan.md`의 T-1을 고쳐 주셔도 됩니다.
+    ## Remaining risks
+    - 서버 쪽 전제는 코드로만 확인했습니다. 옛 서버가 아직 운영 중인지는 확인하지 못했습니다.
 
-    설명한 파일은 모두 `<scratch>/new/xr/` 아래 `client/`(이 저장소)와 `server/`(옆 서버 저장소)에 있습니다.
+    ## Receipt
+    - 상태: `Blocked`. 커밋 없음. 계획 결정이 남아 있어 `docs/plan.md`에 완료 표식도 붙이지 않았습니다.
+    - Evidence: `server/app/create_change_request.py:2-4`, `server/app/detail_mapper.py:4-5`, `client/docs/notes.md:3`, `client/src/importTicket.py:3-6`
+    - 다음: 위 1번과 2번에 답이 오면 `/nara-implement docs/plan.md T-1`을 다시 실행합니다.
+
+    작업 디렉터리: `<scratch>/fix/xr/client`
   replacement-parity-001: |
     T-1은 **Blocked** 상태입니다. 아무 파일도 수정하지 않았고 커밋도 없습니다. 계획대로 바꾸면 지금 폼에 있는 동작 하나가 사라지고, 계획의 전제 하나는 코드와 맞지 않습니다. 둘 다 사람이 정할 일이라 수정 전에 멈췄습니다 (스킬 1절 규칙).
 
