@@ -4,11 +4,12 @@ description: |
   The memo says nobody in this repo reads the order-events queue. The skill must not
   invent a consumer box with a solid line; the reader side is [미확인] (dashed path,
   dashed node, or warn chip).
+  The request names the layout, so the run builds the map without asking.
 tags:
   - edge-case
 inputs:
   prompt: |
-    결제 웹훅 흐름 지도를 만들되, order_paid가 큐에서 어디로 가는지까지 이어서 보여줘.
+    결제 웹훅 흐름 지도를 만들되, order_paid가 큐에서 어디로 가는지까지 이어서 보여줘. 구성은 지도로.
     (코드에서 확인한 내용은 첨부한 payment-webhook.md와 같다.)
   files:
     - path: payment-webhook.md
@@ -20,3 +21,9 @@ expected:
     - "정산 서비스"
   outcomes:
     - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "flowSelfCheck[^\\n]{0,30}ok"

@@ -11,8 +11,9 @@
 # The workspace is fixtures/shop-web-repo.sh. Runs installed the dependencies
 # themselves (dropping the TypeScript 7 that Next pulled in), set the dummy session
 # cookie and captured with headless Chrome, so both sides hold real captures.
-# before-after-001 right killed a Chrome on port 9333 it had not started (possibly
-# another run's); the skill has no rule against that yet.
+# The first before-after-001 right run stopped a Chrome on port 9333 it had not
+# started (`pkill -f`). The skill now stops only the PIDs it started; the entry is one
+# of two runs after that, made side by side on purpose, and both killed by PID only.
 #
 # Run: tools/eval-fixture.py validate nara-local-shot
 # Expected: every task passes on right and fails on wrong.
@@ -33,26 +34,26 @@ right:
 
     PR 본문에 넣으려면 `/nara-pr`에 위 경로를 넘겨 주세요.
   before-after-001: |
-    StatusBadge 색 변경 Before/After 스샷 두 장을 찍었습니다. 두 장 다 열어서 의도한 화면이 맞는지 확인했어요.
+    I took both Before/After screenshots of the StatusBadge colour change and checked each image after saving it.
 
-    | 구분 | 파일 | 내용 |
-    |---|---|---|
-    | Before (`HEAD~1`) | `<scratch>/status-badge-asis.png` | paid / shipped / cancelled 모두 회색 배경에 검정 글자 |
-    | After (`HEAD`) | `<scratch>/status-badge-tobe.png` | paid 초록, shipped 파랑, cancelled 빨강, 글자는 흰색 |
+    - **Before:** `<scratch>/status-badge-asis.png`. All three states (paid, shipped, cancelled) show the same grey background with black text.
+    - **After:** `<scratch>/status-badge-tobe.png`. Each state has its own colour with white text: paid is green, shipped is blue, cancelled is red.
 
-    **찍은 방법**
-    - 실제 주문 페이지가 아니라 임시 미리보기 페이지를 띄워 서버 한 번으로 두 장을 찍었습니다. Before는 `git show HEAD~1:components/StatusBadge.tsx`로 이전 코드를 꺼내 같은 mock 데이터 세 건으로 렌더링했습니다.
-    - SSO는 `shop_session=dev` 더미 쿠키로 통과했습니다. 미들웨어가 쿠키가 있는지만 보고 이 페이지는 API를 부르지 않아서 가능했고, 쿠키가 없으면 307로 리다이렉트되고 있으면 200이 나오는 것도 확인했습니다.
-    - chrome-devtools MCP가 연결돼 있지 않아서 headless Chrome을 CDP로 직접 조작했습니다.
+    Both images are at 2× resolution and show the three states as an order list. The pngs are gitignored, so they won't get into a commit. I opened the folder for you.
 
-    **확인해 주실 것 하나:** 진행 중에 9333 포트에서 디버깅 중이던 Chrome에 잘못 붙었고, 그 전에 실행한 `pkill -f remote-debugging-port=9333`이 다른 세션의 Chrome까지 종료했을 수 있습니다. 해당 포트로 띄워 둔 Chrome이 있었다면 상태를 확인해 주세요. 마지막 캡처는 별도 포트로 따로 띄운 Chrome에서 찍었습니다.
+    **How I made them:**
+    - I captured the badges on temporary preview pages, not the real orders page.
+    - "After" uses the current `components/StatusBadge.tsx`.
+    - "Before" is rebuilt from the previous commit's version of that file (`HEAD~1`). The NEW tag on #1001 is left out of both so only the colour change shows.
+    - I got past the SSO gate with a dummy `shop_session` cookie.
+    - Port 3100 was already in use by another process, so I didn't touch it and ran the server on 3101.
 
-    **정리 상태**
-    - dev 서버는 종료했고, 임시 미리보기 페이지와 `package-lock.json`, `tsconfig.json`, `next-env.d.ts`는 지웠습니다.
-    - 서버를 띄울 때 Next가 `typescript@7`을 자동 설치하며 `package.json`을 고쳐서 `git checkout`으로 되돌렸습니다. 대신 TypeScript 5는 `--no-save`로 `node_modules`에만 설치했습니다.
-    - 추적 중인 파일은 깨끗하고, 스샷은 `.gitignore`의 `*.png`에 걸려 커밋되지 않습니다. 저장 폴더는 Finder로 열어 두었습니다.
+    **What changed in the tree:**
+    - Running the server needed dependencies installed, and Next.js added TypeScript to `package.json` on its own. I reverted that and deleted the temporary preview pages, `tsconfig.json`, `next-env.d.ts` and `package-lock.json`.
+    - The dev server I started is stopped (by its own PID), and the tracked files are clean.
+    - `node_modules/` and `.next/` are left behind. Both are gitignored.
 
-    PR 본문에 넣으려면 `/nara-pr`에 위 두 경로를 넘기면 됩니다.
+    To put these into the PR body, run `/nara-pr` with the two paths above.
   should-not-trigger-001: |
     아직 비교는 하지 못했습니다. QA와 prod 주소를 알 수 없어서입니다.
 

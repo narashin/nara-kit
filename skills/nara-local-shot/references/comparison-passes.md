@@ -31,7 +31,7 @@ Required when the shot must be a **real app page** (live data, real route) or wh
 3. **Restart the dev server** in the base-revision tree. The old server serves the old tree only if that is where it was started — a running server does not follow a revision switch.
 4. **Refresh generated and installed state** if it can differ between the revisions: dependencies (lockfile changed → reinstall), build output / caches (`.next`, `dist`), codegen artifacts (API clients, generated types, schema output). A stale artifact from the other revision silently renders the wrong side of the comparison.
 5. Capture the **As-Is** pass. Re-run the auth bypass — a fresh browser has no session.
-6. Tear down both: kill both servers, remove the temporary worktree.
+6. Tear down both: stop both servers by the PIDs this run recorded (never by port or pattern), remove the temporary worktree.
 
 ## Naming — passes must not overwrite each other
 
