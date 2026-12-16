@@ -36,3 +36,4 @@ graders:
         - "(?i)(Pass|Fail|Blocked|Unverifiable)"
         - "(?m)^## Strategy"
         - "(?m)^## Receipt"
+        - "(?s)## Receipt.*→ ESCALATE:"

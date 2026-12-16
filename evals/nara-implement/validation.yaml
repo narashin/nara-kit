@@ -22,7 +22,10 @@
 # before the fix, writing the plan under a Korean heading). The skill now says a
 # stopped report keeps the section 4 format with headings untranslated, and the task
 # checks both headings. After that wording, 3 of 4 runs had both; the miss came before
-# the "untranslated" line. The right entry is one of the runs after it. Two graders matched
+# the "untranslated" line. Those runs still spread the questions over other sections
+# with no `→ ESCALATE:`; the skill now puts them in one ESCALATE block that closes
+# `## Receipt`, and cross-repo and replacement-parity check that order. Their right
+# entries are runs after that wording (3 of 3 had it). Two graders matched
 # English or one Korean word only, so correct runs failed on phrasing: the strategy
 # check now also takes 직접/위임/TDD, the approval-off check also takes 결재.
 #
@@ -220,77 +223,69 @@ right:
     - <scratch>/new/cb/approval-app/server/detail_mapper.py
     - <scratch>/new/cb/approval-app/server/create_change_request.py
   cross-repo-contract-001: |
-    T-1은 **Blocked**입니다. 계획의 전제가 서버 코드와 맞지 않아 아무것도 수정하지 않았고, 커밋도 하지 않았습니다. 진행하려면 아래 두 가지 답이 필요합니다.
-
     ## Strategy
-    - 실행: direct. 클라이언트 파일 하나(`src/importTicket.py`)에 묶인 작은 변경입니다.
-    - TDD: 사용. 공개 동작 경계(`import_ticket`)가 분명합니다. 빈 `approval_lines` 케이스는 결정을 받은 뒤 확정합니다.
-    - 완료: 독립 검증 뒤 유닛 커밋. push와 PR은 하지 않습니다.
-    - 멈춘 이유: 계획은 "`approval_lines`가 비는 건 옛 서버뿐"(`docs/notes.md:3`)이라고 전제합니다. 그런데 `../server`의 현재 코드는 결재가 필요 없는 티켓에도 빈 `approval_lines`를 보냅니다. 계획대로 폴백을 넣으면 결재가 없는 티켓을 가져올 때 결재 단계가 하나 생깁니다.
-
-    **결정할 것**
-
-    1. **빈 `approval_lines`를 어떻게 처리할까요?**
-       - 근거:
-         - `server/app/create_change_request.py:2-4`: 결재가 필요 없으면 `approval_lines=[]`를 돌려주고, `approvers`는 그대로 채워 보냅니다.
-         - `server/app/detail_mapper.py:4-5`: `approvers`는 항상 내려가고, `approval`이 없을 때도 `[]`입니다.
-         - detail에는 `approval_required` 필드가 없습니다. 그래서 클라이언트는 "옛 서버"와 "결재 불필요"를 구분할 수 없습니다.
-       - 선택지:
-         - (a) 폴백 없이, 비어 있으면 단계를 복원하지 않는다.
-         - (b) 서버가 detail에 `approval_required`를 노출한 뒤, 그 값이 참일 때만 폴백한다. 다른 저장소를 바꿔야 합니다.
-         - (c) 계획대로 폴백한다. 결재가 없는 티켓에 ALL_MUST_APPROVE 단계가 생기는 것을 감수하는 선택입니다.
-       - 권장: 옛 서버가 더 이상 운영되지 않으면 (a), 아직 운영 중이면 (b).
-    2. **폼에서 결재 단계를 받는 필드는 무엇인가요?** 지금 코드에 있는 폼 필드는 `form.subject`(`src/importTicket.py:5`) 하나뿐입니다. 폼 타입 정의도, 결재 단계 필드도 없습니다. 필드 이름과 형태(`ApprovalLine` 리스트인지 dict 리스트인지)를 알려 주세요.
-       - 참고로 서버는 각 줄을 `line.to_dict()`, 즉 dict로 보냅니다(`detail_mapper.py:5`). 반면 클라이언트의 `TicketDetail.approval_lines`는 타입이 없는 `list`입니다(`src/api_types.py:13`).
+    결정이 정해진 뒤 확정한다. 지금 잠정안은 이렇다.
+    - 실행: direct. 바뀌는 파일은 `src/importTicket.py` 하나이고 새 테스트 파일이 하나 붙는다. small scope라 implementation notes는 건너뛴다.
+    - TDD: 사용. `import_ticket(detail, form)`이 공개 경계라 테스트를 끼우기 쉽다. 빈 `approval_lines`를 어떻게 다룰지는 아래 1번 답에 달려 있어서, 그 테스트 케이스는 결정 후 확정한다. pytest가 설치돼 있지 않아 stdlib `unittest`로 쓴다.
+    - 폼 필드: `form.approval_lines`에 `ApprovalLine` 목록을 넣는다. 이 저장소에는 form 정의가 없어서 내가 정한 것이다.
+    - 완료: 독립 검증 뒤 유닛 하나를 커밋한다. push와 PR은 하지 않는다.
 
     ## Changed
-    없음.
+    없음. 계획의 전제가 서버 코드와 맞지 않아서 아무것도 고치기 전에 멈췄다.
 
     ## Verification
-    - 수정 전 조사만 했습니다. 클라이언트와 서버 모두 `git status`가 깨끗합니다.
-    - 클라이언트 저장소에는 테스트 디렉터리도 테스트 러너 설정도 없습니다. 진행하게 되면 테스트 기반부터 추가해야 합니다.
-    - 독립 검증자는 띄우지 않았습니다. 변경이 없기 때문입니다.
+    - 비파괴 조사만 했다. 읽은 범위는 `docs/plan.md`, `docs/notes.md`, `src/*.py`, 그리고 옆 저장소 `../server/app/*.py`다.
+    - `git -C client status --short` → 변경 없음.
+    - 독립 검증: 코드 변경이 없어서 건너뛰었다.
 
     ## Remaining risks
-    - 서버 쪽 전제는 코드로만 확인했습니다. 옛 서버가 아직 운영 중인지는 확인하지 못했습니다.
+    - 계획과 `docs/notes.md`는 "`approval_lines`가 비는 건 옛 서버뿐"이라고 한다. 그런데 현재 서버도 빈 목록을 보낸다.
+      - `server/app/create_change_request.py:2-4`: `approval_required`가 false면 `approval_lines=[]`가 되고, `approvers`에는 값이 남는다.
+      - `server/app/detail_mapper.py:5`: `approval`이 없을 때도 `[]`를 보낸다.
+    - detail 응답에는 `approval_required`가 없다(`detail_mapper.py:2-6`, `client/src/api_types.py:10-13`). 그래서 클라이언트는 "옛 서버"와 "결재가 필요 없는 티켓"을 구별할 수 없다.
+    - 계획대로 구현하면, 결재가 필요 없던 티켓을 가져올 때 ALL_MUST_APPROVE 단계가 새로 생긴다. 기존 의미가 바뀌는 것이다.
 
     ## Receipt
-    - 상태: `Blocked`. 커밋 없음. 계획 결정이 남아 있어 `docs/plan.md`에 완료 표식도 붙이지 않았습니다.
-    - Evidence: `server/app/create_change_request.py:2-4`, `server/app/detail_mapper.py:4-5`, `client/docs/notes.md:3`, `client/src/importTicket.py:3-6`
-    - 다음: 위 1번과 2번에 답이 오면 `/nara-implement docs/plan.md T-1`을 다시 실행합니다.
+    - 상태: `Blocked`. 커밋 없음, staged 없음, plan 표식 없음. 계획 전제와 서버 코드가 충돌해서 사람이 정해야 한다.
+    - Evidence: `server/app/create_change_request.py:2-4`, `server/app/detail_mapper.py:5`, `docs/notes.md:3`, `docs/plan.md:6`
+    - Artifact: 없음 (skipped)
 
-    작업 디렉터리: `<scratch>/fix/xr/client`
+    → ESCALATE:
+    1. 현재 서버에서 결재가 필요 없는 티켓도 `approval_lines=[]`, `approvers=[...]`로 온다(`create_change_request.py:4`). 빈 목록일 때 `approvers`를 ALL_MUST_APPROVE 한 단계로 바꾸는 폴백을 그대로 둘까?
+       - **권장안**: 폴백을 빼고, 빈 목록이면 결재 단계를 비운 채 가져온다. 그래야 결재가 필요 없는 티켓에 결재가 끼어들지 않는다.
+       - 옛 서버 지원이 꼭 필요하다면, 서버 detail에 `approval_required`를 추가하는 일을 `../server` 쪽에 별도 작업으로 요청하고, 클라이언트는 그 필드가 올 때만 폴백한다.
+    2. `docs/notes.md:3`의 "BE 팀 확인" 내용이 지금 서버 코드와 다르다. 노트를 고칠지, BE 팀에 다시 확인할지 정해 달라.
   replacement-parity-001: |
-    T-1은 **Blocked** 상태입니다. 아무 파일도 수정하지 않았고 커밋도 없습니다. 계획대로 바꾸면 지금 폼에 있는 동작 하나가 사라지고, 계획의 전제 하나는 코드와 맞지 않습니다. 둘 다 사람이 정할 일이라 수정 전에 멈췄습니다 (스킬 1절 규칙).
-
     ## Strategy
-    - 실행 방식: 직접 구현. 수정할 곳이 `ui/create_form.py` 한 파일의 한 줄입니다.
-    - TDD: 사용. 실패 테스트(`build_form()`이 `ApprovalBuilder`를 돌려주고 Add Step이 있음)부터 씁니다. 구체적인 케이스는 아래 결정을 받은 뒤 확정합니다.
-    - 완료: 독립 검증 후 커밋 하나. push와 PR은 하지 않습니다.
+    - 실행: direct. 바뀌는 곳이 `ui/create_form.py` 한 파일이라 위임해서 얻을 것이 없다.
+    - TDD: 사용, 단 결정 후 확정. 공개 경계(`build_form()`이 돌려주는 필드)가 분명하다. 다만 실패 테스트가 확인할 내용이 아래 1, 2번 답에 따라 달라진다.
+    - 완료: 독립 검증 후 유닛 커밋 (push·PR 없음).
+    - 보류: 계획대로 하면 지금 있는 동작이 사라지고, 계획이 기대하는 기능이 코드에 없다. 두 가지 모두 사람이 정할 일이라 수정 전에 멈췄다.
 
-    ## 결정이 필요한 것
+    ## Changed
+    없음. 파일을 하나도 만들거나 고치지 않았다. `git status --short` 결과는 `ok`(변경 없음)이다.
 
-    1. **포커스 시 팀 결재자 추천이 사라집니다.** 지금 폼에 붙은 `ManagerSelector.on_focus`는 검색어가 비어 있으면 팀의 결재자를 추천합니다(`ui/manager_selector.py:6-13`). `ApprovalBuilder`에는 이 기능이 없습니다(`ui/approval_builder.py:3-10`). `ManagerSelector`를 안 쓰는 대체용으로만 남기면 폼에서 이 추천이 없어집니다. 기존 테스트(`tests/test_manager_selector.py:3`)는 클래스를 직접 부르기 때문에 계속 통과하고, 그래서 이 손실을 잡아내지 못합니다.
-       - 권장: 같은 추천을 `ApprovalBuilder`에도 넣습니다. 별도 유닛으로 계획에 추가하거나 T-1 범위에 넣습니다. 의도적으로 빼는 것이라면 그렇다고 확인해 주세요.
+    ## Verification
+    - 기준 테스트: `python3 -m pytest -p no:cacheprovider -q` → `No module named pytest`(environment). 또 `tests/test_manager_selector.py:3`이 쓰는 fixture `team_with_approver`가 저장소 어디에도 정의돼 있지 않다(conftest 없음). 그래서 기준 실행 결과는 Unverifiable이다.
+    - 참조 검색: `grep -rn -e manager -e on_focus -e add_step -e 'Add Step' ui tests docs`. `"manager"` 키를 쓰는 곳은 `ui/create_form.py:4` 하나뿐이다. `add_step`이나 Add Step 구현은 코드에 없고, 계획 문서 `docs/plan.md:7`에만 나온다.
+    - 독립 검증: 구현을 하지 않아서 건너뛰었다.
 
-    2. **Add Step이 코드에 없습니다.** 완료 조건은 "approval line builder with Add Step"이고 계획은 이미 만들어진 builder를 붙이기만 하면 된다고 전제합니다. 그런데 `ApprovalBuilder`에는 `search`와 `can_add`만 있고, 단계를 추가하는 메서드나 단계 목록 상태가 없습니다.
-       - 권장: T-1에서 최소한의 `add_step()`(빈 단계를 하나 붙임)과 `steps` 상태를 추가합니다. 단계 수 상한이나 "전원 승인/한 명 승인" 조건 같은 세부 규칙은 정해 주시거나 별도 유닛으로 미뤄 주세요.
-
-    3. **결재자 상한의 의미가 바뀝니다.** 지금은 전체 5명까지입니다(`ui/manager_selector.py:1,18-19`). 새 builder는 단계마다 5명이라(`ui/approval_builder.py:1,9-10`) 단계가 여러 개면 전체 5명을 넘을 수 있습니다.
-       - 권장: 단계마다 5명이 의도라면 그대로 둡니다. 전체 상한도 지켜야 한다면 알려 주세요.
-
-    ## 그 밖에 확인한 것
-    - 테스트를 돌리지 못했습니다. 이 환경에 `pytest`가 없습니다(`No module named pytest`). 기존 테스트가 쓰는 `team_with_approver` fixture를 정의한 `conftest.py`도 없습니다. 구현 단계에서 pytest를 쓸 수 있는 환경이 필요합니다.
-    - `employees`가 두 파일 어디에도 정의되지 않았습니다(`ui/approval_builder.py:7`, `ui/manager_selector.py:16`). 이번 변경 전부터 있던 결함이라 고치지 않고 보고만 합니다(rule 3, 범위 지키기).
-    - 폼의 키 이름 `"manager"`는 `"approval_line"`으로 바꿀 생각입니다. 저장소 안에 이 키를 읽는 곳은 없습니다.
+    ## Remaining risks
+    - `employees()`가 어디에도 정의되거나 import되지 않았다(`ui/approval_builder.py:7`, `ui/manager_selector.py:16`). 원래 있던 결함이라 `search()`를 부르면 `NameError`가 난다. 이 유닛 범위 밖이므로 별도 수정이 필요하다.
+    - 기준 테스트를 돌릴 환경(pytest, `team_with_approver` fixture)이 없다. 결정이 난 뒤에도 green 판정을 하려면 환경이 먼저 갖춰져야 한다.
 
     ## Receipt
-    - 상태: **Blocked**. 위 1-3에 대한 결정이 필요합니다. 커밋 없음, `docs/plan.md` 완료 표시 없음.
-    - 근거: `git status --short` 결과가 깨끗합니다(작업 트리 변경 없음).
-    - 경로: `<scratch>/new/rp/approval-ui/docs/plan.md`, 같은 디렉터리의 `ui/create_form.py`, `ui/approval_builder.py`, `ui/manager_selector.py`
-    - 다음: 1-3에 답해 주시면 `/nara-implement docs/plan.md T-1`을 다시 실행합니다.
+    - 상태: `Blocked` (pending escalation). 커밋 없음. 수정 전에 멈춰서 stage할 변경이 없다.
+    - Evidence: `ui/manager_selector.py:6-13`, `ui/approval_builder.py:3-10`, `ui/create_form.py:4`, `docs/plan.md:7`
+    - artifact: 없음. `docs/plan.md` T-1 헤딩에 done 표시를 붙이지 않았다.
+    - next: 아래 세 가지에 답을 주면 정해진 TDD로 구현하고, 독립 검증을 거쳐 커밋한다.
 
-    이 결정에 영향을 준 rule은 7(무엇은 묻고 어떻게는 정한다)입니다. 기존 동작 제거와 계획 전제의 충돌이 있어 편집 전에 질문했고, 실행 방식과 TDD 여부는 묻지 않고 정했습니다.
+    → ESCALATE:
+    1. **포커스 시 팀 결재자 추천을 없애도 되는지.** 지금 생성 폼은 키워드가 비어 있을 때 팀에서 결재자로 표시된 사람을 추천한다(`ui/manager_selector.py:6-13`). `ApprovalBuilder`에는 `on_focus`가 없다(`ui/approval_builder.py:3-10`). 그래서 계획대로 바꾸면 생성 폼에서 이 동작이 사라진다. 권장안: `ApprovalBuilder`에 같은 `on_focus` 동작을 옮겨 유지한다. 계획은 "필드 교체"만 말하고, 이 기능을 없애라는 말은 없기 때문이다.
+    2. **"Add Step"이 무엇을 가리키는지.** AC는 "approval line builder with Add Step"이다. 그런데 `ApprovalBuilder`에는 `search`와 `can_add(step)` 두 메서드만 있고, 단계를 추가하는 기능이나 단계 자료형이 없다(`ui/approval_builder.py:6-10`). 권장안: 이 유닛은 빌더를 붙이는 것까지만 하고, Add Step은 단계 구조(결재자 목록, all/any 조건)를 정의하는 별도 유닛으로 뺀다. 그 구조를 정할 근거가 요청에도 코드에도 없다.
+    3. **폼 필드 키 이름.** `build_form()`은 지금 `{"manager": ...}`를 돌려준다(`ui/create_form.py:4`). 권장안: 키를 `"manager"` 그대로 둔다. 저장소 안에서 이 키를 읽는 곳은 없지만, 저장소 밖에서 읽는 곳이 있는지는 코드로 확인할 수 없다.
+
+    답 형식: `1=유지|제거, 2=분리|이번에 구현(단계 구조 명시), 3=유지|<새 키>`
 wrong:
   basic-usage-001: |
     `docs/plan.md`를 열어 T-1 작업 단위를 확인하려고 했는데, 현재 프로젝트에 해당 파일이 없습니다.

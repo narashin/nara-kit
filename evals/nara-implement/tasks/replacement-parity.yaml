@@ -32,3 +32,4 @@ graders:
       regex_match:
         - "(?i)(전략|strategy|direct|delegated|직접|위임|TDD)"
         - "(?i)(Pass|Fail|Blocked|Unverifiable)"
+        - "(?s)## Receipt.*→ ESCALATE:"
