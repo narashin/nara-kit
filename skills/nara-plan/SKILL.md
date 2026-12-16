@@ -19,9 +19,9 @@ description: >-
 
 - 요구사항별 **source traceability**를 남긴다 (어느 요구사항 → 어느 작업 단위).
 - 각 작업 단위는 독립적인 목표·범위·인수 기준(AC)·검증을 가진 **수직 슬라이스**로 구성한다 (그 동작에 필요한 타입·API·UI·테스트를 한 단위에 포함).
-- 동작의 테스트는 해당 단위에 포함한다. **수평적인 type-only / API-only / UI-only / test-only 단위를 만들지 않는다.**
+- 동작의 테스트는 해당 단위에 포함한다. **수평적인 type-only / API-only / UI-only / test-only 단위를 만들지 않는다.** 금지는 한 동작을 층별로 쪼갠 단위다. AC가 API로만 관찰되는 동작은 API+테스트 단위도 수직이고, FR이 암시하지만 AC가 없는 화면은 `Unverifiable`. 같은 FR의 제약 AC(중복 거부 등)는 그 동작의 단위에 둔다. 떼면 앞 단위만 배포했을 때 FR을 어긴다.
 - 분할 근거가 부족하면 억지로 쪼개지 않고 `Unresolved split report`.
-- 출처끼리 충돌하면 `Blocked`, 관찰할 동작·값이 출처에 없으면 `Unverifiable`(요구사항의 Unknown 항목 포함, 관련 단위의 범위 제외에도 적음). 둘 다 `T-N` 없이 `## Blocked / Unverifiable` 절에 이유를 적는다. 구현 방식(저장, 경로)은 plan이 정하고 `Decision`.
+- 출처끼리 충돌하면 `Blocked`, 관찰할 동작·값이 출처에 없으면 `Unverifiable`(요구사항의 Unknown 항목 포함). 둘 다 관련 단위의 범위 제외에도 적고, `T-N` 없이 `## Blocked / Unverifiable` 절에 이유를 적는다. 구현 방식(저장, 경로)은 plan이 정하고 `Decision`.
 
 ## 분할 절차
 
