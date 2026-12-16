@@ -41,6 +41,7 @@ Final baseline review: {실행됨/스킵(수정 없음)} — 신규 발견 N건
 [BEH-001] {invariant 한 줄} (Round {N}, {fix_risk})
   📍 {path}::{symbol} ({lines})
   📝 {무엇을 어떻게 수정}
+  🔴 red: {수정 전 코드에서 실패한 명령과 출력} | 실행 증명 없음 ({이유})
   🔬 proof: {observed hunk} + {validation/테스트 결과}
 
 🔴 CRITICAL — 수동 수정 필요 (R2/R3, fix 실패, 또는 라운드 상한)

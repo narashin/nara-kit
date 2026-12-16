@@ -34,11 +34,16 @@ An entry becomes `verified` only when ALL hold:
    "Role separation") instead of ruling on it at the Verifier's.
 3. **Validated**: project validation commands (typecheck/lint/test) pass; for R1
    fixes, the reproducing/regression test passes (it must exist — see fix-policy).
+4. **Red-proven**: the ledger's `red` records the same command that now passes,
+   run on the unfixed code, with its failing output. A red with no command or no
+   failing output does not count. An entry with `red: 실행 증명 없음` can still be
+   `VERIFIED` for R0/R2, and the report shows it without a red; an R1 entry cannot.
 
 ```yaml
 BEH-001:
   claimed: 결제 실패 시 상태 복원
   observed-change: OrderService.completeOrder 126-139
+  red: PaymentFailureTest FAIL (expected FAILED, got COMPLETED)   # 수정 전 코드
   proof: validation pass + PaymentFailureTest PASS   # R1: 테스트 증거 필수
   result: VERIFIED | UNVERIFIED | MISMATCHED | DISPROVED
 ```
