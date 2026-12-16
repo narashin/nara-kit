@@ -57,6 +57,13 @@ costs tokens; false-negative routing costs coverage.
   otherwise `session`. Do not ask for it separately.
 - Dispatch all selected reviewers concurrently as parallel subagents (one batch),
   each with the model argument set to `$JUDGMENT_MODEL` (omitted when `session`).
+- **Wait for every return in the same turn.** Launch reviewers, the Judge, the Fixer
+  and the Verifier as blocking calls that still run side by side (Claude Code: all
+  Agent calls in one message with `run_in_background: false`; Codex: `spawn_agent`
+  for each, then `wait`). Never launch them in the background and end the turn to
+  wait for a notification: when this skill itself runs as a subagent, ending the turn
+  hands control back to its caller, the reviewers' results land in the caller's
+  session, and adjudication, fixing and verification never run.
   If the runtime rejects the name (Codex's `spawn_agent` fails with "Unknown model"
   and lists the names it accepts), do not substitute a different model: re-dispatch
   with the model argument omitted, record `session fallback (<rejected name>)` in the
