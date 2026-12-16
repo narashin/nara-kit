@@ -15,6 +15,12 @@
 # timed out, so the entry is the run's full report (its longest message). It found an
 # installed playwright Chromium and passed flowSelfCheck in a real browser.
 #
+# 2026-12-17: that note came from a disk-wide `find` for playwright-core that outlived
+# the report (2 of 3 edge runs ended on such a note). The skill now lists where to look
+# (`ls -d`, no `find`) and stops its browser by PID only; 4 of 4 runs after it ended on
+# the report, with no `find` or `pkill`. 3 of those 4 wrote the check as "통과했습니다"
+# rather than `ok`, so the check regex also takes 자체 검사 and 통과.
+#
 # Run: tools/eval-fixture.py validate nara-flow-map
 # Expected: every task passes on right and fails on wrong.
 right:

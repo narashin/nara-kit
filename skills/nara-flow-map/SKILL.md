@@ -60,7 +60,7 @@ description: >-
 
 사용자에게 보여 주기 전에 돌린다. 눈으로 훑어서 놓친 "선이 끊겼다", "빈칸이다"가 스크립트로는 바로 잡혔다.
 
-1. 헤드리스 브라우저로 `file://` 경로를 연다. 드라이버는 [드라이버 사다리](../nara-ui-diff/references/drivers.md)의 순서를 따른다(그 파일이 없으면 chrome-devtools MCP, 그다음 playwright MCP). 새 패키지는 설치하지 않는다. MCP가 없고 이미 설치된 playwright-core가 있으면 한 번 쓰는 스크립트로 돌려도 된다.
+1. 헤드리스 브라우저로 `file://` 경로를 연다. 드라이버는 [드라이버 사다리](../nara-ui-diff/references/drivers.md)의 순서를 따른다(그 파일이 없으면 chrome-devtools MCP, 그다음 playwright MCP). 새 패키지는 설치하지 않는다. MCP가 없고 이미 설치된 playwright-core가 있으면 한 번 쓰는 스크립트로 돌려도 된다. 찾는 곳은 작업 위치의 `node_modules`, `npm root -g`와 그 아래 패키지의 `node_modules`(`<root>/*/node_modules/playwright-core`), `~/.npm/_npx/*/node_modules`뿐이고 `ls -d`로 본다. `find`로 디스크를 뒤지지 않는다. 끝나지 않은 검색이 보고 뒤에 알림으로 돌아와 마지막 메시지를 짧은 메모로 바꿨다. 이 자리에 없으면 `Unverifiable`이다. 스크립트가 띄운 브라우저는 그 스크립트가 닫거나(`browser.close()`) 기록한 PID로만 끈다. 포트나 이름 패턴(`pkill -f`)으로 끄지 않는다. 같은 포트를 쓴 다른 실행의 브라우저까지 꺼진다.
 2. `await flowSelfCheck()`를 실행해 JSON을 받는다. 처음부터 끝까지 실제 재생, 단계마다 점프와 빠른 재구성 비교, 처음으로 되돌리기 비교, 선-상자 겹침, 선 끝 닿음, 카메라 잘림을 본다. 결과 키의 뜻은 엔진 계약에 있다.
 3. `ok: false`면 고치고 다시 돌린다. 세 번 돌려도 남으면 남은 항목을 그대로 보고하고 멈춘다.
 4. 마지막 단계에서 `전체 지도` 상태로 스크린샷을 찍어 직접 본다. 글자 겹침과 넘침은 검사가 못 본다. 이미지를 띄울 수 있는 터미널이면 사용자에게도 보여 준다.

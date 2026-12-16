@@ -26,4 +26,4 @@ graders:
     name: task_regex
     config:
       regex_match:
-        - "flowSelfCheck[^\\n]{0,30}ok"
+        - "(flowSelfCheck|자체 검사)[^\\n]{0,40}(ok|통과(했|해))"
