@@ -8,7 +8,7 @@ description: >-
 
 # figma-audit (시안 검수)
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 시안 프레임을 팀의 UI 가이드, 기획서, 그리고 시안 자기 자신과 대조해서 **어긋나는 곳만** 번호를 붙여 보고한다. 화면이 아직 없어도 된다. 코드와 실제 화면을 비교하는 일은 nara-ui-diff의 figma-diff 모드가 한다.
 

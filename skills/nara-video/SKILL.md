@@ -8,7 +8,7 @@ description: >-
 
 # Video
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 무엇이 있고 없는지는 모드 절차 전에 [준비 점검](#준비-점검-모든-모드의-첫-단계)이 한 번에 확인하고, 에이전트가 설치할 것과 사람이 설치할 것을 나눠 안내한다.
 

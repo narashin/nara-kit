@@ -6,7 +6,7 @@ description: >-
   DO NOT USE FOR: 전용 팩이 따로 있는 디자인시스템 화면 (그 팩 스킬을 쓸 것 — design-studio는 팩-agnostic 엔진), backend/API work, writing specs/RFCs (use nara-rfc), publishing to Confluence (use nara-publish-spec), non-visual tasks.
 ---
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 This skill is a **pack-agnostic design-studio engine** — it ships no design system of its own. Every product-specific detail (tokens, real components, navigation data, brand rules) comes from a **pack**, resolved via the bootstrap gate below before anything is built. Read `references/pack-contract.md` once at the start of a session to know what a pack provides and how it's consumed; pull in the resolved pack's own docs (its manifest, its `pack.md` if it ships one) as needed.
 

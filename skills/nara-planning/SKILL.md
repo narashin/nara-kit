@@ -8,7 +8,7 @@ description: >-
 
 # nara-planning: 기능 기획 묶음과 다음 단계
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 기능 하나의 기획 묶음 `docs/product/<slug>/`를 이 스킬만 쓴다. 묶음에는 PRD(`prd.md`), 근거 원장(`evidence.md`), 해당할 때만 정책(`policy.md`)·흐름(`flows.md`)·IA(`ia.md`), 그리고 요청할 때 만드는 파생 문서(화면 설계서 `screens.md`, 운영 개발 요청서 `ops-request.md`)가 있다. 다른 스킬은 묶음을 읽기만 한다. 상세 요구사항과 AC는 `nara-ac-draft`가 `docs/requirements.md`에 쓴다.
 

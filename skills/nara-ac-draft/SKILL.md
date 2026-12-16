@@ -8,7 +8,7 @@ description: >-
 
 # ac-draft: 요구사항 한 장
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 `docs/requirements.md` 하나를 쓴다. plan, gap, test-discover, browser-verify가 이 파일을 입력으로 읽는다. 입력에 따라 두 모드가 있고 산출물 경로와 `## Acceptance Criteria` 형식은 같다.
 

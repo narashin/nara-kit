@@ -8,7 +8,7 @@ description: >-
 
 # Flow Map
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 시스템 흐름 하나를 애니메이션 지도 HTML 한 장으로 만든다. 엔진은 [스타터](assets/flow-map.html)에 고정돼 있고, 매번 바뀌는 것은 데이터 블록(NODES, PATHS, VIEW, CH, STEPS)뿐이다. 데이터 형식, 동사, 구성안별 조합, 검사 결과의 뜻은 [엔진 계약](references/engine.md)에 있다. Step 3 전에 읽는다.
 
