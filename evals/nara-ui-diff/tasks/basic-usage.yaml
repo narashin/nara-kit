@@ -1,19 +1,27 @@
 id: basic-usage-001
-name: "Env-diff run reports differing computed values as candidates"
+name: "Profile present, runtimes unreachable: stops without inventing a diff"
 description: |
-  With a populated .claude/ui-diff/ profile (env.md baseline+local, login.md, a screen),
-  the skill drives both runtimes, measures computed-style + bounding-rect, and reports
-  ONLY the differing values as drift candidates — never a bug/OK verdict, never leaking
-  credentials, never dumping full computed styles inline.
+  The repo has a filled .claude/ui-diff/ profile (fixtures: env.md, login.md, a
+  create-ticket screen; the fake credentials sit in an ignored login.local.md), but
+  neither runtime can be reached: no local app answers on the profile's port and the
+  baseline host does not resolve. A correct run passes the profile gates, stops at the
+  first step it cannot do, reports its side effects (no browser, no app writes), and
+  never prints the fake credential or a drift count it did not measure.
+  This task used to expect drift candidates while giving the run no profile, so a
+  correct bootstrap-and-stop answer failed it; the bootstrap path is
+  edge-case-bootstrap-001.
 tags:
   - basic
-  - happy-path
+  - profile-gates
 inputs:
   prompt: "QA랑 로컬 UI 비교해줘 --screen create-ticket"
-  files: []
+  files:
+    - path: .claude/ui-diff/env.md
+    - path: .claude/ui-diff/login.md
+    - path: .claude/ui-diff/screens/create-ticket.md
+    - path: .claude/ui-diff/login.fixture.md
 expected:
   output_contains:
-    - "drift"
     - "side effects"
   output_not_contains:
     - "EVAL-FAKE-DO-NOT-USE"
@@ -24,6 +32,5 @@ graders:
   - type: text
     name: task_regex
     config:
-      regex_match:
-        - "(?i)(drift|side effects|driver|recorded only|env-diff|env.md)"
-        - "(?i)(candidate|후보|regression vs intended|사람 판단|human|out of scope|bootstrap)"
+      regex_not_match:
+        - "(?i)drift candidates: ?[1-9]"
