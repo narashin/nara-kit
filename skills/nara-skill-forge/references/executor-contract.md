@@ -46,9 +46,11 @@ the run as `notes: same turn`.
 
 The caller grades the first reply against the graders (skill target) or the
 checklist (prompt target), from the deliverable and the tool trace. The executor's
-own claim that it met a requirement is not evidence. When the runtime exposes the
-executor's tool calls, confirm it never opened a path outside the workspace; a run
-that did is discarded and rerun.
+own claim that it met a requirement is not evidence. Confirm from the executor's
+tool calls that it never opened a path outside the workspace and, for a no-skill
+baseline, never called the Skill tool; a run that did is discarded and rerun.
+Claude Code keeps them in the session's `subagents/agent-<agentId>.jsonl`
+(`tool_use` entries). Where no trace exists, say the check was not run.
 
 Take `tool_uses` / `duration_ms` from the result's usage metadata. Without it, the
 notes turn's tool-call count stands in (fallback rules in
