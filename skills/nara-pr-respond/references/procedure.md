@@ -113,7 +113,7 @@ IF valid but pre-existing and outside this PR (Phase 3 anchor attribution):
 - Confirm no regressions
 
 ### 5-4. Reply (post only after Reply CHECKPOINT approval)
-Inline reply via `gh api repos/{owner}/{repo}/pulls/{number}/comments/{id}/replies -f body="..."` — **draft first, post only what the user approved** (see Reply CHECKPOINT):
+Inline reply via `gh api repos/{owner}/{repo}/pulls/{number}/comments/{id}/replies -F body=@<file>` — **draft first, post only what the user approved** (see Reply CHECKPOINT). Write the approved text to a temp file outside the repo with the file-editing tool, or a heredoc with a quoted delimiter (`<<'EOF'`), and pass the file. Never put the body in a shell string (`-f body="..."`, `echo`, `printf`, an unquoted `<<EOF`): there a backticked identifier such as `` `fooBar` `` runs as a command and the posted text changes.
 
 ```
 Fixed. [one-line description of change]
@@ -162,7 +162,7 @@ The thread is resolved after the reply lands (Phase 7). The concern stays visibl
    | # | Step | Command | Done when |
    |---|------|---------|-----------|
    | a | Push the user's commit | `git push origin <head-ref>` | `git ls-remote origin refs/heads/<head-ref>` equals local `HEAD` |
-   | b | Post each approved reply | `gh api repos/{owner}/{repo}/pulls/{number}/comments/{id}/replies -f body=...` | read the thread back and see the exact body under your login |
+   | b | Post each approved reply | `gh api repos/{owner}/{repo}/pulls/{number}/comments/{id}/replies -F body=@<file>` | read the thread back and see the exact body under your login |
    | c | Resolve settled threads | `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -F t=<thread id>` | `isResolved: true` returned |
    | d | Re-request review | `gh pr edit {number} --add-reviewer <login>` | login appears in `reviewRequests` |
 

@@ -103,6 +103,8 @@ PR-plane lane 요약 4개 + trailing status. Judge 절차는 nara-code-review
 - 리뷰 완료 시 콘솔 응답은 output contract의 receipt (상세는 리포트 파일).
   초안 전체 표시는 사용자가 게시 의사를 밝힌 시점에 수행한다.
 - 게시 전 초안 전체를 사용자에게 표시 → finding ID 단위 승인 → 승인분만
-  `gh pr review --comment --body ...` 또는 inline (`gh api pulls/<n>/comments`).
+  [posting.md](posting.md)의 명령(`gh pr review <번호> --repo <owner/repo> --comment --body-file <파일>`)으로
+  리뷰 하나로 게시한다. 본문 파일은 저장소 밖 임시 경로에 쓰고, 셸 문자열로 넘기지 않는다.
+  큰따옴표 안의 백틱은 명령으로 실행돼 게시 문구가 바뀐다.
 - approve / request-changes는 절대 이 스킬이 실행하지 않는다.
 - 게시 실패(권한 등)는 `❌ 실패:` 블록으로 보고, 리포트는 유지.
