@@ -21,7 +21,7 @@ description: >-
 - 각 작업 단위는 독립적인 목표·범위·인수 기준(AC)·검증을 가진 **수직 슬라이스**로 구성한다 (그 동작에 필요한 타입·API·UI·테스트를 한 단위에 포함).
 - 동작의 테스트는 해당 단위에 포함한다. **수평적인 type-only / API-only / UI-only / test-only 단위를 만들지 않는다.**
 - 분할 근거가 부족하면 억지로 쪼개지 않고 `Unresolved split report`.
-- 출처끼리 충돌하면 `Blocked`, 어느 출처에도 값이 없으면 `Unverifiable`. 둘 다 `T-N` 없이 `## Blocked / Unverifiable` 절에 이유와 함께 적는다.
+- 출처끼리 충돌하면 `Blocked`, 어느 출처에도 값이 없으면 `Unverifiable`. 둘 다 `T-N` 없이 `## Blocked / Unverifiable` 절에 이유를 적는다.
 
 ## 분할 절차
 
@@ -42,4 +42,4 @@ description: >-
 
 ## 출력 (receipt)
 
-경로, 상태, 단위 수, 요구사항 추적, 의존성, 화면 AC 검증 주체(`nara-browser-verify`), `증거`, `미검증`, 미해결 분할 문제를 보고한다. 다음: `/nara-implement <T-N>`.
+경로, 상태, 단위 수, 요구사항 추적, 의존성, 화면 AC 검증 주체 `nara-browser-verify`, 증거, 미검증, 미해결 분할 문제. Blocked는 `→ ESCALATE:`. 다음: `/nara-implement <T-N>`.
