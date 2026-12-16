@@ -345,7 +345,7 @@ span.ins { color:var(--good); } span.del { color:var(--bad); }
 .ba figcaption { flex-basis:100%; text-align:center; font-size:13px; font-weight:650; }
 .tile { display:grid; justify-items:center; gap:4px; min-width:96px; color:var(--muted); } .tile.after { color:var(--accent); }
 .tile .when { font-size:11px; color:var(--muted); } .tile svg { width:84px; fill:none; stroke:currentColor; stroke-width:2; }
-.tile .val { font:600 14px/1.5 "SFMono-Regular",Menlo,monospace; text-align:center; overflow-wrap:anywhere; } .to { color:var(--muted); font-size:18px; }
+.tile .val { font-size:14px; font-weight:700; line-height:1.4; text-align:center; overflow-wrap:anywhere; } .to { color:var(--muted); font-size:18px; }
 .chapter { display:grid; grid-template-columns:minmax(0,36%) minmax(0,1fr); margin-top:16px; border:1px solid var(--line); border-radius:10px; scroll-margin-top:8px; }
 .narr { font-size:13px; line-height:1.625; letter-spacing:-.01em; padding:18px 22px 20px; position:sticky; top:0; align-self:start; max-height:100vh; overflow:auto; }
 .narr h2 { font-size:15px; font-weight:650; line-height:1.375; letter-spacing:-.02em; margin:0 0 3px; } .count { margin:0 0 12px; font-size:11px; color:var(--muted); }
