@@ -32,12 +32,15 @@ wandering.
 After the deliverable comes back, continue the same executor with one follow-up:
 
 ```
-Where did the instructions leave you guessing? For each: what you hit, what you
-chose, and the instruction wording that would have settled it. Also list any
-decision you redid and why, and the total number of tool calls you made.
+Which parts of the skill text did not cover this task? For each: the line or
+section, what was missing, what you did there, and the wording that would cover
+it. Also give the total number of tool calls you made and any step you ran more
+than once.
 ```
 
-These answers are the unclear points and discretionary fills Phase 4 ranks. They
+Ask about the text, not the executor's reasoning: a follow-up that asked what it
+guessed and why it redid a decision was stopped by a safety filter
+(`reasoning_extraction`) partway through 2 of about 20 answers. These answers are the unclear points and discretionary fills Phase 4 ranks. They
 never change the grade of the deliverable. When the runtime cannot continue an
 executor, append the same request to the dispatch as a plain closing line and record
 the run as `notes: same turn`.
