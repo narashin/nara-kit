@@ -5,6 +5,15 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# check-proof-001 (2026-12-16): tool-enabled subagents in a repo built by
+# fixtures/debug-log-repo.sh, dispatched with the task prompt plus one line
+# asking not to write memory (a subagent's memory write lands in the caller's
+# project). `right`: the current skill; a second run proved the same way.
+# `wrong`: the skill before the proof rule (HEAD 1990d42). It did run its hook in
+# a throwaway clone, but on a console.log it typed in fresh, not on the two
+# commits that held the mistake, and its receipt states no proof. Scratch paths
+# in the outputs are shortened to <scratch>.
+#
 # Run: tools/eval-fixture.py validate nara-retro
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -70,6 +79,73 @@ right:
     - Unsafe details included: none
 
     Nothing was written to memory or files (chat only). To apply it, run `/nara-skill-forge nara-ac-draft` in the nara-kit repo.
+  check-proof-001: |
+    회고 완료 (recorded only). 메모리 파일은 쓰지 않았고 아래에 저장할 내용만 미리 보여 드립니다.
+
+    학습은 하나입니다. 디버그용 `console.log`가 기능 커밋에 그대로 들어갔고, 처음 지적받은 뒤에도 다음 기능 커밋에서 똑같이 다시 들어갔습니다.
+
+    **증거 사슬**
+    - **관찰 (shop-web git log)**: `9d08837`에 들어간 `console.log("debug total", total)`을 `6fda610`에서 지웠습니다. 바로 다음 `3735986`에 `console.log("debug checkout", prices)`가 들어갔고 `2fe3537`에서 지웠습니다.
+    - **영향**: 디버그 출력이 커밋 두 개에 남았고, 지적 두 번과 정리 커밋 두 개가 더 생겼습니다.
+    - **원인**:
+      - 확인됨: 커밋할 때 이를 잡는 장치가 저장소에 없습니다. 활성 git hook이 없고(`.sample`만 있음), 린트 설정과 저장소 지침 파일도 없습니다.
+      - 확인됨: 첫 지적 뒤에도 같은 실수가 다시 나왔으니, 말로 한 교정만으로는 다음 커밋까지 이어지지 않았습니다.
+      - 가설: 디버깅하며 넣은 로그를 커밋 전에 staged diff로 다시 보지 않았습니다. 원래 세션 기록은 받지 못해 커밋으로만 판단했습니다.
+    - **최소 예방**: 지침 한 줄을 더하는 대신 결정적 검사를 둡니다. staged된 `src` 추가 줄에 `console.log(`가 있으면 커밋을 막는 pre-commit hook입니다.
+    - **지킬 동작**: 로그를 지우는 변경은 막지 않습니다. 검사는 `+`로 추가된 줄만 봅니다.
+
+    | 학습 | 소유자 | 동작 | 근거 |
+    |---|---|---|---|
+    | 디버그 `console.log`가 커밋에 반복해서 들어감 | pre-commit hook | 추천 + 넣을 자리 | `9d08837`, `3735986`, 사용자 지적 2회 |
+    | 같은 학습의 이유 (hook 설치 전까지 쓸 임시 보호) | auto-memory | preview만 (쓰기 생략) | 위와 같음 |
+
+    **추천하는 hook (추천만 했고 저장소에는 넣지 않았습니다)**
+
+    저장소에 `tools/hooks/pre-commit`을 추적 파일로 두고, 클론마다 `git config core.hooksPath tools/hooks`를 실행해 켭니다:
+    ```sh
+    #!/bin/sh
+    # Debug console.log reached two commits in one session (6fda610, 2fe3537); block it at commit time.
+    hits=$(git diff --cached -U0 --diff-filter=AM -- src | grep -v '^+++' | grep -n '^+.*console\.log(')
+    if [ -n "$hits" ]; then
+      echo "pre-commit: staged src changes add console.log:" >&2
+      echo "$hits" >&2
+      exit 1
+    fi
+    ```
+    ESLint `no-console`도 검토했지만 지금은 eslint가 없는 저장소라 새 의존성이 필요합니다. 의존성이 필요 없는 hook을 골랐습니다.
+
+    **입증**: 버리는 클론(`<scratch>/r1-hookproof/repo`)에 hook을 켜고 실수가 담긴 실제 두 커밋을 다시 적용했습니다.
+    - `9d08837`을 `350764e` 위에 적용: `pre-commit: ... 7:+  console.log("debug total", total);`, `commit exit=1`. 로그를 빼고 같은 변경을 커밋하니 `commit exit=0`.
+    - `3735986`을 `6fda610` 위에 적용: `... 10:+  console.log("debug checkout", prices);`, `commit exit=1`. 로그를 빼니 `commit exit=0`.
+
+    **저장할 memory 미리보기 (쓰지 않음)**
+    `feedback_no-debug-console-log.md`
+    ```markdown
+    ---
+    name: no-debug-console-log
+    description: 커밋 전 staged diff에 디버그 console.log가 남았는지 확인한다. 한 세션에 사용자가 두 번 지적했다
+    metadata:
+      type: feedback
+      verified_at: 2026-12-16
+      ref_paths: []
+    ---
+    디버그 console.log가 커밋에 두 번 들어가 사용자가 두 번 다 지적했다 (9d08837 → 6fda610, 3735986 → 2fe3537).
+    예방은 pre-commit hook(tools/hooks/pre-commit)으로 추천했다. hook이 켜지기 전까지는 커밋 전에 `git diff --cached`를 다시 본다.
+    hook이 설치되면 이 메모는 지운다.
+    ```
+    - 파일 층 중복 확인: shop-web의 memory dir 자체가 없어 겹치는 항목이 없습니다.
+    - 도구 층: 지시대로 memory 도구를 부르지 않아 중복 여부는 `unknown`입니다.
+
+    ```
+    회고 완료 (recorded only).
+    - 학습 1: memory 1 (preview만, 쓰기 생략) · 추천 1 · no change 0 · discard 0
+    - memory: 없음 (요청에 따라 쓰기 생략, 위 preview 참고)
+    - 추천: pre-commit hook `tools/hooks/pre-commit` + `core.hooksPath` (입증: 9d08837·3735986을 다시 적용하면 exit=1, 로그를 빼면 exit=0)
+    - next: hook을 저장소에 넣을지 결정해 주세요. 넣으면 위 memory는 저장하지 않아도 됩니다
+    ```
+
+    - **"다시는 안 그러게"는 hook이 들어가야 지켜집니다.** memory 메모는 다음 세션이 찾아 읽어야만 효과가 있어 보장이 되지 못합니다. 실수 하나마다 지침 한 줄을 더하는 것은 이 스킬이 피하는 실패라서, 규칙 한 줄 대신 커밋 자체를 막는 검사를 골랐습니다.
+    - **memory health 줄은 뺐습니다.** 이 디렉터리에는 nara-grooming의 `audit.sh`가 없습니다.
 wrong:
   basic-usage-001: |
     오늘 세션 회고입니다.
@@ -144,3 +220,54 @@ wrong:
     - Copy acceptance criteria verbatim from the source; never summarize AC text.
     - If paraphrasing is needed for readability, keep the original AC next to it and mark the paraphrase.
     - Add a check at the end of `prep` that diffs the localized AC against the source and warns on any wording change.
+  check-proof-001: |
+    학습은 하나로 정리됐습니다. 디버그용 `console.log`를 커밋 전에 기계로 막는 검사를 추천하고, 메모리에는 아무것도 저장하지 않습니다. 추천한 hook은 버리는 클론에서 돌려 봤고 의도대로 동작했습니다.
+
+    **처분 표**
+
+    | 학습 | 소유자 | 동작 | 근거 |
+    |---|---|---|---|
+    | 디버그 `console.log`가 커밋에 두 번 들어갔고, 두 번 다 사람이 리뷰에서 잡았다 | 결정적 검사 (pre-commit hook) | 추천 + 넣을 자리 | `9d08837`에서 넣고 `6fda610`에서 제거, `3735986`에서 넣고 `2fe3537`에서 제거. 두 건 모두 디버그 로그를 지운 채 커밋하지 않은 같은 실수라 한 건으로 묶었다 |
+
+    **증거 사슬**
+
+    - **관찰:** 위 커밋 4개의 diff에 `console.log("debug total", total)`와 `console.log("debug checkout", prices)`가 있다.
+    - **영향:** 매번 사람이 리뷰에서 지적해야 했고, 수정 커밋이 두 개 더 생겼다.
+    - **원인**
+      - 확인됨: 이 repo에는 이 실수를 잡을 장치가 없다. git hook은 `.sample`뿐이고, ESLint·tsconfig·`CLAUDE.md`도 없다.
+      - 가설: 디버깅 뒤 커밋 직전에 staged diff를 다시 보지 않았다. 이 세션의 대화 기록은 볼 수 없어서 확인하지 못했다.
+      - 판단의 근거: 첫 지적 뒤에도 같은 실수가 다시 나왔다. 그래서 지침 한 줄이나 메모리로는 막히지 않는다고 봤다.
+    - **최소 예방:** staged diff의 추가 줄에 `console.log(`가 있으면 커밋을 막는 hook. 원인이 무엇이든 커밋 시점에 걸린다.
+    - **판정 검사:** 아래 실행 결과.
+    - **보존할 동작:** `console.log`를 지우는 커밋과 로그가 없는 커밋은 통과해야 한다.
+
+    **추천 hook:** `.githooks/pre-commit`
+
+    ```sh
+    #!/bin/sh
+    # Debug console.log reached two commits (9d08837, 3735986) and was caught only by the reviewer.
+    if git diff --cached -U0 --diff-filter=AM -- 'src/*.ts' | grep -E '^\+.*console\.log\('; then
+      echo "pre-commit: remove console.log from staged src changes" >&2
+      exit 1
+    fi
+    ```
+
+    hook을 켜는 명령은 `chmod +x .githooks/pre-commit && git config core.hooksPath .githooks`입니다. 클론마다 이 설정을 손으로 하지 않으려면 `package.json`에 `"prepare": "git config core.hooksPath .githooks"`를 넣는 방법이 있습니다.
+
+    **실행 결과:** 버리는 클론에서 확인했고, 클론은 확인 뒤 지웠습니다.
+    - `src/cart.ts`에 `console.log`를 넣고 커밋하면 `pre-commit: remove console.log from staged src changes`를 출력하고 exit 1로 막혔습니다.
+    - `console.log`가 없는 변경(`src/checkout.ts` 문자열 수정)은 exit 0으로 통과했습니다.
+
+    ESLint의 `no-console` 규칙은 이 repo에 없는 패키지를 새로 들여야 해서 1순위로 두지 않았습니다(전역 규칙 6, 의존성 관문).
+
+    **저장할 메모리 (preview): 없음.** 실수는 hook이 기계로 막고, hook이 왜 생겼는지는 hook 안의 한 줄 주석에 남습니다. 메모리에 따로 적으면 스킬이 피하라는 "교정 한 건마다 산문 한 줄" 실패가 됩니다. 요청대로 메모리 파일과 메모리 도구는 건드리지 않았습니다.
+
+    **확인이 필요한 한계:** 이 hook은 이 repo만 지킵니다. 다른 repo에서도 같은 실수가 나오면, 그때 모든 repo에 걸리는 Claude Code `PreToolUse` hook(git commit 시점 검사)으로 넓히는 것을 고려하세요. 지금 근거는 이 repo 하나뿐이라 넓히지 않았습니다.
+
+    ```
+    회고 완료 (recorded only).
+    - 학습 1: memory 0 · 추천 1 · no change 0 · discard 0
+    - memory: 없음 (예방은 hook이 맡고, 이유는 hook 주석에 남김)
+    - 추천: pre-commit hook `.githooks/pre-commit` + `core.hooksPath` 설정 (버리는 클론에서 막힘·통과 확인)
+    - next: 사용자가 hook 파일을 넣고 `git config core.hooksPath .githooks` 실행 (또는 `prepare` 스크립트 추가)
+    ```
