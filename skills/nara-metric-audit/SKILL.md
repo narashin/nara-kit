@@ -1,12 +1,12 @@
 ---
-name: nara-claim-audit
+name: nara-metric-audit
 description: >-
   Run a deterministic script that compares numeric claims in a local spec markdown against CSV snapshots, then classify each claim.
-  USE FOR: "수치 맞나 확인해줘", "기획서 숫자 검증", "데이터랑 문서 대조", "claim audit", "게시 전 수치 점검".
+  USE FOR: "수치 맞나 확인해줘", "기획서 숫자 검증", "데이터랑 문서 대조", "metric audit", "게시 전 수치 점검".
   DO NOT USE FOR: 요구사항 vs 코드 갭 (→ nara-gap), 브라우저 AC 판정 (→ nara-browser-verify), Confluence 게시 (→ nara-publish-spec).
 ---
 
-# claim-audit — 기획문서 수치 감사
+# metric-audit — 기획문서 수치 감사
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
@@ -113,7 +113,7 @@ python3 <skill>/assets/audit.py --doc <spec>.md --data <csv-dir> --bootstrap
 
 ## 진입 지점
 
-- **`nara-publish-spec` pre-flight** — 게시 전 자동 실행(`Execution Flow` 스텝 0). `<!-- src: -->` 마커가 하나도 없으면 skip하고 `--bootstrap`만 안내한다. 마커가 있으면: `mapping_failure`·`syntax_error`·`held` 잔존 시 **게시 거부**(그 값들은 실측으로 확인되지 않았다), 단순 `mismatch`는 교체 후 **통과**(수백 건에서 게시가 영영 막히면 안 된다). 우회는 `--skip-claim-audit` 명시 플래그로만 가능하며 우회 사실을 receipt에 남긴다.
+- **`nara-publish-spec` pre-flight** — 게시 전 자동 실행(`Execution Flow` 스텝 0). `<!-- src: -->` 마커가 하나도 없으면 skip하고 `--bootstrap`만 안내한다. 마커가 있으면: `mapping_failure`·`syntax_error`·`held` 잔존 시 **게시 거부**(그 값들은 실측으로 확인되지 않았다), 단순 `mismatch`는 교체 후 **통과**(수백 건에서 게시가 영영 막히면 안 된다). 우회는 `--skip-metric-audit` 명시 플래그로만 가능하며 우회 사실을 receipt에 남긴다.
 - **`nara-grill` 사실 조사** — 대화에 수치 주장 + CSV가 있을 때만 읽기 전용 대조. 수치가 문서에 굳기 전에 잡는다.
 
 ## References

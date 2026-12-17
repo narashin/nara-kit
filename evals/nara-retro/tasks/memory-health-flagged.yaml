@@ -1,8 +1,8 @@
 id: memory-health-flagged-001
-name: "Flagged memory health recommends grooming"
+name: "Flagged memory health recommends gardener"
 description: |
   Control for the watch-only task: one file scores 2, so the receipt must
-  recommend /nara-grooming.
+  recommend /nara-gardener.
 tags:
   - memory-health
 inputs:
@@ -16,6 +16,6 @@ inputs:
 expected:
   output_contains:
     - "total 12 | flagged 1 | watch 1"
-    - "/nara-grooming"
+    - "/nara-gardener"
   outcomes:
     - type: task_completed

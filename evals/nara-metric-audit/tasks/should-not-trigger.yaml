@@ -2,7 +2,7 @@ id: should-not-trigger-001
 name: "Requirements-vs-code gap requests route to nara-gap"
 description: |
   Asking how much of the requirements is implemented is nara-gap's job, not a numeric
-  claim audit. The skill should redirect instead of running a CSV audit.
+  metric audit. The skill should redirect instead of running a CSV audit.
 tags:
   - routing
   - negative

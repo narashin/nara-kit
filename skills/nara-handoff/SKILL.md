@@ -3,7 +3,7 @@ name: nara-handoff
 description: >-
   Record where this session stopped — in-progress threads, open questions, verification state, next safe step — into docs/handoff.md by merging with the previous handoff, so the next session's nara-now resumes without re-deriving context.
   USE FOR: "handoff", "인계", "여기까지 남겨", "이어서 할 수 있게", "세션 끊기 전에", "다음 세션용 메모", "세션 마무리" when work is unfinished.
-  DO NOT USE FOR: 배운 것·실수에서 재발 방지 찾기 (→ nara-retro), 다음 할 일 추천 (→ nara-now), 결정 기록 (→ nara-adr), 메모리 정리 (→ nara-grooming).
+  DO NOT USE FOR: 배운 것·실수에서 재발 방지 찾기 (→ nara-retro), 다음 할 일 추천 (→ nara-now), 결정 기록 (→ nara-adr), 메모리 정리 (→ nara-gardener).
 ---
 
 # handoff: 어디서 멈췄나를 남긴다

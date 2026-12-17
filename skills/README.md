@@ -15,11 +15,11 @@
 | `nara-ac-draft` | Write `docs/requirements.md`: localize an external source keeping its AC verbatim, or draft US + Gherkin AC from a one-line intent / 외부 원본(Jira·Confluence·Figma·붙여 넣은 본문) 로컬화 또는 한 줄 의도 → US + Gherkin AC. 원본에 AC가 없을 때만 `[draft]`로 초안 |
 | `nara-grill` | Pressure-test an idea/design/plan — fact-first, every answerable decision per round (설계 탐색 단계) / 사실 조사 후 답할 수 있는 결정을 한 라운드에 묻고 의존 질문만 미룸 |
 | `nara-research` | Compare external prior art for one pending decision, or distill a source skill/repo into keep/adapt/omit (every source pinned to a revision) → `docs/research/*.md` / 결정 하나를 위한 외부 선행 사례 비교 또는 남의 스킬·repo 증류. 제안만, 적용은 skill-forge·adr |
-| `nara-planning` | Own one feature's planning bundle (`docs/product/<slug>/`: PRD, evidence ledger, decision log, conditional policy/flow/IA) and drive it by a coverage table; offers grill/ac-draft/claim-audit in-session on consent / 기능 기획 묶음 소유 + 커버리지 표로 다음 단계 안내·이어 가기 |
+| `nara-planning` | Own one feature's planning bundle (`docs/product/<slug>/`: PRD, evidence ledger, decision log, conditional policy/flow/IA) and drive it by a coverage table; offers grill/ac-draft/metric-audit in-session on consent / 기능 기획 묶음 소유 + 커버리지 표로 다음 단계 안내·이어 가기 |
 | `nara-plan` | Split a spec into independently verifiable vertical work units → `docs/plan.md` / 스펙을 독립 검증 가능한 수직 작업 단위로 분할 |
 | `nara-rfc` | Write RFC document in Korean Markdown / RFC 문서 작성 |
 | `nara-adr` | Architecture Decision Record / 아키텍처 결정 기록 |
-| `nara-claim-audit` | Audit numeric claims in a spec against CSV snapshots (script-owned, deterministic) / 기획서 수치 주장을 CSV와 대조 — 스크립트 소유·결정론 |
+| `nara-metric-audit` | Audit numeric claims in a spec against CSV snapshots (script-owned, deterministic) / 기획서 수치 주장을 CSV와 대조 — 스크립트 소유·결정론 |
 | `nara-publish-spec` | Publish spec to Confluence wiki / 스펙 → Confluence 게시 |
 
 ### 구현 / Build
@@ -95,7 +95,7 @@
 | `nara-now` | Session state assessment + next action / 세션 상황 판단 + 다음 행동 추천 |
 | `nara-handoff` | Record where the session stopped into `docs/handoff.md` (merge with the previous one; deleted when nothing is left) — read first by the next `nara-now` / 하다 만 일·열린 질문·검증 상태 인계 |
 | `nara-retro` | Session retrospective and skill-incident diagnosis: evidence chain per lesson, smallest prevention routed to its owner (memory write; checks/rules/skills/ADR suggest-only), redacted proposals for nara-kit itself / 세션 회고 + 스킬 장애 진단 → 재발 방지 처분 |
-| `nara-grooming` | Audit persistent instructions — memory, CLAUDE.md/rules, skills — for duplicates, conflicts and stale overrides; per-tier approval, backup before touching files outside git / 메모리·규칙·스킬의 중복·충돌·낡은 지침 감사 |
+| `nara-gardener` | Audit persistent instructions — memory, CLAUDE.md/rules, skills — for duplicates, conflicts and stale overrides; per-tier approval, backup before touching files outside git / 메모리·규칙·스킬의 중복·충돌·낡은 지침 감사 |
 | `nara-skill-forge` | Improve and harden skills or other agent-facing prompts via static check + eval graders (scenario checklist for prompts) + fresh-subagent execution — prompt method via [@mizchi](https://github.com/mizchi/skills/blob/main/empirical-prompt-tuning/SKILL.md) / 스킬·프롬프트 경험적 개선 |
 
 ### 연동·자동화 / Trackers & Scheduled

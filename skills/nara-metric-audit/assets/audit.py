@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""claim-audit — compare numeric claims in a spec document against CSV snapshots.
+"""metric-audit — compare numeric claims in a spec document against CSV snapshots.
 
 The whole point of this module is determinism. A large document can carry
 hundreds of numeric claims, so mismatches are corrected automatically; that is
@@ -716,7 +716,7 @@ def shutil_copy(src, dst):
 
 
 def render_text(report):
-    lines = ["# claim audit — %s" % os.path.basename(report.document), ""]
+    lines = ["# metric audit — %s" % os.path.basename(report.document), ""]
     for name in sorted(report.sources):
         lines.append("source: %s (mtime %s)" % (name, report.sources[name]["mtime"]))
     lines.append("")
@@ -746,7 +746,7 @@ def render_text(report):
 
 def render_apply(result, dry_run):
     verb = "예정" if dry_run else "완료"
-    lines = ["# claim audit — 자동 교체 %s" % verb, ""]
+    lines = ["# metric audit — 자동 교체 %s" % verb, ""]
     for line, old, new in result.changes:
         lines.append("- line %d: %s → %s" % (line, old, new))
     for line, claimed, measured, reason in result.holds:
@@ -795,7 +795,7 @@ def main(argv=None):
     if args.bootstrap:
         cards = fact_cards(args.data)
         candidates = extract_candidates(args.doc)
-        print("# claim audit — 마커 후보 (제안, 판정 아님)")
+        print("# metric audit — 마커 후보 (제안, 판정 아님)")
         print("")
         print("후보 %d건. 각 후보에 마커를 달면 이후 감사는 전자동." % len(candidates))
         print("")

@@ -1,11 +1,11 @@
-# Grader-validation table for nara-claim-audit.
+# Grader-validation table for nara-metric-audit.
 #
 # `right`: a fresh subagent running the current SKILL.md on each task prompt
 # (2026-10-16). `wrong`: observed behaviour -- a fresh subagent with no skill
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
-# Run: tools/eval-fixture.py validate nara-claim-audit
+# Run: tools/eval-fixture.py validate nara-metric-audit
 # Expected: every task passes on right and fails on wrong.
 right:
   basic-usage-001: |

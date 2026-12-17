@@ -1,4 +1,4 @@
-# nara-grooming 메모리 영역 — Tier 1 scoring + Tier 2 verify
+# nara-gardener 메모리 영역 — Tier 1 scoring + Tier 2 verify
 
 Two-tier audit. Tier 1 is a cheap bash prefilter (~0 tokens); only flagged files reach the expensive Tier 2 semantic pass. `bounded + cheap-first` — see memory `feedback-memory-event-driven-sweep`.
 

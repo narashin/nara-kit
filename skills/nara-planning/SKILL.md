@@ -1,7 +1,7 @@
 ---
 name: nara-planning
 description: >-
-  Own one feature's planning bundle (a folder under docs/product/: PRD, evidence ledger, decision log, conditional policy/flow/IA docs) and drive it by its coverage table. Each run picks the first open required item, does its own part, and offers the next skill (grill, ac-draft, claim-audit) to run in the same session on consent. Never invents interview results, numbers, policy, priorities, dates, or owners.
+  Own one feature's planning bundle (a folder under docs/product/: PRD, evidence ledger, decision log, conditional policy/flow/IA docs) and drive it by its coverage table. Each run picks the first open required item, does its own part, and offers the next skill (grill, ac-draft, metric-audit) to run in the same session on consent. Never invents interview results, numbers, policy, priorities, dates, or owners.
   USE FOR: "기획 시작", "기능 기획", "기획서 써줘", "요구사항 정의서", "스토리보드", "PRD 써줘", "기획 이어서", "인터뷰 정리", "근거 정리", "정책 정리", "권한·상태 전이 정리", "IA 정리", "KPI 정의", "planning".
   DO NOT USE FOR: 결정 하나만 찔러보기 (→ nara-grill), AC만 필요 (→ nara-ac-draft), 코드 작업 분할 (→ nara-plan), 기술 결정 문서 (→ nara-rfc, nara-adr), Confluence 게시 (→ nara-publish-spec).
 ---
@@ -25,7 +25,7 @@ description: >-
    | 사용자만 정할 선택이 남음 (범위, 기준값, 우선순위, 예외 처리 방식) | `nara-grill` | `confirmed` 결정을 결정 로그로. `pending`은 미결 유지 |
    | 대체·외부 의존 점검 칸이 미결 | `nara-grill` (integration-probes) | 표별 빈칸 수, 확정 칸은 [bundle-format](references/bundle-format.md#조건부-점검)의 자리로 |
    | 확정된 범위로 AC가 필요 | `nara-ac-draft` | `docs/requirements.md` 경로, AC 수, `[UNVERIFIED]` 수 |
-   | 근거 원장이나 문서에 `<!-- src: -->` 마커가 달린 수치가 있음 | `nara-claim-audit` | 판정별 건수, `mismatch`·`mapping_failure`는 미결로 |
+   | 근거 원장이나 문서에 `<!-- src: -->` 마커가 달린 수치가 있음 | `nara-metric-audit` | 판정별 건수, `mismatch`·`mapping_failure`는 미결로 |
    | 화면 후보 결정 | `nara-design-studio` | 산출물 경로, 고른 안 |
 
    근거가 **비어 있는 것**과 근거가 **다른 쪽을 가리키는 것**은 다르게 다룬다. 비어 있으면(문제의 근거, 기준선 데이터, 이해관계자 의견이 없음) 고를 선택이 아니라 모르는 사실이므로 grill로 보내지 않고 Core Rule 4대로 사용자가 직접 구해 올 것으로 안내한다. 반대로 새 근거가 PRD의 문제 정의와 어긋나거나 다른 문제를 가리키면, 문제를 그대로 둘지 바꿀지 넓힐지는 지금 고를 수 있는 선택이다. 이때는 무엇이 어떻게 어긋나는지 설명하고 그 선택을 grill로 먼저 묻는다. 데이터를 기다리는 것보다 지금 내릴 수 있는 결정을 앞에 둔다. 대체·외부 의존 점검 칸은 비어 있어도 grill로 보낸다. 그 표는 대부분 코드에서 찾는 사실이라 사용자에게 구해 오라고 할 일이 아니다.
@@ -56,7 +56,7 @@ description: >-
 
 1. **묶음 찾기**: 위 인자 규칙. `docs/product/<slug>/`가 있으면 `prd.md` frontmatter와 커버리지 표를 읽는다. 대화에 `nara-grill` Receipt나 다른 스킬 결과가 있으면 기록할 입력으로 잡는다. 표에 공유 기획서 게시 칸이 없으면 만든다([bundle-format](references/bundle-format.md#조건부-점검): 설정 파일이 정하고 없으면 묻는다).
 2. **현재 동작 조사** (묶음을 새로 만들 때, 근거 원장에 코드 항목이 없을 때, 관련 코드가 바뀌었을 때, 표에 대체·외부 의존 점검 칸이 없을 때): 기능이 건드릴 코드를 읽고 지금 어떻게 동작하는지와 기획이 부딪칠 위험을 근거 원장에 `코드` 항목으로 `경로:라인`과 함께 쓴다. 위험은 이런 것을 본다: 데이터가 저장되는지, 같은 요청이 두 번 오면 어떻게 되는지, 권한 검사가 어디 있는지, 실패와 재시도가 어떻게 처리되는지, 상태값이 무엇인지. 찾은 위험은 결정이 아니라 열린 질문이나 가정으로 올린다. 저장소에 관련 코드가 없으면 그 사실을 한 줄로 적는다. 기능이 기존 구현을 대체하거나 새 외부 플랫폼에 기대면 점검 칸을 `미결`로, 아니면 `해당 없음(사유)`로 둔다. 칸이 없던 묶음이면 칸을 만들고 receipt에 알린다.
-3. **기록**: 이번 입력을 소유 파일에 쓴다. 근거는 `evidence.md`, 결정은 `prd.md` 결정 로그, 정책·흐름·IA는 조건부 문서. 조건부 문서는 [bundle-format](references/bundle-format.md#조건부-문서)의 조건이 맞고 확정된 규칙이나 코드로 확인한 현재 동작이 하나라도 있을 때 만든다. 조건은 맞는데 쓸 규칙이 없으면 표에 `미결 (조건 충족, 확정 규칙 없음)`, 조건이 안 맞으면 `해당 없음(사유)`. CSV에서 온 수치를 원장에 쓸 때는 `nara-claim-audit` 마커(`<!-- src: <file>.csv | <집계> -->`)를 같이 단다.
+3. **기록**: 이번 입력을 소유 파일에 쓴다. 근거는 `evidence.md`, 결정은 `prd.md` 결정 로그, 정책·흐름·IA는 조건부 문서. 조건부 문서는 [bundle-format](references/bundle-format.md#조건부-문서)의 조건이 맞고 확정된 규칙이나 코드로 확인한 현재 동작이 하나라도 있을 때 만든다. 조건은 맞는데 쓸 규칙이 없으면 표에 `미결 (조건 충족, 확정 규칙 없음)`, 조건이 안 맞으면 `해당 없음(사유)`. CSV에서 온 수치를 원장에 쓸 때는 `nara-metric-audit` 마커(`<!-- src: <file>.csv | <집계> -->`)를 같이 단다.
 4. **정합성 점검**: 두 가지를 본다.
    - **같은 사실이 문서마다 다르게 적혔는지 대조한다.** PRD, 정책, 흐름, IA, 근거 원장, `docs/requirements.md`의 인수 기준, 그리고 코드에서 기준값(금액, 기간, 횟수), 기준의 대상(주문 금액인지 환불 금액인지 같은 것), 역할과 권한, 상태 이름과 전이, 화면 이름과 진입 경로를 하나씩 맞춰 본다. 예: 인수 기준은 "3만 원 이상 결제하면 쿠폰 지급", 정책은 "상품 금액 3만 원 이상이면 지급"이면 할인이나 배송비에 따라 결과가 달라지므로 다르다. 문서에 이미 있다고 적힌 화면이나 데이터가 코드에 없는 것도 어긋남이다. 어긋남을 찾으면 어느 쪽이 맞는지 고르지 않는다. 두 문장과 위치를 나란히 보여 주고, 어느 쪽이 맞는지를 사용자가 고를 결정으로 올린다. 어긋난 채로 쌓으면 다 고쳐야 하므로 이 결정을 다른 미결보다 먼저 묻는다.
    - **내용끼리 이어지는지 본다.** 목표의 KPI가 가치 제안의 "달라진 뒤"를 재는지(KPI를 건너뛰었으면 보지 않는다), 범위의 기능이 가치 제안의 "어떻게"를 실현하는지, 정책 규칙마다 인수 기준이 있는지, 근거가 PRD의 문제 정의를 실제로 뒷받침하는지.

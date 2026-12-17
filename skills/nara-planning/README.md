@@ -2,7 +2,7 @@
 
 > 사람용 문서. Claude는 런타임에 이 파일을 읽지 않음 (SKILL.md + references만 로드). 호출·용도 안내.
 
-Own one feature's planning bundle (a folder under docs/product/: PRD, evidence ledger, decision log, conditional policy/flow/IA docs) and drive it by its coverage table. Each run picks the first open required item, does its own part, and offers the next skill (grill, ac-draft, claim-audit) to run in the same session on consent. Never invents interview results, numbers, policy, priorities, dates, or owners.
+Own one feature's planning bundle (a folder under docs/product/: PRD, evidence ledger, decision log, conditional policy/flow/IA docs) and drive it by its coverage table. Each run picks the first open required item, does its own part, and offers the next skill (grill, ac-draft, metric-audit) to run in the same session on consent. Never invents interview results, numbers, policy, priorities, dates, or owners.
 
 ## 호출
 

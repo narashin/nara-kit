@@ -3,7 +3,7 @@ name: nara-retro
 description: >-
   Look back at how a session went or why a skill misbehaved: tie each lesson to observed evidence, separate confirmed causes from guesses, and route the smallest prevention to its owner — write memory directly (with preview), recommend a test/lint/script, CLAUDE.md rule, skill fix, hook or ADR, or conclude no change. A nara-kit skill failure becomes a redacted improvement proposal.
   USE FOR: "retro", "회고", "세션 회고", "오늘 배운 것", "이거 어디 저장", "왜 또 틀렸지", "재발 방지", "이 스킬 불편했어", "nara-kit 개선 피드백", "스킬로 만들까", "결정 기록할 거 있나".
-  DO NOT USE FOR: 하다 만 일·열린 질문 인계 (→ nara-handoff), 기존 규칙·메모리 중복·충돌 감사 (→ nara-grooming), 스킬 개선 실행 (→ nara-skill-forge), 코드 리뷰 (→ nara-code-review), 아키텍처 결정 문서 작성 (→ nara-adr).
+  DO NOT USE FOR: 하다 만 일·열린 질문 인계 (→ nara-handoff), 기존 규칙·메모리 중복·충돌 감사 (→ nara-gardener), 스킬 개선 실행 (→ nara-skill-forge), 코드 리뷰 (→ nara-code-review), 아키텍처 결정 문서 작성 (→ nara-adr).
 ---
 
 # retro: 무엇을 배웠고 무엇을 바꿔야 하나
@@ -59,7 +59,7 @@ description: >-
 | 아키텍처 결정 (대안 비교·구조 변경·외부 제약) | ADR | 추천 → `/nara-adr` |
 | 반복되는 절차 | skill | 추천 → `skill-development`(신규) · `/nara-skill-forge`(개선) |
 | lifecycle 자동화 ("매번 X 하면 Y") | hook | 추천 → `hook-development` |
-| 기존 규칙·메모리와 겹치거나 충돌 | 기존 항목 | 추천 → `/nara-grooming` |
+| 기존 규칙·메모리와 겹치거나 충돌 | 기존 항목 | 추천 → `/nara-gardener` |
 | 하다 만 일, 답 없이 남은 질문 | handoff | 추천 → `/nara-handoff` |
 | 이미 충분함, 일회성, 근거 없음, 코드·문서에 이미 있음 | **no change / discard** | 사유 한 줄 |
 
@@ -76,7 +76,7 @@ skill 추천은 **절차형이면서 반복**일 때만 낸다. 두 lane에 걸�
 - **evidence 필수**: 본문에 세션에서 실제로 관찰한 근거(파일, 커밋, 사용자 발언)를 적는다.
 - **frontmatter**: memory 도구·디렉터리 컨벤션을 따른다. 최소 셋은 `name`, `description`, `metadata.type`, `metadata.verified_at`, `metadata.ref_paths`. `ref_paths`는 코드에 묶인 항목만 repo 상대 경로로, user·feedback은 `[]`.
 - 🔴 **CHECKPOINT: write 전 preview.** create·update할 전문이나 diff를 먼저 보여 준다. 승인 대기는 아니다.
-- write 뒤 메모리 건강 점수만 읽는다(고치지 않는다). `nara-grooming`의 `scripts/audit.sh`가 있으면 memory 대상 repo에서 `bash <nara-grooming>/scripts/audit.sh --summary <memory dir>`를 돌려 첫 줄을 receipt에 적고, flagged가 있으면 `/nara-grooming`을 권한다. 파일 하나만 받는 형식(`audit.sh <memory_file>`)으로 디렉터리 전체를 세지 않는다. 스크립트가 없으면 그 줄을 생략한다.
+- write 뒤 메모리 건강 점수만 읽는다(고치지 않는다). `nara-gardener`의 `scripts/audit.sh`가 있으면 memory 대상 repo에서 `bash <nara-gardener>/scripts/audit.sh --summary <memory dir>`를 돌려 첫 줄을 receipt에 적고, flagged가 있으면 `/nara-gardener`을 권한다. 파일 하나만 받는 형식(`audit.sh <memory_file>`)으로 디렉터리 전체를 세지 않는다. 스크립트가 없으면 그 줄을 생략한다.
 
 ## skill-incident 모드
 

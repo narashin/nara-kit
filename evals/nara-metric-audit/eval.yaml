@@ -1,6 +1,6 @@
-name: nara-claim-audit-eval
+name: nara-metric-audit-eval
 description: Evaluation suite for numeric claim auditing against CSV snapshots.
-skill: nara-claim-audit
+skill: nara-metric-audit
 version: "1.0"
 graders:
   - type: code

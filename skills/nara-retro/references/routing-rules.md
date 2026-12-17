@@ -30,7 +30,7 @@
 | memory dir / 타 repo `CLAUDE.md` grep 불가 | `duplicate_status: unknown` 표시 | CREATE/UPDATE 결정을 사용자 확인으로 위임 (단정 금지) |
 | memory MCP 도구 검색 0건 | 더 짧은 명사 키워드로 재시도 | `duplicate_status: unknown` 표시 → CREATE/UPDATE를 사용자 확인으로 위임 (0건을 부재로 단정 금지) |
 | memory MCP 도구 미설치·호출 실패 | dual-store skip, 파일 층만 write | receipt에 `store: file-only (<사유>)` 명시 — 조용히 넘어가지 않음 |
-| `audit.sh` 부재(부분 설치)·`jq`/`git` 없음 | health check skip | receipt에서 그 줄 생략. 실패가 아니다. retro는 grooming에 의존하지 않는다 |
+| `audit.sh` 부재(부분 설치)·`jq`/`git` 없음 | health check skip | receipt에서 그 줄 생략. 실패가 아니다. retro는 gardener에 의존하지 않는다 |
 | 학습에 세션 근거(파일·커밋·발언) 못 댐 | 해당 후보 discard | 사유를 라우팅 표 `근거` 열에 명시 |
 | 외부 스킬(`skill-development`·`hook-development`) 부재 | 수동 fallback 안내 (CLAUDE.md "When Adding a New Skill") | 추천 lane 유지. retro가 대신 만들지 않는다 |
 | 하다 만 일·열린 질문이 보임 | 쓰지 않음 | receipt에 `handoff 후보` 한 줄 → `/nara-handoff` |

@@ -1,12 +1,12 @@
 ---
-name: nara-grooming
+name: nara-gardener
 description: >-
   Audit persistent instructions — auto-memory, CLAUDE.md/AGENTS.md and rules files, installed or repo skills — for duplication, conflict, staleness, and stale overrides that explain a behavior the user just corrected. Report first; fix, archive or move only on per-tier approval, with a durable backup before touching files outside git.
-  USE FOR: "grooming", "메모리 감사", "메모리 점검", "stale memory", "규칙 정리", "CLAUDE.md 중복", "규칙끼리 충돌", "왜 옛날 규칙대로 했지", "스킬 지침 낡았나", "안 쓰는 스킬", memory-audit, after a breaking rename / skill add-remove / migration.
+  USE FOR: "gardener", "메모리 감사", "메모리 점검", "stale memory", "규칙 정리", "CLAUDE.md 중복", "규칙끼리 충돌", "왜 옛날 규칙대로 했지", "스킬 지침 낡았나", "안 쓰는 스킬", memory-audit, after a breaking rename / skill add-remove / migration.
   DO NOT USE FOR: 새 메모리 쓰기 (→ nara-retro), 세션 회고·재발 방지 (→ nara-retro), 스킬 개선 실행 (→ nara-skill-forge), 영구 삭제 (수동 rm), 일반 코드 정리.
 ---
 
-# grooming: 오래 남는 지침을 감사한다
+# gardener: 오래 남는 지침을 감사한다
 
 > 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
 
@@ -62,7 +62,7 @@ git 명령의 다른 오류, 깨진 링크, 없는 경로는 T1·T2가 아니라
 🔴 **CHECKPOINT**: 처분 표 전체를 한 번 보여 준 뒤, 비어 있지 않은 다음 등급 하나(T1 → T2 → T3)만 승인을 받는다. 앞 등급을 고치면 뒤 등급의 근거가 바뀔 수 있어 묶어서 묻지 않는다. T3는 기본이 정확한 패치 제안이다. 사용자가 그 변경을 요청했을 때만 고친다.
 
 - **설치본은 소스에서 고친다.** `npx skills`나 플러그인으로 깔린 스킬은 `keep (vendor)`다. 그 소스 저장소가 사용자 것(예: nara-kit)이면 소스 경로를 T3 대상으로 제안한다.
-- **T1·T2를 고치기 전 백업**: 실제 대상을 세션 임시 폴더가 아니고 자동 로드되지 않는 영속 위치에 복사한다(예: `~/.local/state/nara-grooming/<run-id>/`). 바이트 동일을 확인하고 절대 경로를 receipt에 적는다. 확인 못 하면 그 대상은 고치지 않는다.
+- **T1·T2를 고치기 전 백업**: 실제 대상을 세션 임시 폴더가 아니고 자동 로드되지 않는 영속 위치에 복사한다(예: `~/.local/state/nara-gardener/<run-id>/`). 바이트 동일을 확인하고 절대 경로를 receipt에 적는다. 확인 못 하면 그 대상은 고치지 않는다.
 - 규칙·memory의 삭제나 의미 재작성은 항목별 승인이 필요하다. memory는 지우지 않고 `memory/archive/`로 옮기고 `MEMORY.md` 줄을 뺀다.
 - 고친 뒤에는 링크, 중복, frontmatter, 인덱스 동기(포인터 수 == 파일 수)를 다시 확인한다. 교정 계기였다면 원래 시나리오를 다시 돌려 낡은 동작이 사라졌는지 본다. 글자를 지운 것만으로는 증명이 아니다.
 

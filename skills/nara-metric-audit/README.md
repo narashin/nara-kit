@@ -1,4 +1,4 @@
-# nara-claim-audit — 사용 가이드
+# nara-metric-audit — 사용 가이드
 
 > 사람용 문서. Claude는 런타임에 이 파일을 읽지 않음 (SKILL.md + references만 로드). 호출·용도 안내.
 
@@ -6,13 +6,13 @@ Audit numeric claims in a local spec markdown against CSV data snapshots, report
 
 ## 호출
 
-- Claude Code: `/nara-claim-audit`
-- Codex: `$nara-claim-audit`
-- 직접 실행: `python3 skills/nara-claim-audit/assets/audit.py --doc <spec>.md --data <csv-dir>`
+- Claude Code: `/nara-metric-audit`
+- Codex: `$nara-metric-audit`
+- 직접 실행: `python3 skills/nara-metric-audit/assets/audit.py --doc <spec>.md --data <csv-dir>`
 
 ## 언제 쓰나
 
-- **USE FOR:** "수치 맞나 확인해줘", "기획서 숫자 검증", "데이터랑 문서 대조", "claim audit", "게시 전 수치 점검".
+- **USE FOR:** "수치 맞나 확인해줘", "기획서 숫자 검증", "데이터랑 문서 대조", "metric audit", "게시 전 수치 점검".
 - **DO NOT USE FOR:** 요구사항 vs 코드 갭 (→ nara-gap), 브라우저 AC 판정 (→ nara-browser-verify), Confluence 게시 (→ nara-publish-spec).
 
 ## 왜 있나

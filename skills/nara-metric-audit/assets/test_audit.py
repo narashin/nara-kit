@@ -1,4 +1,4 @@
-"""Unit tests for the claim-audit marker parser and CSV measurement.
+"""Unit tests for the metric-audit marker parser and CSV measurement.
 
 Determinism is the point of this module: the same document + same CSVs must
 produce byte-identical results, so every rule here is mechanical. Anything the

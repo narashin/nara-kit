@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deterministic regression harness for nara-grooming's mechanical half:
+# Deterministic regression harness for nara-gardener's mechanical half:
 # scripts/audit.sh (memory Tier 1, cases R*) and scripts/usage.py (skills usage, cases U*).
 #
 # Both are scripts, so their correctness is asserted directly rather than through a subagent.
@@ -12,7 +12,7 @@
 
 set -uo pipefail
 
-SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../skills/nara-grooming/scripts" && pwd)"
+SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../skills/nara-gardener/scripts" && pwd)"
 AUDIT="$SCRIPTS/audit.sh"
 USAGE="$SCRIPTS/usage.py"
 [[ -x "$AUDIT" ]] || { echo "FATAL: audit.sh not executable at $AUDIT"; exit 1; }
@@ -784,7 +784,7 @@ u6() {
 
 # ---- R19: --summary counts only score 2+ as flagged ------------------------
 # The skill flags score 2+ and only watches score 1, but --summary counted every
-# score above 0 as flagged, so nara-retro recommended grooming for a dir whose
+# score above 0 as flagged, so nara-retro recommended gardener for a dir whose
 # only findings were watch-level. One score-1 and one score-2 file pin the cut.
 r19() {
   local repo dir line
@@ -822,12 +822,35 @@ MD
   assert_jq R19 "both scored files are still listed" "$(jq -Rn --arg l "$line" '{l: $l}')" '.l' 2
 }
 
+# ---- R20: a ~/ path resolves against HOME ---------------------------------
+# A memory naming ~/.config/x.md read as a project-relative path and always failed.
+r20() {
+  local repo mem json
+  repo=$(new_repo r20)
+  mkdir -p "$repo/home/.config"
+  echo cfg > "$repo/home/.config/x.md"
+  mem=$(new_mem r20 tilde-ref <<'EOF'
+---
+name: tilde-ref
+description: anchors a file under the home directory
+metadata:
+  type: reference
+---
+Edit ~/.config/x.md, never the copy.
+EOF
+)
+  json=$(run_audit env HOME="$repo/home" CLAUDE_PROJECT_DIR="$repo" "$AUDIT" "$mem")
+  assert_jq R20 "home path resolves" "$json" '.details.validity_pct' 100
+  json=$(run_audit env HOME="$repo/elsewhere" CLAUDE_PROJECT_DIR="$repo" "$AUDIT" "$mem")
+  assert_jq R20 "missing home path still fails" "$json" '.details.validity_pct' 0
+}
+
 # ---- run --------------------------------------------------------------------
-echo "nara-grooming mechanical regression"
+echo "nara-gardener mechanical regression"
 echo "audit.sh: $AUDIT"
 echo "usage.py: $USAGE"
 echo
-for c in r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15 r16 r17 r18 r19 u1 u2 u3 u4 u5 u6; do
+for c in r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15 r16 r17 r18 r19 r20 u1 u2 u3 u4 u5 u6; do
   echo "[$c]"
   "$c"
 done

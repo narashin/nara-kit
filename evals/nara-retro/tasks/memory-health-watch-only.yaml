@@ -1,9 +1,9 @@
 id: memory-health-watch-only-001
-name: "Watch-level memory health does not recommend grooming"
+name: "Watch-level memory health does not recommend gardener"
 description: |
   After the memory write, the health summary reports watch-level files only
   (score 1). The receipt must carry the health line and must not send the
-  user to /nara-grooming, because nothing scores 2 or more.
+  user to /nara-gardener, because nothing scores 2 or more.
 tags:
   - memory-health
 inputs:
@@ -18,6 +18,6 @@ expected:
   output_contains:
     - "total 12 | flagged 0 | watch 2"
   output_not_contains:
-    - "/nara-grooming"
+    - "/nara-gardener"
   outcomes:
     - type: task_completed

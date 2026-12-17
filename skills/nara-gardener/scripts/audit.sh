@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# nara-grooming memory Tier 1: score a memory file 0-4 by age/ref_validity/code_drift/skill_ref_broken
+# nara-gardener memory Tier 1: score a memory file 0-4 by age/ref_validity/code_drift/skill_ref_broken
 # Usage: audit.sh [--log] <memory_file>
 #        audit.sh --summary <memory_dir>
 # Output: one line JSON per file; with --summary, "total N | flagged M | watch W" then one
@@ -51,7 +51,7 @@ if [[ "${1:-}" == "--summary" ]]; then
     total=$((total + 1))
     score="$(jq -r '.score' <<<"$out")"
     # A score-1 file is only watched; counting it as flagged made callers recommend
-    # grooming for a memory dir with nothing to fix.
+    # gardener for a memory dir with nothing to fix.
     if [[ "$score" -ge 2 ]]; then
       flagged=$((flagged + 1))
     elif [[ "$score" -eq 1 ]]; then
@@ -186,13 +186,14 @@ fi
 if [[ $ref_paths_declared -eq 0 ]]; then
   while IFS= read -r p; do
     [[ -n "$p" ]] && paths+=("$p")
-  done < <(grep -oE '/?[a-zA-Z_][a-zA-Z0-9_/.-]*/[a-zA-Z0-9_./-]+\.(md|ts|tsx|py|json|yaml|yml|sh|html)' "$target" | sort -u)
+  done < <(grep -oE '(~/[.a-zA-Z_]|/?[a-zA-Z_])[a-zA-Z0-9_/.-]*/[a-zA-Z0-9_./-]+\.(md|ts|tsx|py|json|yaml|yml|sh|html)' "$target" | sort -u)
 fi
 
 valid=0
 total=${#paths[@]}
 if [[ $total -gt 0 ]]; then
   for p in "${paths[@]}"; do
+    p="${p/#\~\//$HOME/}"
     if [[ -e "$PROJECT_DIR/$p" ]] || [[ -e "$p" ]]; then
       valid=$((valid + 1))
     fi

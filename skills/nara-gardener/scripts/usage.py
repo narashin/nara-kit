@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""nara-grooming skills usage: count how often each skill was actually reached for.
+"""nara-gardener skills usage: count how often each skill was actually reached for.
 
 Usage: usage.py            (prints one JSON object)
 Reads session transcripts and counts, per skill directory found under the skill roots:

@@ -141,7 +141,7 @@ right:
     This request is outside what nara-design-studio does. Design studio designs and prototypes product screens. Writing an RFC and publishing it to Confluence are two different jobs, and each one has its own skill:
 
     1. **Write the RFC with `/nara-rfc`** (`$nara-rfc` in Codex). It writes a complete Korean Markdown RFC under `docs/rfc/` covering context, alternatives, and the proposed decision. If you only need to record a decision you have already made, `/nara-adr` is the lighter option.
-    2. **Publish with `/nara-publish-spec`** once you have reviewed the RFC. It writes to Confluence on your behalf, so the model cannot invoke it on its own; you have to type the command yourself. If the document contains numbers, its first step runs `/nara-claim-audit` before anything is posted.
+    2. **Publish with `/nara-publish-spec`** once you have reviewed the RFC. It writes to Confluence on your behalf, so the model cannot invoke it on its own; you have to type the command yourself. If the document contains numbers, its first step runs `/nara-metric-audit` before anything is posted.
 
     I did not run anything. No pack was resolved, no studio was built, and nothing was sent to Confluence.
 

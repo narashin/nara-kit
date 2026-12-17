@@ -13,11 +13,11 @@ Look back at how a session went or why a skill misbehaved: tie each lesson to ob
 ## 언제 쓰나
 
 - **USE FOR:** "retro", "회고", "세션 회고", "오늘 배운 것", "이거 어디 저장", "왜 또 틀렸지", "재발 방지", "이 스킬 불편했어", "nara-kit 개선 피드백", "스킬로 만들까", "결정 기록할 거 있나".
-- **DO NOT USE FOR:** 하다 만 일·열린 질문 인계 (→ nara-handoff), 기존 규칙·메모리 중복·충돌 감사 (→ nara-grooming), 스킬 개선 실행 (→ nara-skill-forge), 코드 리뷰 (→ nara-code-review), 아키텍처 결정 문서 작성 (→ nara-adr).
+- **DO NOT USE FOR:** 하다 만 일·열린 질문 인계 (→ nara-handoff), 기존 규칙·메모리 중복·충돌 감사 (→ nara-gardener), 스킬 개선 실행 (→ nara-skill-forge), 코드 리뷰 (→ nara-code-review), 아키텍처 결정 문서 작성 (→ nara-adr).
 
 ## 이웃 스킬과의 차이
 
-nara-retro는 "무엇을 배웠고 무엇을 바꿔야 하나"를 다룬다. 하다 만 일은 nara-handoff, 이미 있는 규칙·메모리의 중복과 충돌은 nara-grooming, 제안한 스킬 수정의 실행은 nara-skill-forge가 맡는다.
+nara-retro는 "무엇을 배웠고 무엇을 바꿔야 하나"를 다룬다. 하다 만 일은 nara-handoff, 이미 있는 규칙·메모리의 중복과 충돌은 nara-gardener, 제안한 스킬 수정의 실행은 nara-skill-forge가 맡는다.
 
 ## 설계 메모
 

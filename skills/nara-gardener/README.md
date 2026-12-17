@@ -1,4 +1,4 @@
-# nara-grooming: 사용 가이드
+# nara-gardener: 사용 가이드
 
 > 사람용 문서. Claude는 런타임에 이 파일을 읽지 않음 (SKILL.md + references만 로드). 호출·용도 안내.
 
@@ -6,18 +6,18 @@ Audit persistent instructions — auto-memory, CLAUDE.md/AGENTS.md and rules fil
 
 ## 호출
 
-- Claude Code: `/nara-grooming`
-- Codex: `$nara-grooming`
+- Claude Code: `/nara-gardener`
+- Codex: `$nara-gardener`
 - 또는 자연어 트리거 (아래 USE FOR 키워드)
 
 ## 언제 쓰나
 
-- **USE FOR:** "grooming", "메모리 감사", "메모리 점검", "stale memory", "규칙 정리", "CLAUDE.md 중복", "규칙끼리 충돌", "왜 옛날 규칙대로 했지", "스킬 지침 낡았나", "안 쓰는 스킬", memory-audit, after a breaking rename / skill add-remove / migration.
+- **USE FOR:** "gardener", "메모리 감사", "메모리 점검", "stale memory", "규칙 정리", "CLAUDE.md 중복", "규칙끼리 충돌", "왜 옛날 규칙대로 했지", "스킬 지침 낡았나", "안 쓰는 스킬", memory-audit, after a breaking rename / skill add-remove / migration.
 - **DO NOT USE FOR:** 새 메모리 쓰기 (→ nara-retro), 세션 회고·재발 방지 (→ nara-retro), 스킬 개선 실행 (→ nara-skill-forge), 영구 삭제 (수동 rm), 일반 코드 정리.
 
 ## 이웃 스킬과의 차이
 
-nara-grooming은 이미 있는 지침을 감사한다. 새 메모리를 쓰는 것은 nara-retro, 스킬 본문을 고치는 것은 nara-skill-forge다.
+nara-gardener은 이미 있는 지침을 감사한다. 새 메모리를 쓰는 것은 nara-retro, 스킬 본문을 고치는 것은 nara-skill-forge다.
 
 ## 설계 메모
 

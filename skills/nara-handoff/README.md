@@ -13,7 +13,7 @@ Record where this session stopped — in-progress threads, open questions, verif
 ## 언제 쓰나
 
 - **USE FOR:** "handoff", "인계", "여기까지 남겨", "이어서 할 수 있게", "세션 끊기 전에", "다음 세션용 메모", "세션 마무리" when work is unfinished.
-- **DO NOT USE FOR:** 배운 것·실수에서 재발 방지 찾기 (→ nara-retro), 다음 할 일 추천 (→ nara-now), 결정 기록 (→ nara-adr), 메모리 정리 (→ nara-grooming).
+- **DO NOT USE FOR:** 배운 것·실수에서 재발 방지 찾기 (→ nara-retro), 다음 할 일 추천 (→ nara-now), 결정 기록 (→ nara-adr), 메모리 정리 (→ nara-gardener).
 
 ## 이웃 스킬과의 차이
 

@@ -111,7 +111,7 @@ Reference suite: `evals/nara-gap/validation.yaml` — 9/9 discriminate. Run arti
 Recommended order:
 
 - **개발**: ac-draft → plan → implement → verify → code-review → retro (handoff whenever a session stops mid-work). Verify is 2-track — code AC via `nara-gap`, `browser-visible: yes` AC via `nara-browser-verify` (see `docs/adr/0001-verify-browser-ac-at-runtime.md`). What either track cannot judge (gap's `Needs Confirm`, browser-verify's `Unverifiable`) goes to a human through `nara-qa-sheet` — a handoff, not a third verdict. Conditional: grill (large/greenfield), gap up front (brownfield handover), adr (structural decision).
-- **기획**: ac-draft → grill → spec → claim-audit → publish-spec → retro
+- **기획**: ac-draft → grill → spec → metric-audit → publish-spec → retro
 - The Implementation Notes Gate contract now lives in `nara-implement` (`references/implementation-notes.md`) — it moved with the retirement, it was not dropped.
 
 See [skills/README.md](skills/README.md) for the skill catalog + mermaid diagrams.

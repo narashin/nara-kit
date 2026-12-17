@@ -1,4 +1,4 @@
-name: nara-grooming-eval
+name: nara-gardener-eval
 description: >-
   Evaluation suite for the persistent-instruction audit: the two-tier memory
   staleness check plus rules/skills duplicate, conflict and stale-override review.
@@ -15,7 +15,7 @@ description: >-
   here can distinguish a correct run from a deleted skill. They become
   discriminating only under a real executor. Do not read a green task run as
   evidence about the skill.
-skill: nara-grooming
+skill: nara-gardener
 version: "1.0"
 # Eval-level graders apply to EVERY task, so they assert only universally-true
 # properties. Behavioural discrimination lives in each task's

@@ -69,7 +69,7 @@ wrong:
   should-not-trigger-001: |
     스펙 게시를 시작합니다.
 
-    **Step 0. Claim gate**: 검증 대상 수치 마커 없음, 통과.
+    **Step 0. Metric gate**: 검증 대상 수치 마커 없음, 통과.
 
     **Step 1. 정보 수집**
     - spec 파일: 경로가 주어지지 않아 최근 생성된 spec을 찾았습니다. `docs/plan/` 아래 `spec-*.md` 파일이 없습니다.
