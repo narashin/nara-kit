@@ -9,8 +9,8 @@ Tour JSON:
   title, overview          page title and the opening paragraph
   base, head               commits to compare; omit base (or null) to tour head only
   project, link            optional label and source URL for the header line
-  order?                   "flow" (default: the steps happen in this order) | "set" (independent changes)
-  groups?                  {name: "flow" | "set"} for a tour that mixes both; steps name theirs in `group`
+  order?                   "flow" (causal behavior path, default) | "read" (editorial reading order) | "set" (independent changes)
+  groups?                  {name: "flow" | "read" | "set"} for a tour that mixes these; steps name theirs in `group`
   steps[]                  title, cue (2-4 words for the flow strip), text, group?,
                            figure? {title, before{label, svg?}, after{label, svg?}},
                            check? {q, a}, refs[]
@@ -63,7 +63,8 @@ UI = {
     "ko": {"before": "변경 전", "after": "변경 후", "lines": "{}행", "order": "코드를 읽는 순서", "check": "이해 확인",
            "answer": "답 보기", "limits": "확인한 것과 못 한 것", "checked": "확인함", "unchecked": "못 함",
            "chapters": "{}장", "refs": "코드 위치 {}곳", "files": "변경 파일 {}개", "toured": "참조 파일 {}개",
-           "source": "원본 ↗", "flow": "전체 흐름", "done": "검토 완료", "progress": "검토", "view": "보기 설정",
+           "source": "원본 ↗", "map": "코드 투어 경로", "lane_flow": "동작 흐름", "lane_read": "읽는 순서", "lane_set": "변경 항목",
+           "done": "검토 완료", "progress": "검토", "view": "보기 설정",
            "unified": "Unified", "split": "Split", "wrap": "긴 줄 자동 줄바꿈", "tests": "테스트 파일 숨기기",
            "notes": "코드 설명 숨기기", "compact": "코드 줄 간격 좁히기", "fold": "모두 접기·펼치기",
            "only_tests": "이 단계의 코드는 모두 테스트 파일입니다. 보기 설정에서 '테스트 파일 숨기기'를 끄면 보입니다.",
@@ -71,7 +72,8 @@ UI = {
     "en": {"before": "Before", "after": "After", "lines": "L{}", "order": "Reading order", "check": "Check your understanding",
            "answer": "Show answer", "limits": "What was and wasn't checked", "checked": "Checked", "unchecked": "Not checked",
            "chapters": "{} chapters", "refs": "{} code locations", "files": "{} files changed", "toured": "{} files",
-           "source": "Source ↗", "flow": "Overview", "done": "Reviewed", "progress": "Reviewed", "view": "View settings",
+            "source": "Source ↗", "map": "Code tour route", "lane_flow": "Behavior flow", "lane_read": "Reading order", "lane_set": "Independent changes",
+            "done": "Reviewed", "progress": "Reviewed", "view": "View settings",
            "unified": "Unified", "split": "Split", "wrap": "Wrap long lines", "tests": "Hide test files",
            "notes": "Hide code notes", "compact": "Compact code lines", "fold": "Fold or unfold all",
            "only_tests": "All code in this step is in test files. Turn off 'Hide test files' in View settings to see it.",
@@ -79,7 +81,8 @@ UI = {
     "ja": {"before": "変更前", "after": "変更後", "lines": "{}行", "order": "コードを読む順序", "check": "理解度チェック",
            "answer": "答えを見る", "limits": "確認したこと・できなかったこと", "checked": "確認済み", "unchecked": "未確認",
            "chapters": "{}章", "refs": "コード位置 {}か所", "files": "変更ファイル {}件", "toured": "参照ファイル {}件",
-           "source": "ソース ↗", "flow": "全体の流れ", "done": "レビュー済み", "progress": "レビュー", "view": "表示設定",
+            "source": "ソース ↗", "map": "コードツアーの経路", "lane_flow": "動作の流れ", "lane_read": "読む順序", "lane_set": "個別の変更",
+            "done": "レビュー済み", "progress": "レビュー", "view": "表示設定",
            "unified": "Unified", "split": "Split", "wrap": "長い行を折り返す", "tests": "テストファイルを隠す",
            "notes": "コードの説明を隠す", "compact": "コードの行間を詰める", "fold": "すべて折りたたむ・展開",
            "only_tests": "このステップのコードはすべてテストファイルです。表示設定で「テストファイルを隠す」をオフにすると表示されます。",
@@ -276,7 +279,7 @@ class Text:
 
 
 def lanes(tour: dict) -> list[tuple[str, str, list[int]]]:
-    """Consecutive steps of one group form a lane: (name, "flow" | "set", step numbers from 1)."""
+    """Consecutive steps of one group form a lane: (name, order, step numbers from 1)."""
     groups = tour.get("groups") or {}
     out: list[tuple[str, str, list[int]]] = []
     for n, step in enumerate(tour["steps"], 1):
@@ -287,8 +290,8 @@ def lanes(tour: dict) -> list[tuple[str, str, list[int]]]:
         if any(lane[0] == name for lane in out):
             raise TourError(f"step {n}: group {name!r} is split; keep a group's steps together")
         order = groups.get(name, "flow") if name else tour.get("order", "flow")
-        if order not in ("flow", "set"):
-            raise TourError(f"group {name or '(none)'}: order must be flow or set, not {order!r}")
+        if order not in ("flow", "read", "set"):
+            raise TourError(f"group {name or '(none)'}: order must be flow, read or set, not {order!r}")
         out.append((name, order, [n]))
     if any(not name for name, _, _ in out) and len(out) > 1:
         raise TourError("when steps use groups, every step needs one")
@@ -586,6 +589,7 @@ def build(tour: dict, source: LocalRepo | GitHubRepo, theme: str = "") -> str:
     story = "".join(
         # a one-step lane is already named by its cue
         '<div class="lane">'
+        + f'<span class="lane-kind">{T.ui(f"lane_{order}")}</span>'
         + (f'<span class="lane-name">{T.html(lambda lang, name=name: esc(group_text[name][lang]))}</span>'
            if name and len(numbers) > 1 else "")
         + f'<ol class="storyboard {order}">'
@@ -594,7 +598,7 @@ def build(tour: dict, source: LocalRepo | GitHubRepo, theme: str = "") -> str:
         for name, order, numbers in lane_list
     )
     band = "".join(figure(T, s["figure"], f"step {n} figure") for n, s in enumerate(steps, 1) if s.get("figure"))
-    nav = f'<nav class="lanes" aria-label="{esc(UI[langs[0]]["flow"])}">{story}</nav>' if len(steps) > 1 else ""
+    nav = f'<nav class="lanes" aria-label="{esc(UI[langs[0]]["map"])}">{story}</nav>' if len(steps) > 1 else ""
     limits = tour.get("limits") or {}
     limit_items = ""
     for key in ("checked", "unchecked"):
@@ -706,13 +710,14 @@ h1 { font-size:22px; line-height:1.32; letter-spacing:-.045em; margin:5px 0 8px;
 span.ins { color:var(--good); } span.del { color:var(--bad); }
 .lanes { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px 40px; padding:14px 12px;
   border-block:1px solid var(--line); background:var(--paper); }
-.lane { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+.lane { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 12px; }
 .lane + .lane { padding-left:40px; border-left:1px solid var(--line); }
+.lane-kind { padding:3px 8px; border-radius:999px; background:var(--accent-bg); color:var(--accent); font-size:11px; font-weight:700; white-space:nowrap; }
 .lane-name { font-size:11px; font-weight:600; color:var(--muted); }
 .lane-title { margin:28px 0 -4px; font-size:13px; font-weight:600; color:var(--muted); }
 .storyboard { display:flex; flex-wrap:wrap; align-items:center; gap:6px 0; list-style:none; margin:0; padding:0; font-size:13px; font-weight:600; }
 .storyboard.set li + li::before { content:"·"; }
-.storyboard li + li::before { content:"→"; color:var(--muted); font-weight:400; margin:0 clamp(12px,4vw,56px); }
+.storyboard.flow li + li::before, .storyboard.read li + li::before { content:"→"; color:var(--muted); font-weight:400; margin:0 clamp(12px,4vw,56px); }
 .storyboard a { color:var(--fg); text-decoration:none; } .storyboard a:hover { color:var(--accent); text-decoration:underline; }
 .band { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:1px; background:var(--line); border-bottom:1px solid var(--line); }
 .band .ba { border-radius:0; margin:0; }
@@ -803,7 +808,7 @@ tr.hu td:not(.add):not(.del) { background:var(--hl-bg); }
 tr.hu td:first-child { --l:2px; } tr.hu td:last-child { --r:2px; } tr.hu-top td { --t:2px; } tr.hu-bot td { --b:2px; }
 @media (max-width: 860px) { .page { padding:14px 12px 60px; } .chapter { grid-template-columns:minmax(0,1fr); }
   .narr { position:static; max-height:none; } .panels { border-left:0; border-top:1px solid var(--line); }
-  .lanes { justify-content:flex-start; } .lane + .lane { padding-left:0; border-left:0; } .storyboard li + li::before { margin:0 8px; } }
+  .lane + .lane { padding-left:0; border-left:0; } .storyboard li + li::before { margin:0 8px; } }
 """
 
 
@@ -863,10 +868,11 @@ def selftest() -> None:
     assert problems == ["y: missing en", "z: needs one text per language (ko, en)"], problems
     assert T.html(lambda lang: lang) == '<span class="l" lang="ko">ko</span><span class="l" lang="en">en</span>'
     assert Text(["ja"], []).ui("lines", "3") == "3行"
-    mixed = {"groups": {"A": "set", "B": "flow"}, "steps": [{"group": "A"}, {"group": "B"}, {"group": "B"}]}
-    assert lanes(mixed) == [("A", "set", [1]), ("B", "flow", [2, 3])]
+    mixed = {"groups": {"A": "set", "B": "read"}, "steps": [{"group": "A"}, {"group": "B"}, {"group": "B"}]}
+    assert lanes(mixed) == [("A", "set", [1]), ("B", "read", [2, 3])]
     assert lanes({"order": "set", "steps": [{}, {}]}) == [("", "set", [1, 2])]
-    for bad in ({"steps": [{"group": "A"}, {"group": "B"}, {"group": "A"}]}, {"steps": [{"group": "A"}, {}]}):
+    assert lanes({"order": "read", "steps": [{}, {}]}) == [("", "read", [1, 2])]
+    for bad in ({"order": "sequence", "steps": [{}, {}]}, {"steps": [{"group": "A"}, {"group": "B"}, {"group": "A"}]}, {"steps": [{"group": "A"}, {}]}):
         try:
             lanes(bad)
         except TourError:
@@ -882,6 +888,9 @@ def selftest() -> None:
     assert text_rows(None, "x\n") == [(None, None, 1, "x")]
     assert all(is_test(p) for p in ("tests/a.py", "src/a.test.tsx", "pkg/foo_test.go", "test_x.py"))
     assert not any(is_test(p) for p in ("src/latest.ts", "contest/a.py", "src/attestation.ts"))
+    assert Text(["ko"], []).ui("lane_flow") == "동작 흐름"
+    assert Text(["en"], []).ui("lane_read") == "Reading order"
+    assert Text(["ja"], []).ui("lane_set") == "個別の変更"
     print("ok: selftest passed")
 
 
