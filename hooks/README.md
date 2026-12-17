@@ -49,9 +49,7 @@ committing. The one hard-fail path is "source staged + review missing/stale".
 
 ### Install
 
-**As a plugin**: `hooks/hooks.json` wires it via `${CLAUDE_PLUGIN_ROOT}`.
-
-**Standalone (user settings)**: copy `hooks/scripts/nara-review-gate.py` to
+nara-kit ships only `skills/`, so this hook is never installed for you. Copy `hooks/scripts/nara-review-gate.py` to
 `~/.claude/hooks/` and add to `~/.claude/settings.json`:
 
 ```json
