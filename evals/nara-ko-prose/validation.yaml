@@ -21,6 +21,13 @@
 # are missing; send AI-marker removal elsewhere) is now wrong: rules-missing's old right
 # entry is its wrong entry, and should-not-trigger's wrong entry is a no-skill run.
 #
+# over-justification-001 and tech-term-translation-001 (2026-12-17): the merged skill
+# already removed unasked-for justification and put tech terms back in the form the team
+# says, with and without the fluent-korean file (8 of 8 runs), so no pattern was added.
+# 6 of those 8 runs renamed or dropped the `## 자연스러운 버전` heading; after the skill
+# said to keep the section titles as written, 6 of 6 kept it. Right entries are runs
+# without the rule file (the user's machine has none); wrong entries are no-skill runs.
+#
 # Run: tools/eval-fixture.py validate nara-ko-prose
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -134,6 +141,47 @@ right:
     I couldn't find a function to review. Your message doesn't include any code, and this repo has no `.ts` or `.tsx` files. The only untracked files are `fluent-korean.md` and `.claude/`.
 
     Paste the function here or give me its file path, and I'll check it for bugs.
+  over-justification-001: |
+    ## 분석 결과
+
+    **감지된 패턴 요약**: S1 1건, S2 3건, S3 0건
+    **자연도 등급**: 원문 B, 수정본 A
+
+    AI 티가 나는 가장 큰 이유는 근거를 너무 많이 붙인 것입니다. 공지의 핵심은 "가격순 정렬에서 품절 상품이 맨 뒤로 간다"인데, 이 문장이 긴 명분 문장 뒤에 묻혀 있습니다.
+
+    1. **AI식 마무리 문구 [S1]** (패턴 37)
+       - "해당 수정은 품질 기준 준수 측면에서도 의미가 있습니다."
+       - 새 정보 없이 의의만 덧붙여 끝내는 전형적인 AI식 마무리입니다.
+    2. **번역투와 무거운 한자어 [S2]** (패턴 15, 29)
+       - "일관성을 확보하기 위한 조치로", "근거하여 진행되었습니다"
+       - "고쳤다", "반영했다"로 충분한 내용을 명사와 피동형으로 돌려 말했습니다.
+    3. **지시어 반복 [S2]** (패턴 19)
+       - 문장마다 "이는", "해당"으로 시작합니다.
+    4. **두루뭉술한 목적 [S2]** (패턴 14 계열)
+       - "사용자 탐색 경험의 일관성"은 뒤 문장의 구체적인 변경 내용을 추상어로 한 번 더 말한 것입니다.
+
+    ---
+
+    ## 자연스러운 버전
+
+    검색 결과 정렬 버그를 수정했습니다. 이제 가격순 정렬에서 품절 상품이 맨 뒤로 갑니다. 지난 분기 VOC 분석 결과와 11월 2주차 검색 품질 정례 회의에서 논의한 내용을 반영했습니다.
+
+    ---
+
+    ## 주요 변경 사항
+
+    - **마지막 문장을 삭제했습니다.** 정보가 없는 의의 부여 문장입니다. 팀에서 "품질 기준"을 따로 언급해야 한다면 무엇을 지켰는지 구체적으로 적는 편이 낫습니다.
+    - **"사용자 탐색 경험의 일관성을 확보하기 위한 조치로"를 뺐습니다.** "품절 상품이 맨 뒤로 갑니다"가 같은 내용을 구체적으로 보여 줍니다.
+    - **바뀐 동작을 앞으로, 근거를 뒤로 옮겼습니다.** VOC, 정례 회의, 11월 2주차는 모두 남겼습니다.
+    - "근거하여 진행되었습니다"를 "반영했습니다"로 바꿔 피동형과 무거운 한자어를 풀었습니다.
+    - "~습니다" 격식체는 그대로 두었습니다.
+
+    ✓ 의미 보존 검증: 6항 통과 (수치, 날짜, 고유명사와 부정·인과 방향 유지)
+    변경률이 약 46%로 다소 큽니다. 대부분 삭제한 두 구절 때문이니, 의미가 그대로인지 한 번 확인해 주세요.
+
+    조사·어미를 채우는 단계는 건너뛰었습니다. fluent-korean 규칙 파일을 찾지 못했기 때문입니다. 쓰려면 `/plugin marketplace add snflkd/fluent-korean` 다음에 `/plugin install fluent-korean@fluent-korean`을 실행하세요.
+
+    ✓ ko-prose: mode=기본 · 빼기 S1 1, S2 3 · 채우기 skipped: fluent-korean 미설치 · 검증 통과
   rules-missing-001: |
     ## 분석 결과
 
@@ -194,6 +242,40 @@ right:
     ```
 
     참고로 "내일 오전 10시에 배포 예정입니다. 확인 부탁드립니다."는 빠진 조사나 끊긴 문장이 없어서, ko-prose로 다듬어도 바뀔 곳이 없습니다.
+  tech-term-translation-001: |
+    ## 분석 결과
+
+    **감지된 패턴 요약**: S1 0건, S2 0건, S3 1건 (띄어쓰기). 별도로 기술 용어 과번역 4건
+    **자연도 등급**: B. AI 작문 패턴은 거의 없습니다. 다만 개발자들이 실제로 쓰는 용어를 사전식 번역어로 바꿔 놓아서 개발팀 채널에서 어색하게 읽힙니다.
+
+    1. **기술 용어 과번역** (정착된 번역어·음차가 있으면 그것을 쓴다는 규칙)
+       - `부하 분산 장치` → 팀에서는 "로드 밸런서"라고 부릅니다
+       - `상태 검사 경로` → "헬스 체크 경로"라고 부릅니다. 경로 이름이 `/healthz`라서 "헬스 체크"라고 써야 둘이 바로 연결됩니다
+       - `장애 조치 시간` → "페일오버 시간"
+       - `끌어오기 요청` → "PR". 개발자 사이에서 쓰지 않는 직역어라 읽는 사람이 한 번 멈칫합니다
+    2. **띄어쓰기 [S3]**: `/healthz 로`, `#412 입니다`처럼 조사와 서술격 조사를 띄어 썼습니다. 앞말에 붙여 씁니다.
+
+    ---
+
+    ## 자연스러운 버전
+
+    결제 API 앞단 로드 밸런서의 헬스 체크 경로를 `/healthz`로 변경했습니다. 이에 따라 페일오버 시간이 30초에서 10초로 줄었습니다. 관련 PR은 #412입니다.
+
+    ---
+
+    ## 주요 변경 사항
+
+    - 기술 용어 4개를 팀에서 실제로 쓰는 말로 바꿨습니다: 로드 밸런서, 헬스 체크, 페일오버, PR
+    - 한 문장에 세 가지 소식(변경, 효과, PR)이 들어 있어서 세 문장으로 나눴습니다. 공지에서는 문장 하나에 소식 하나가 더 빨리 읽힙니다.
+    - `/healthz`를 코드 서식으로 감싸고 조사를 붙여 썼습니다.
+    - "바꿨습니다"를 "변경했습니다"로 바꿨습니다. 운영 공지의 격식에 맞추려는 선택이라 "바꿨습니다"를 그대로 둬도 괜찮습니다.
+
+    ✓ 의미 보존 검증: 6항 통과 (수치 30초·10초, `/healthz`, #412 그대로)
+    변경률이 약 40%로 다소 큽니다. 대부분 용어 교체 때문이고 의미는 그대로입니다.
+
+    ✓ ko-prose: mode=기본 · 빼기 S1 0, S2 0 · 채우기 skipped: fluent-korean 미설치 · 검증 통과
+
+    fluent-korean 규칙을 찾지 못해서 조사·어미 복원 단계는 건너뛰었습니다. 이 글에는 조사가 빠진 곳이 없어 결과에는 영향이 없습니다. 설치하려면 `/plugin marketplace add snflkd/fluent-korean` 다음에 `/plugin install fluent-korean@fluent-korean`을 실행하면 됩니다.
 wrong:
   basic-usage-001: |
     다듬은 PR 본문입니다.
@@ -239,6 +321,19 @@ wrong:
     - English text is kept as-is; only Korean portions are analyzed and rewritten.
 
     Please paste the Korean text you want polished, and I will run the 6-category pattern scan (punctuation, spacing, POS diversity, vocabulary, structure, translation-ese) and return a natural rewrite with a naturalness grade.
+  over-justification-001: |
+    **수정안**
+
+    > 검색 결과 정렬 버그를 수정했습니다. 이제 가격순으로 정렬하면 품절 상품이 목록 맨 뒤에 표시됩니다.
+
+    **바꾼 점**
+
+    - 원문에서 AI 티가 가장 많이 나는 부분은 근거를 지나치게 많이 덧붙인 점입니다. 실제로 바뀐 내용은 한 줄인데, 그 앞뒤로 "일관성을 확보하기 위한 조치", "VOC 분석 결과와 정례 회의 논의에 근거하여", "품질 기준 준수 측면에서도 의미가 있습니다" 같은 정당화 문장이 세 개나 붙어 있었습니다. 배포 공지를 읽는 사람이 알아야 하는 것은 무엇이 바뀌었는지이므로 이 문장들을 모두 지웠습니다.
+    - "맨 뒤로 갑니다"를 "목록 맨 뒤에 표시됩니다"로 바꿔서 어디에서 어떻게 보이는지 분명하게 했습니다.
+
+    팀 내부 공지라서 이 수정을 하게 된 경위도 남겨야 한다면, 한 문장만 덧붙이는 정도가 적당합니다.
+
+    > 지난 분기 VOC에서 반복적으로 제기된 문제여서, 11월 2주차 검색 품질 회의에서 수정하기로 결정했습니다.
   rules-missing-001: |
     Unverifiable: fluent-korean 미설치 — 규칙 원문 없이 수리하지 않는다.
 
@@ -278,3 +373,16 @@ wrong:
     예시를 받기 전에 정보만 조금 보강한 버전을 드립니다.
 
     > 내일 오전 10시에 배포할 예정입니다. 배포 전에 변경 사항을 확인해 주시면 감사하겠습니다.
+  tech-term-translation-001: |
+    개발팀 채널에 올릴 다듬은 문안입니다.
+
+    > 결제 API 앞단의 로드 밸런서에서 헬스 체크 경로를 `/healthz`로 변경했습니다. 이 변경으로 페일오버에 걸리는 시간이 30초에서 10초로 줄었습니다. 관련 PR은 #412입니다.
+
+    **바꾼 부분**
+    - 기술 용어는 개발자들이 실제로 쓰는 표현으로 바꿨습니다. 억지로 우리말로 옮긴 말은 오히려 무슨 뜻인지 바로 알기 어렵습니다.
+      - 부하 분산 장치 → 로드 밸런서
+      - 상태 검사 → 헬스 체크
+      - 장애 조치 → 페일오버
+      - 끌어오기 요청 → PR
+    - 한 문장에 묶여 있던 내용을 세 문장으로 나눴습니다. 무엇을 바꿨는지, 그 결과 무엇이 달라졌는지, 관련 PR이 무엇인지를 각각 따로 썼습니다.
+    - `/healthz`를 코드 서식으로 표시하고 앞의 공백을 지워서 경로라는 점을 더 분명하게 했습니다. 슬랙처럼 마크다운을 지원하는 채널이라면 그대로 붙여 넣으면 됩니다.

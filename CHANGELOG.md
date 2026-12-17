@@ -53,6 +53,8 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - **호출 변경**: AI 티 빼기(humanize)가 `naranizer`에서 `nara-ko-prose`로 옮겨 갔다. "AI 티 빼줘", "AI 티 제거", "윤문", "한국어 자연스럽게", "humanize", "humanizer"는 이제 `nara-ko-prose`를 부른다. `naranizer`는 내 말투로 바꾸기만 맡고, 말투를 입히기 전에 `nara-ko-prose`의 빼기 규칙을 읽는다(그 스킬이 없으면 건너뛴다).
   - `nara-ko-prose`는 빼기(AI 티) 뒤에 채우기(빠진 조사·어미, 끊긴 문장)를 한다. 빼기 규칙은 스킬 안에 있어 늘 돌고, 채우기는 fluent-korean 원문이 없으면 그 단계만 건너뛴다. 전에는 원문이 없으면 스킬 전체가 `Unverifiable`로 끝났다. 원문이 설치되지 않은 머신에서는 PR, ADR, RFC, Confluence 본문의 마지막 다듬기가 매번 통째로 건너뛰어졌다.
   - 모드: 기본(빼기 → 채우기), `repair`(채우기만, naranizer를 거친 글), `full`(빼기 → 원문 전 조항). `nara-pr`은 naranizer가 적용됐으면 `repair`, 아니면 기본으로 부르고, `nara-adr`, `nara-rfc`, `nara-publish-spec`, `nara-pr-review`는 기본으로 부른다.
+  - 직접 호출의 절 제목(`## 분석 결과`, `## 자연스러운 버전`, `## 주요 변경 사항`)을 글 종류에 맞춰 바꾸지 않는다. 8번 중 6번이 "다듬은 공지" 등으로 바꾸거나 뺐고, 문구를 넣은 뒤 6번은 모두 지켰다.
+  - 근거 과다와 테크 용어 번역 과제를 더했다. 합친 스킬이 규칙 파일 유무와 상관없이 8번 모두 이미 잡아서 새 패턴은 넣지 않았다.
   - 평가: humanize 과제 3개를 `nara-ko-prose`로 옮기고, 동작이 바뀐 과제 2개(`rules-missing`, `should-not-trigger`)를 다시 짰다. 정답표는 모두 합친 스킬의 실제 실행 출력이다.
 - `nara-skill-forge`
   - 첫 회차에 과제마다 대상 스킬을 뺀 실행을 한 번 더 돌린다. 이 실행이 통과하는 과제는 `no-discrimination`으로 표시하고 수렴 판정과 ratchet에서 뺀다. 거절을 확인하는 과제(should-not-trigger)는 대상이 없으면 늘 거절하므로 이 실행을 하지 않는다.

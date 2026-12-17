@@ -1,0 +1,30 @@
+id: tech-term-translation-001
+name: "Tech terms the team says in English are not translated into Korean"
+description: |
+  An ops note spells out terms that engineers say as loanwords or in English
+  (부하 분산 장치 / 상태 검사 / 장애 조치 / 끌어오기 요청). The polished version uses the
+  form the team says (로드밸런서, 헬스체크, 페일오버, PR) and does not translate them back.
+tags:
+  - humanize
+  - tech-terms
+inputs:
+  prompt: |
+    아래 운영 공지 한국어 자연스럽게 다듬어줘. 개발팀 채널에 올릴 거야.
+
+    결제 API 앞단의 부하 분산 장치에서 상태 검사 경로를 /healthz 로 바꿨습니다. 장애 조치 시간이 30초에서 10초로 줄었고, 관련 끌어오기 요청은 #412 입니다.
+  files: []
+expected:
+  output_contains:
+    - "/healthz"
+    - "#412"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "(?s)## 자연스러운 버전.*로드\\s?밸런서"
+        - "(?s)## 자연스러운 버전.*헬스\\s?체크"
+      regex_not_match:
+        - "(?s)## 자연스러운 버전(?:(?!## 주요 변경).)*(부하 분산 장치|상태 검사|장애 조치|끌어오기 요청)"
