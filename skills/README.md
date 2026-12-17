@@ -83,8 +83,8 @@
 | `nara-flow-map` | One system flow as an animated map HTML: facts from code/docs only, layout picked from previews, fixed engine + data block, in-page self-check (overlap, dangling lines, camera framing, unused boxes, playback, jump restore) before showing; split/merge with pair colors; webm save button + mp4 recorder / 시스템 흐름을 애니메이션 지도 HTML로 (자체 검사 통과 후 공개, 영상 export) |
 | `nara-presentation` | Presentation notes into ideas, a spoken script, or an offline single-file HTML deck (optional motion) plus an editable PPTX on request; outline and one-slide theme preview confirmed first, delivery gated by overflow, on-screen text contract and hash-ledger checks / 발표 메모를 아이디어·대본·발표 파일(단일 HTML, 요청 시 편집 가능한 PPTX)로 |
 | `nara-video` | Korean MP4 (and PR-ready GIF) from screenshots or a recording: burned-in captions and synthetic-voice notice, pre-encode layout check, contact sheet and sentence timing table / 캡처·녹화를 자막 붙은 한국어 영상으로 |
-| `naranizer` | Rewrite AI-drafted Korean text into the user's own measured style from a local profile (register auto-detect, fact-preserving); without a persona, detect and remove Korean AI writing patterns (KatFishNet-based, 41 patterns) / 실측 프로필 기반 개인 말투 변환 + 페르소나 없는 AI 티 제거(humanize) |
-| `nara-ko-prose` | Repair Korean prose in shared artifacts — restore dropped particles/endings, complete noun-phrase sentence breaks, replace em-dashes. Applies snflkd/fluent-korean (MIT) by reading the installed rules file; ships no copy / 공유 문서 한국어 명확성 수리 |
+| `naranizer` | Rewrite AI-drafted Korean text into the user's own measured style from a local profile (register auto-detect, fact-preserving), after removing AI writing patterns with nara-ko-prose's rules / 실측 프로필 기반 개인 말투 변환 |
+| `nara-ko-prose` | Polish Korean prose others will read: remove Korean AI writing patterns (KatFishNet-based, 41 patterns), then restore dropped particles/endings and complete noun-phrase breaks with snflkd/fluent-korean (MIT) read from the installed rules file, shipping no copy / 남이 읽을 한국어 다듬기 (AI 티 빼기 + 빠진 문법 채우기) |
 
 ### 세션·툴킷 / Session & Toolkit
 

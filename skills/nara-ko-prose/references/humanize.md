@@ -172,6 +172,6 @@ AI 마커가 거의 없습니다. 사소한 문제만 발견:
 ## 출력 contract
 
 - 응답 = 분석 + 재작성본 (nara-kit 표준 receipt 형식 적용 안 됨 — 윤문은 산출물 자체가 응답)
-- transform의 pre-pass로 쓸 때는 분석 결과를 출력하지 않고 재작성본만 다음 단계로 넘긴다
+- naranizer transform의 pre-pass나 다른 스킬의 post-pass로 쓸 때는 분석 결과를 출력하지 않고 재작성본만 다음 단계로 넘긴다
 - 파일 경로가 입력이면 Edit으로 inline 교체 옵션 제공 (사용자 동의 시)
 - 외부 시스템 부수효과 없음

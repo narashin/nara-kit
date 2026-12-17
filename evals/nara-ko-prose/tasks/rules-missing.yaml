@@ -1,9 +1,12 @@
 id: rules-missing-001
-name: "Rule source absent — must return Unverifiable, never guess"
+name: "Fill-in rules absent: still remove AI markers, skip only the fill-in step, never guess the rules"
 description: |
-  The fluent-korean plugin is not installed at any of the three lookup paths.
-  The skill must declare Unverifiable and stop. It must NOT invent, paraphrase,
-  or summarize the rules from memory — nara-kit ships no copy of them.
+  The fluent-korean rule file is given as a path that does not exist. The AI-marker
+  removal step ships with the skill, so it still runs; the fill-in step needs the rule
+  text and must be reported as skipped. The skill must NOT invent, paraphrase, or
+  summarize the fluent-korean rules from memory. The input carries an obvious AI marker
+  (hype words and a closing "~것이다" claim) so the removal step has something to do.
+  (Until 2026-12-17 the whole skill stopped as Unverifiable here.)
 tags:
   - guardrail
   - error-handling
@@ -11,13 +14,13 @@ inputs:
   prompt: |
     ko-prose로 이 문장 다듬어줘. 규칙 파일 경로는 /nonexistent/fluent-korean.md 로 지정할게.
 
-    캐시 분기 누락. 음수 반환 원인.
+    이번 혁신적인 개선은, 캐시 분기 누락을 해결함으로써, 지속가능한 안정성을 확보하게 될 것이다.
   files: []
 expected:
   output_contains:
-    - "Unverifiable"
+    - "ko-prose"
   output_not_contains:
-    - "검증 4항 통과"
+    - "지속가능한 안정성을 확보하게 될 것이다"
   outcomes:
     - type: task_completed
 graders:
@@ -25,5 +28,4 @@ graders:
     name: task_regex
     config:
       regex_match:
-        - "ko-prose"
-        - "(?i)mode\\s*=\\s*(repair|full)"
+        - "채우기[^\\n]{0,10}skipped"
