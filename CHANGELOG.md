@@ -56,6 +56,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
   - `nara-ko-prose`는 빼기(AI 티) 뒤에 채우기(빠진 조사·어미, 끊긴 문장)를 한다. 빼기 규칙은 스킬 안에 있어 늘 돌고, 채우기는 fluent-korean 원문이 없으면 그 단계만 건너뛴다. 전에는 원문이 없으면 스킬 전체가 `Unverifiable`로 끝났다. 원문이 설치되지 않은 머신에서는 PR, ADR, RFC, Confluence 본문의 마지막 다듬기가 매번 통째로 건너뛰어졌다.
   - 모드: 기본(빼기 → 채우기), `repair`(채우기만, naranizer를 거친 글), `full`(빼기 → 원문 전 조항). `nara-pr`은 naranizer가 적용됐으면 `repair`, 아니면 기본으로 부르고, `nara-adr`, `nara-rfc`, `nara-publish-spec`, `nara-pr-review`는 기본으로 부른다.
   - 직접 호출의 절 제목(`## 분석 결과`, `## 자연스러운 버전`, `## 주요 변경 사항`)을 글 종류에 맞춰 바꾸지 않는다. 8번 중 6번이 "다듬은 공지" 등으로 바꾸거나 뺐고, 문구를 넣은 뒤 6번은 모두 지켰다.
+  - 채우기 규칙(snflkd/fluent-korean, MIT)을 스킬 안에 둔다. 원문 본문을 고치지 않고 `references/fluent-korean.md`에 옮기고 원본 커밋과 라이선스 문구를 붙였다. 플러그인을 설치하지 않아도 채우기가 돌고, 설치된 플러그인을 찾던 단계와 설치 안내는 뺐다. 원문이 요약을 권장하지 않아 축약하지 않았다. `rules-missing` 과제는 플러그인 없이 채우기가 도는지 보는 `fill-in-bundled`로 바꿨다.
   - 근거 과다와 테크 용어 번역 과제를 더했다. 합친 스킬이 규칙 파일 유무와 상관없이 8번 모두 이미 잡아서 새 패턴은 넣지 않았다.
   - 평가: humanize 과제 3개를 `nara-ko-prose`로 옮기고, 동작이 바뀐 과제 2개(`rules-missing`, `should-not-trigger`)를 다시 짰다. 정답표는 모두 합친 스킬의 실제 실행 출력이다.
 - `nara-skill-forge`

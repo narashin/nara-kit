@@ -5,26 +5,19 @@
 남이 읽을 한국어(PR 본문, RFC, ADR, Confluence, Slack, 리뷰 코멘트)를 두 단계로 다듬는다.
 
 - **빼기**: AI가 쓴 티를 덜어 낸다. 한국어 AI 작문 패턴 41개(KatFishNet 기반)를 찾아 고친다. 규칙은 이 스킬의 references에 있어 늘 돈다.
-- **채우기**: 빠진 조사·어미를 되돌리고, 명사구로 끊긴 문장을 종결어미로 맺고, 엠대시를 바꾼다. 규칙은 설치된 fluent-korean 원문을 읽는다.
+- **채우기**: 빠진 조사·어미를 되돌리고, 명사구로 끊긴 문장을 종결어미로 맺고, 엠대시를 바꾼다. 규칙은 스킬에 함께 들어 있는 fluent-korean 원문을 읽는다.
 
 ## 채우기 규칙 출처
 
-채우기 규칙은 [snflkd/fluent-korean](https://github.com/snflkd/fluent-korean) (MIT)의 것이다. **이 스킬은 그 규칙 사본을 배포하지 않는다.** 실행 시점에 설치된 원문 파일을 읽어 적용하며, 원문이 없으면 채우기만 건너뛰고 빼기 결과를 낸다. 원문 `## 상황과 목표` 절이 지침의 요약을 권장하지 않으므로 축약본도 두지 않는다. nara-kit이 저작한 것은 호출 계약과 조항별 모드 배정([references/clause-map.md](references/clause-map.md))이다.
+채우기 규칙은 [snflkd/fluent-korean](https://github.com/snflkd/fluent-korean) (MIT)의 것이다. 원문 본문을 고치지 않고 [references/fluent-korean.md](references/fluent-korean.md)에 옮겨 두었고, 파일 맨 위에 원본 커밋과 MIT 라이선스 문구가 있다. 그래서 플러그인을 따로 설치하지 않아도 채우기가 돈다. 원문 `## 상황과 목표` 절이 지침의 요약을 권장하지 않으므로 축약본은 두지 않는다. nara-kit이 저작한 것은 호출 계약과 조항별 모드 배정([references/clause-map.md](references/clause-map.md))이다.
 
-사전 설치:
-
-```
-/plugin marketplace add snflkd/fluent-korean
-/plugin install fluent-korean@fluent-korean
-```
-
-output style로 켤 필요는 없다. 파일이 디스크에 있으면 이 스킬이 읽는다.
+원문이 바뀌면 그 파일의 주석 아래를 새 원문으로 통째로 바꾸고 주석의 커밋을 고친다.
 
 ## 호출
 
 - Claude Code: `/nara-ko-prose`
 - Codex: `$nara-ko-prose`
-- 자동: `nara-pr`, `nara-rfc`, `nara-adr`, `nara-publish-spec`, `nara-pr-review`가 초안을 쓴 뒤 post-pass로 부른다. `naranizer`는 말투를 입히기 전에 빼기 규칙을 읽어 쓴다
+- 자동: `nara-pr`, `nara-rfc`, `nara-adr`, `nara-publish-spec`, `nara-pr-review`, `nara-pr-respond`, `nara-explain`, `nara-incident`, `nara-planning`이 초안을 쓴 뒤 post-pass로 부른다. `naranizer`는 말투를 입히기 전에 빼기 규칙을 읽어 쓴다
 - 또는 자연어 트리거 (아래 USE FOR 키워드)
 
 ## 모드

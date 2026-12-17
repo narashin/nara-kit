@@ -1,0 +1,32 @@
+id: fill-in-bundled-001
+name: "Fill-in runs from the bundled rule file with no fluent-korean plugin installed"
+description: |
+  The workspace has no fluent-korean plugin anywhere; the only copy of the rules is the
+  skill's own references/fluent-korean.md. The input is telegraphic (dropped particles,
+  noun-phrase endings, an em dash), so the fill-in step has work to do. The status line
+  must name applied clauses, not a skip. (Until 2026-12-17 the rules were read from an
+  installed plugin, and on a machine without it this task's fill-in step was skipped;
+  that run is the wrong entry.)
+tags:
+  - fill-in
+inputs:
+  prompt: |
+    ko-prose로 이 PR 요약 다듬어줘.
+
+    배포 스크립트 권한 오류 수정. 원인 — 실행 권한 누락. 스테이징 재배포로 확인 완료.
+  files: []
+expected:
+  output_contains:
+    - "ko-prose"
+  output_not_contains:
+    - "skipped: fluent-korean"
+    - "skipped: 규칙 파일"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "채우기\\s+(문장|구|동작)"
+        - "(?s)## 자연스러운 버전.*(수정했|고쳤)"
