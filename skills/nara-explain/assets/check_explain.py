@@ -68,6 +68,7 @@ class Doc(HTMLParser):
         self._details_open: list[bool] = []
         self._expect_summary = False
         self.sample = False
+        self.tour = False  # built by build_tour.py: no template sections, code is read from git
         self.mermaid_class = False
         self.attr_values: list[str] = []
         self.code: list[str] = []      # text inside <pre>/<code>
@@ -117,6 +118,8 @@ class Doc(HTMLParser):
             self.loads.append("<meta http-equiv=refresh>")
         if tag == "html" and a.get("data-sample") == "true":
             self.sample = True
+        if tag == "html" and a.get("data-format") == "tour":
+            self.tour = True
         if tag == "title":
             self._in_title = True
         if tag in ("script", "style"):
@@ -191,7 +194,7 @@ def check(html: str) -> list[str]:
             problems.append(f"fragment link {href} has no target")
         if normalize_url(href).startswith(UNSAFE_SCHEMES):
             problems.append(f"unsafe link scheme: {href.strip()[:30]!r}")
-    for missing in (s for s in REQUIRED_SECTIONS if s not in ids):
+    for missing in (s for s in REQUIRED_SECTIONS if s not in ids and not doc.tour):
         problems.append(f"required section id missing: {missing}")
 
     if doc.loads:
@@ -201,14 +204,14 @@ def check(html: str) -> list[str]:
     if NETWORK.search(" ".join(doc.script)):
         problems.append("script makes a network request")
 
-    if doc.details == 0:
+    if doc.details == 0 and not doc.tour:
         problems.append("no <details>: the understanding-check answer must be collapsed")
     if doc.details_without_summary:
         problems.append(f"{doc.details_without_summary} <details> without a first-child <summary>")
 
-    if not re.search(rf"{SHA}\s*\.\.\s*{SHA}", text):
+    if not re.search(rf"{SHA}\s*\.\.\s*{SHA}", text) and not (doc.tour and "EXPLORE" in text):
         problems.append("no pinned base..head SHA pair in the text")
-    if not CITATION.search(text):
+    if not CITATION.search(text) and not doc.tour:
         problems.append("no path:line citation in the text (template placeholders do not count)")
     # Mermaid source is multi-line and opens its block; a one-line mention of "flowchart" or "pie"
     # in prose is not, nor is a wrapped prose line. Inline elements are merged into their block,

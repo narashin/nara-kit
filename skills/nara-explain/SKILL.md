@@ -30,7 +30,7 @@ Infer from user message. If not stated, ask.
 | Method | Function body + call context + I/O |
 | Change (PR, branch, commit, range, working tree) | One self-contained HTML file: [change-html](references/change-html.md) |
 
-Change scope with no stated audience goes to Tech peer without asking (template path). Otherwise, when the result will be an HTML page whose format is chosen (Step 3), ask the audience and the format in one message, using the table in [formats-by-audience](references/formats-by-audience.md).
+Change scope with no stated audience goes to Tech peer without asking (code tour). Otherwise, when the result will be an HTML page whose format is chosen (Step 3), ask the audience and the format in one message, using the table in [formats-by-audience](references/formats-by-audience.md).
 
 ## Step 2: Explore code
 
@@ -41,7 +41,7 @@ Read code before explaining — no guessing. If nothing found, report "no result
 Use audience-matched format. Default to Tech peer if audience not specified.
 
 - **Brief mode**: when user says "짧게", "슬랙에 올릴", or "한 문단" — max 5 bullet points.
-- **Change scope**: HTML file at `docs/explain/<target>.html`. For Tech peer and New member, build it from the change template and pass it through `assets/check_explain.py` before delivery. For Non-tech and External, choose a format from formats-by-audience instead; the checker does not apply and the receipt says so. Change-scope pages then go through the claim check in change-html: always for Non-tech and External, on request otherwise. Markdown only when asked ("md로", "마크다운") or in Brief mode.
+- **Change scope**: HTML file at `docs/explain/<target>.html`. For Tech peer and New member, write a tour JSON and let `assets/build_tour.py` build the page (narration on the left, the real diff on the right), then pass it through `assets/check_explain.py`. If the pinned commits are in no local clone, build the same page with `--gh HOST/OWNER/REPO` (host from the PR URL) (reads both commits through `gh api`); never replace the diff with head-only excerpts or a hand-made page. Only when neither a clone nor `gh` can read the commits, use the change template and say why in the receipt. For Non-tech and External, choose a format from formats-by-audience instead; the checker does not apply and the receipt says so. Change-scope pages then go through the claim check in change-html: always for Non-tech and External, on request otherwise. Markdown only when asked ("md로", "마크다운") or in Brief mode.
 - **Other scopes**: Markdown document by default. Save to `docs/explain-<target>.md` when it runs past about 40 lines or the user asks for a file. When the user asks for a page, pictures, or something to share or present ("HTML로", "그림으로", "공유용"), write one HTML page at `docs/explain/<target>.html` in a format chosen from formats-by-audience. `<target>` is the short SHA, `pr-<N>`, or the feature name in kebab-case.
 - **Video**: when the user asks for a video ("영상으로", "설명 영상", "내레이션 붙여서"), write no script and no video: `nara-video` writes the script, has the user check it, and makes the video. Hand off as the 영상 section of [formats-by-audience](references/formats-by-audience.md) says.
 - **Slides**: a slide deck or PPTX ("발표 자료", "슬라이드", "PPT") is `nara-presentation`'s. Write no deck: hand off, with the explanation as its material when one was already written.

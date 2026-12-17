@@ -45,6 +45,29 @@
   h2:target { color:var(--accent); }
   .snapshot { color:var(--muted); font-size:14px; margin:0 0 20px; }
   .lead { margin:0 0 14px; }
+  .metrics { display:flex; flex-wrap:wrap; gap:4px 18px; list-style:none; margin:0 0 16px; padding:0; color:var(--muted); font-size:14px; }
+  .metrics b { color:var(--fg); } .metrics .ins { color:var(--good); font-weight:700; } .metrics .del { color:var(--bad); font-weight:700; }
+  .storyboard { display:flex; flex-wrap:wrap; gap:6px 0; list-style:none; margin:0 0 8px; padding:10px 12px;
+                border:1px solid var(--line); border-radius:10px; background:var(--code); font-size:14px; font-weight:600; }
+  .storyboard li + li::before { content:"→"; color:var(--muted); font-weight:400; margin:0 12px; }
+  .storyboard a { color:var(--fg); text-decoration:none; }
+  .storyboard a:hover, .storyboard a:focus-visible { color:var(--accent); text-decoration:underline; }
+  .ba { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:10px 20px;
+        background:var(--code); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .ba figcaption { flex-basis:100%; text-align:center; margin:0; }
+  .tile { display:grid; justify-items:center; gap:6px; min-width:120px; color:var(--muted); }
+  .tile.after { color:var(--accent); }
+  .tile .when { font-size:12px; color:var(--muted); }
+  .tile svg { width:96px; fill:none; stroke:currentColor; stroke-width:2; }
+  .tile .val { font:700 15px/1.3 ui-monospace,"SF Mono",Menlo,monospace; overflow-wrap:anywhere; text-align:center; }
+  .ba .to { color:var(--muted); font-size:20px; }
+  .order { list-style:none; margin:16px 0; padding:0; display:grid; gap:10px; counter-reset:order; }
+  .order li { counter-increment:order; display:grid; grid-template-columns:30px minmax(0,1fr); gap:2px 10px; scroll-margin-top:16px; }
+  .order li::before { content:counter(order, decimal-leading-zero); grid-row:span 2; align-self:start; width:30px; height:30px; display:grid; place-items:center;
+                      border:1.5px solid var(--accent); border-radius:50%; color:var(--accent); font:700 12px ui-monospace,Menlo,monospace; }
+  .order li:target::before { background:var(--accent-bg); }
+  .order .cue { font-weight:700; } .order .at { color:var(--muted); font-size:13px; margin-left:6px; }
+  .order p { margin:0; grid-column:2; }
   code, .tok { font:13px/1.5 ui-monospace,"SF Mono",Menlo,monospace; }
   code { background:var(--code); border:1px solid var(--line); border-radius:4px; padding:0 4px; overflow-wrap:anywhere; }
   pre code { border:0; padding:0; background:none; overflow-wrap:normal; }
@@ -97,6 +120,17 @@
     <h1>TODO 제목: 대상과 핵심 변화를 독자의 말로 (티켓 키·브랜치명은 아래 메타로)</h1>
     <p class="snapshot">비교 기준 <span class="tok">TODO-base</span>..<span class="tok">TODO-head</span> · TODO 비교 방식(merge base / 부모 커밋 / 명시 범위 / 작업 트리) · TODO repo</p>
 
+    <!-- Numbers come from `git diff --shortstat base..head`, never from memory. 단계 = storyboard items, 코드 위치 = distinct path:line citations. -->
+    <ul class="metrics">
+      <li><b>TODO N</b>단계</li><li>코드 위치 <b>TODO N</b>곳</li><li>변경 파일 <b>TODO N</b>개</li>
+      <li><span class="ins">+TODO</span> <span class="del">−TODO</span></li>
+    </ul>
+    <!-- One item per reading-order step below, same cue text, in the same order. Delete when there is one step. -->
+    <ol class="storyboard" aria-label="전체 흐름">
+      <li><a href="#step-1">TODO 단계 이름</a></li>
+      <li><a href="#step-2">TODO 단계 이름</a></li>
+    </ol>
+
     <section id="background">
       <h2>배경: TODO 결론 한 문장</h2>
       <p class="lead">TODO 이 변경 전 구조와, 이 변경을 이해하는 데 필요한 전제만.<sup id="cite-1-1"><a href="#ref-1" aria-label="근거 1">[1]</a></sup></p>
@@ -104,7 +138,19 @@
 
     <section id="intuition">
       <h2>직관: TODO 핵심 동작 차이</h2>
-      <!-- <pre> panels fit a value difference. A route or topology difference gets one inline SVG per panel instead: same nodes, routes as lines (change-html.md, Figures). -->
+      <!-- Keep one of the two blocks. Tiles: the difference is one value or one state (1× → 1.5×). Draw the same frame in both
+           tiles and change only the part that differs; with no honest pictogram, delete the <svg> and keep the labels.
+           <pre> panels: the example needs several lines. A route or topology gets one inline SVG per panel (change-html.md, Figures). -->
+      <figure class="ba" aria-labelledby="fig-0-cap">
+        <div class="tile"><span class="when">변경 전</span>
+          <svg viewBox="0 0 96 60" role="img" aria-label="TODO 이전 상태를 한 구절로"><rect x="14" y="6" width="68" height="40" rx="4"/><path d="M38 54h20"/><rect x="40" y="18" width="16" height="16" fill="currentColor" stroke="none"/></svg>
+          <span class="val">TODO 이전 값</span></div>
+        <span class="to" aria-hidden="true">→</span>
+        <div class="tile after"><span class="when">변경 후</span>
+          <svg viewBox="0 0 96 60" role="img" aria-label="TODO 이후 상태를 한 구절로"><rect x="14" y="6" width="68" height="40" rx="4"/><path d="M38 54h20"/><rect x="34" y="12" width="28" height="28" fill="currentColor" stroke="none"/></svg>
+          <span class="val">TODO 이후 값</span></div>
+        <figcaption id="fig-0-cap">TODO 같은 입력이 무엇인지 한 줄</figcaption>
+      </figure>
       <div class="row2">
         <div class="panel before"><h3>이전</h3><pre><code>TODO-예시: 작은 입력과 이전 결과</code></pre></div>
         <div class="panel after"><h3>이후</h3><pre><code>TODO-예시: 같은 입력과 새 결과</code></pre></div>
@@ -122,8 +168,12 @@
         </ol>
         <figcaption id="fig-1-cap">읽는 법: TODO</figcaption>
       </figure>
-      <ol>
-        <li>TODO 진입점 <code>TODO-path:TODO-line</code> TODO 무엇을 받는다<sup id="cite-2-1"><a href="#ref-2" aria-label="근거 2">[2]</a></sup></li>
+      <!-- 코드를 읽는 순서: one item per storyboard cue. The range is the lines the reader should open, at the pinned head. -->
+      <ol class="order" aria-label="코드를 읽는 순서">
+        <li id="step-1"><span><span class="cue">TODO 단계 이름</span><span class="at"><code>TODO-path:TODO-line</code></span></span>
+          <p>TODO 여기서 무엇을 받아 무엇을 하나<sup id="cite-2-1"><a href="#ref-2" aria-label="근거 2">[2]</a></sup></p></li>
+        <li id="step-2"><span><span class="cue">TODO 단계 이름</span><span class="at"><code>TODO-path:TODO-line</code></span></span>
+          <p>TODO</p></li>
       </ol>
       <p>바뀌지 않아야 하는 것: TODO 계약·불변식과 그 근거(테스트, base/head 코드), 또는 확인 못 한 한계.</p>
     </section>
