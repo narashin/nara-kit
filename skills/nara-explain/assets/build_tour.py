@@ -24,11 +24,11 @@ Tour JSON:
 `svg` is inner SVG markup for a 96x60 viewBox, stroked in currentColor.
 Inline `code` in text and notes uses backticks; a blank line starts a paragraph.
 
-Usage: build_tour.py <tour.json> <out.html> [--repo DIR | --gh OWNER/REPO] [--css FILE]
+Usage: build_tour.py <tour.json> <out.html> [--repo DIR | --gh [HOST/]OWNER/REPO] [--css FILE]
        build_tour.py --selftest
 `--repo` reads both commits from a local clone (default "."). `--gh` reads them through the
-GitHub API with the `gh` CLI when the commits are not in any local clone; set GH_HOST for a
-GitHub Enterprise host. Either way every code line comes from the pinned commits.
+GitHub API with the `gh` CLI when the commits are not in any local clone. Give the host for a
+GitHub Enterprise repo (`--gh git.example.com/team/repo`); without it `gh` asks github.com. Either way every code line comes from the pinned commits.
 `--css` appends a stylesheet after the built-in one (a team theme kept outside this repo).
 
 The page is a reader: review checkboxes with a progress count, a view menu (Unified or Split,
@@ -188,13 +188,15 @@ class GitHubRepo:
     """The same three answers as LocalRepo, read through `gh api` for commits no clone has."""
 
     def __init__(self, slug: str) -> None:
-        if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug):
-            raise TourError(f"--gh wants OWNER/REPO, not {slug!r}")
-        self.slug = slug
+        parts = slug.removeprefix("https://").strip("/").split("/")
+        if len(parts) not in (2, 3) or not all(re.fullmatch(r"[\w.-]+", part) for part in parts):
+            raise TourError(f"--gh wants [HOST/]OWNER/REPO, not {slug!r}")
+        self.host = parts[0] if len(parts) == 3 else ""
+        self.slug = "/".join(parts[-2:])
         self.files: dict[tuple[str, str], str | None] = {}
 
     def api(self, endpoint: str, raw: bool = False) -> str:
-        cmd = ["gh", "api", f"repos/{self.slug}/{endpoint}"]
+        cmd = ["gh", "api", f"repos/{self.slug}/{endpoint}"] + (["--hostname", self.host] if self.host else [])
         if raw:
             cmd[2:2] = ["-H", "Accept: application/vnd.github.raw"]
         done = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
@@ -874,6 +876,8 @@ def selftest() -> None:
     assert uni.index("old one") < uni.index("old two") < uni.index("new one"), uni
     assert uni.count('class="c del"') == 2 and uni.count('class="c add"') == 1
     assert "hu-top" in uni and "hu-bot" in uni
+    assert (GitHubRepo("git.example.com/team/repo").host, GitHubRepo("team/repo").host) == ("git.example.com", "")
+    assert GitHubRepo("https://git.example.com/team/repo").slug == "team/repo"
     assert text_rows("a\nb\n", "a\nc\n") == [(1, "a", 1, "a"), (2, "b", 2, "c")]
     assert text_rows(None, "x\n") == [(None, None, 1, "x")]
     assert all(is_test(p) for p in ("tests/a.py", "src/a.test.tsx", "pkg/foo_test.go", "test_x.py"))

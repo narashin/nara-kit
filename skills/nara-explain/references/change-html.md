@@ -6,7 +6,7 @@ The template and the checker below are for Tech peer and New member audiences. F
 
 nara-video maps the template's section names (배경, 직관, 흐름, 꼭 볼 곳, 이해 확인) to its script angles; when renaming one, update [nara-video explainer](../../nara-video/references/explainer.md) too.
 
-Default: a code tour built by `assets/build_tour.py` (next section). When the commits are in no local clone, the builder reads them through the GitHub API instead (`--gh OWNER/REPO`, with `GH_HOST` set for an enterprise host); the page is the same. Fallback, only when neither a clone nor `gh` can read the pinned commits: start from [the template](../assets/change-template.html) and follow Content below. For code-bearing changes, retrieve the exact remote diff when available and keep the relevant before/after code in paired `.row2` panels; never silently substitute head-only excerpts for a diff. If the base side cannot be retrieved, label it as unavailable and disclose that limit. Either way, before delivery run `python3 <this skill>/assets/check_explain.py <file>`; a FAIL line means the file is not done. Save to `docs/explain/<target>.html` (`<target>` = short SHA, `pr-<N>`, or kebab-case feature name; add `-2` on collision, ask before overwriting a path the user named).
+Default: a code tour built by `assets/build_tour.py` (next section). When the commits are in no local clone, the builder reads them through the GitHub API instead (`--gh HOST/OWNER/REPO`, the host taken from the PR URL; without a host `gh` asks github.com); the page is the same. Fallback, only when neither a clone nor `gh` can read the pinned commits: start from [the template](../assets/change-template.html) and follow Content below. For code-bearing changes, retrieve the exact remote diff when available and keep the relevant before/after code in paired `.row2` panels; never silently substitute head-only excerpts for a diff. If the base side cannot be retrieved, label it as unavailable and disclose that limit. Either way, before delivery run `python3 <this skill>/assets/check_explain.py <file>`; a FAIL line means the file is not done. Save to `docs/explain/<target>.html` (`<target>` = short SHA, `pr-<N>`, or kebab-case feature name; add `-2` on collision, ask before overwriting a path the user named).
 
 ## Evidence before writing
 
@@ -25,7 +25,7 @@ The page puts narration on the left and the real code on the right: each step sh
 
 ```bash
 python3 <this skill>/assets/build_tour.py tour.json docs/explain/<target>.html   # --repo DIR when not run inside the repo
-GH_HOST=<host> python3 <this skill>/assets/build_tour.py tour.json docs/explain/<target>.html --gh OWNER/REPO   # commits in no local clone
+python3 <this skill>/assets/build_tour.py tour.json docs/explain/<target>.html --gh HOST/OWNER/REPO   # commits in no local clone
 ```
 
 Field list: the docstring of [build_tour.py](../assets/build_tour.py). A team theme is a CSS file passed with `--css <file>`; it is appended after the built-in styles. Use one only when a user-level override names it; this repo ships none. Keep `tour.json` out of the repo (a temp directory) unless the user asks for it.
