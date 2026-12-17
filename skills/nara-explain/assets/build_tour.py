@@ -24,20 +24,29 @@ Tour JSON:
 `svg` is inner SVG markup for a 96x60 viewBox, stroked in currentColor.
 Inline `code` in text and notes uses backticks; a blank line starts a paragraph.
 
-Usage: build_tour.py <tour.json> <out.html> [--repo DIR] [--css FILE]
+Usage: build_tour.py <tour.json> <out.html> [--repo DIR | --gh OWNER/REPO] [--css FILE]
        build_tour.py --selftest
+`--repo` reads both commits from a local clone (default "."). `--gh` reads them through the
+GitHub API with the `gh` CLI when the commits are not in any local clone; set GH_HOST for a
+GitHub Enterprise host. Either way every code line comes from the pinned commits.
 `--css` appends a stylesheet after the built-in one (a team theme kept outside this repo).
+
+The page is a reader: review checkboxes with a progress count, a view menu (Unified or Split,
+wrap, hide tests, hide notes, compact lines), per-file folding and the language switch all work
+with CSS alone; a small inline script adds fold-all and remembers the choices in localStorage.
 
 Exit 0 = written, 1 = the tour does not match the repository, 2 = bad usage.
 """
 from __future__ import annotations
 
+import difflib
 import html
 import itertools
 import json
 import re
 import subprocess
 import sys
+from dataclasses import dataclass
 
 CONTEXT = 3
 KEYWORDS = (
@@ -54,15 +63,27 @@ UI = {
     "ko": {"before": "변경 전", "after": "변경 후", "lines": "{}행", "order": "코드를 읽는 순서", "check": "이해 확인",
            "answer": "답 보기", "limits": "확인한 것과 못 한 것", "checked": "확인함", "unchecked": "못 함",
            "chapters": "{}장", "refs": "코드 위치 {}곳", "files": "변경 파일 {}개", "toured": "참조 파일 {}개",
-           "source": "원본 ↗", "flow": "전체 흐름"},
+           "source": "원본 ↗", "flow": "전체 흐름", "done": "검토 완료", "progress": "검토", "view": "보기 설정",
+           "unified": "Unified", "split": "Split", "wrap": "긴 줄 자동 줄바꿈", "tests": "테스트 파일 숨기기",
+           "notes": "코드 설명 숨기기", "compact": "코드 줄 간격 좁히기", "fold": "모두 접기·펼치기",
+           "only_tests": "이 단계의 코드는 모두 테스트 파일입니다. 보기 설정에서 '테스트 파일 숨기기'를 끄면 보입니다.",
+           "new_file": "새 파일", "removed_file": "삭제된 파일"},
     "en": {"before": "Before", "after": "After", "lines": "L{}", "order": "Reading order", "check": "Check your understanding",
            "answer": "Show answer", "limits": "What was and wasn't checked", "checked": "Checked", "unchecked": "Not checked",
            "chapters": "{} chapters", "refs": "{} code locations", "files": "{} files changed", "toured": "{} files",
-           "source": "Source ↗", "flow": "Overview"},
+           "source": "Source ↗", "flow": "Overview", "done": "Reviewed", "progress": "Reviewed", "view": "View settings",
+           "unified": "Unified", "split": "Split", "wrap": "Wrap long lines", "tests": "Hide test files",
+           "notes": "Hide code notes", "compact": "Compact code lines", "fold": "Fold or unfold all",
+           "only_tests": "All code in this step is in test files. Turn off 'Hide test files' in View settings to see it.",
+           "new_file": "new file", "removed_file": "removed file"},
     "ja": {"before": "変更前", "after": "変更後", "lines": "{}行", "order": "コードを読む順序", "check": "理解度チェック",
            "answer": "答えを見る", "limits": "確認したこと・できなかったこと", "checked": "確認済み", "unchecked": "未確認",
            "chapters": "{}章", "refs": "コード位置 {}か所", "files": "変更ファイル {}件", "toured": "参照ファイル {}件",
-           "source": "ソース ↗", "flow": "全体の流れ"},
+           "source": "ソース ↗", "flow": "全体の流れ", "done": "レビュー済み", "progress": "レビュー", "view": "表示設定",
+           "unified": "Unified", "split": "Split", "wrap": "長い行を折り返す", "tests": "テストファイルを隠す",
+           "notes": "コードの説明を隠す", "compact": "コードの行間を詰める", "fold": "すべて折りたたむ・展開",
+           "only_tests": "このステップのコードはすべてテストファイルです。表示設定で「テストファイルを隠す」をオフにすると表示されます。",
+           "new_file": "新規ファイル", "removed_file": "削除されたファイル"},
 }
 
 Row = tuple  # (old_no | None, old_text | None, new_no | None, new_text | None)
@@ -124,13 +145,93 @@ def plain_rows(text: str) -> list[Row]:
     return [(None, None, i, line) for i, line in enumerate(lines, 1)]
 
 
-def file_rows(repo: str, base: str | None, head: str, path: str) -> tuple[list[Row], bool]:
-    """Rows for one file and whether it is shown as a diff."""
-    if base:
-        diff = git(repo, "diff", "-U1000000", "--no-color", base, head, "--", path)
-        if diff.strip():
-            return pair_rows(diff), True
-    return plain_rows(git(repo, "show", f"{head}:{path}")), False
+TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec|specs)/|[._-](test|spec)\.[^/]+$|(^|/)test_[^/]+$", re.I)
+
+
+def is_test(path: str) -> bool:
+    return bool(TEST_PATH.search(path))
+
+
+def text_rows(old: str | None, new: str) -> list[Row]:
+    """Side-by-side rows for two whole file texts (the API path has no git to diff with)."""
+    a, b = (old or "").splitlines(), new.splitlines()
+    diff = "\n".join(difflib.unified_diff(a, b, lineterm="", n=max(len(a), len(b), 1)))
+    if not diff:
+        return [(i, line, i, line) for i, line in enumerate(b, 1)]
+    return pair_rows(diff)
+
+
+class LocalRepo:
+    def __init__(self, repo: str) -> None:
+        self.repo = repo
+
+    def resolve(self, ref: str) -> str:
+        return git(self.repo, "rev-parse", "--verify", f"{ref}^{{commit}}").strip()
+
+    def numstat(self, base: str, head: str) -> dict[str, tuple[str, str]]:
+        stats = {}
+        for line in git(self.repo, "diff", "--numstat", base, head).splitlines():
+            plus, minus, path = line.split("\t", 2)
+            stats[path] = (plus, minus)
+        return stats
+
+    def rows(self, base: str | None, head: str, path: str) -> tuple[list[Row], bool]:
+        """Rows for one file and whether it is shown as a diff."""
+        if base:
+            diff = git(self.repo, "diff", "-U1000000", "--no-color", base, head, "--", path)
+            if diff.strip():
+                return pair_rows(diff), True
+        return plain_rows(git(self.repo, "show", f"{head}:{path}")), False
+
+
+class GitHubRepo:
+    """The same three answers as LocalRepo, read through `gh api` for commits no clone has."""
+
+    def __init__(self, slug: str) -> None:
+        if not re.fullmatch(r"[\w.-]+/[\w.-]+", slug):
+            raise TourError(f"--gh wants OWNER/REPO, not {slug!r}")
+        self.slug = slug
+        self.files: dict[tuple[str, str], str | None] = {}
+
+    def api(self, endpoint: str, raw: bool = False) -> str:
+        cmd = ["gh", "api", f"repos/{self.slug}/{endpoint}"]
+        if raw:
+            cmd[2:2] = ["-H", "Accept: application/vnd.github.raw"]
+        done = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
+        if done.returncode:
+            raise TourError(f"gh api {endpoint}: {(done.stderr or done.stdout).strip()[:300]}")
+        return done.stdout
+
+    def resolve(self, ref: str) -> str:
+        sha = json.loads(self.api(f"commits/{ref}")).get("sha", "")
+        if not re.fullmatch(r"[0-9a-f]{40}", sha):
+            raise TourError(f"cannot resolve {ref} on {self.slug}")
+        return sha
+
+    def numstat(self, base: str, head: str) -> dict[str, tuple[str, str]]:
+        # shortcut: the compare API lists at most 300 files; a larger PR needs a local clone
+        files = json.loads(self.api(f"compare/{base}...{head}")).get("files", [])
+        return {f["filename"]: (str(f.get("additions", 0)), str(f.get("deletions", 0))) for f in files}
+
+    def text(self, sha: str, path: str) -> str | None:
+        if (sha, path) not in self.files:
+            try:
+                self.files[sha, path] = self.api(f"contents/{path}?ref={sha}", raw=True)
+            except TourError as error:
+                if "404" not in str(error) and "Not Found" not in str(error):
+                    raise
+                self.files[sha, path] = None
+        return self.files[sha, path]
+
+    def rows(self, base: str | None, head: str, path: str) -> tuple[list[Row], bool]:
+        new = self.text(head, path)
+        if new is None:
+            raise TourError(f"{path} does not exist at {head[:7]}")
+        if base:
+            old = self.text(base, path)
+            if old != new:
+                return text_rows(old, new), True
+        return plain_rows(new), False
 
 
 def window(rows: list[Row], side: str, start: int, end: int) -> tuple[int, int, int, int]:
@@ -223,14 +324,93 @@ def highlight(line: str, ext: str) -> str:
     return "".join(out)
 
 
-def code_table(rows: list[Row], is_diff: bool, side: str, lo: int, hi: int, first: int, last: int, ext: str) -> str:
-    mark = "ho" if is_diff and side == "old" else "hn"
-    out = [f'<div class="scroll"><table class="code{" split" if is_diff else ""}">']
+@dataclass(frozen=True)
+class Citation:
+    number: int
+    side: str
+    lo: int
+    hi: int
+    first: int
+    last: int
+    note: str
+
+
+def snippets(refs: list[Citation], is_diff: bool) -> list[list[Citation]]:
+    if not is_diff:
+        return [[ref] for ref in refs]
+    groups: list[list[Citation]] = []
+    stop = -1
+    for ref in sorted(refs, key=lambda ref: ref.lo):
+        if ref.lo >= stop:
+            groups.append([])
+        groups[-1].append(ref)
+        stop = max(stop, ref.hi)
+    # Group by source position, but keep the author's reading order.
+    ordered = [sorted(group, key=lambda ref: ref.number) for group in groups]
+    return sorted(ordered, key=lambda group: group[0].number)
+
+
+def unified_table(rows: list[Row], refs: list[Citation], ext: str) -> str:
+    """The same excerpt as one column: in each changed run, removed lines first, then added lines."""
+    lo, hi = min(ref.lo for ref in refs), max(ref.hi for ref in refs)
+    lines: list[tuple[int | None, int | None, str, str, int]] = []  # old_no, new_no, text, kind, row index
+    run: list[int] = []
+
+    def flush() -> None:
+        lines.extend((rows[i][0], None, rows[i][1], "del", i) for i in run if rows[i][0] is not None)
+        lines.extend((None, rows[i][2], rows[i][3], "add", i) for i in run if rows[i][2] is not None)
+        run.clear()
+
     for i in range(lo, hi):
         old_no, old, new_no, new = rows[i]
-        cls = [mark] if first <= i <= last else []
-        cls += ["top"] if i == first else []
-        cls += ["bot"] if i == last else []
+        if old == new and old_no is not None and new_no is not None:
+            flush()
+            lines.append((old_no, new_no, new, "", i))
+        else:
+            run.append(i)
+    flush()
+    marks: list[set[str]] = [set() for _ in lines]
+    for ref in refs:
+        col = 0 if ref.side == "old" else 1
+        hits = [k for k, line in enumerate(lines) if line[col] is not None and ref.first <= line[4] <= ref.last]
+        for k in hits:
+            marks[k].add("hu")
+        if hits:
+            marks[hits[0]].add("hu-top")
+            marks[hits[-1]].add("hu-bot")
+    out = ['<div class="scroll"><table class="code uni">']
+    for (old_no, new_no, text, kind, _), mark in zip(lines, marks):
+        out.append(
+            f'<tr class="{" ".join(sorted(mark))}"><td class="no {kind}">{"" if old_no is None else old_no}</td>'
+            f'<td class="no {kind}">{"" if new_no is None else new_no}</td>'
+            f'<td class="c {kind}">{highlight(text, ext)}</td></tr>'
+        )
+    out.append("</table></div>")
+    return "".join(out)
+
+
+def excerpt(rows: list[Row], is_diff: bool, refs: list[Citation], ext: str) -> str:
+    if not is_diff:
+        return code_table(rows, False, refs, ext)
+    return (
+        f'<div class="v-split">{code_table(rows, True, refs, ext)}</div>'
+        f'<div class="v-uni">{unified_table(rows, refs, ext)}</div>'
+    )
+
+
+def code_table(rows: list[Row], is_diff: bool, refs: list[Citation], ext: str) -> str:
+    out = [f'<div class="scroll"><table class="code{" split" if is_diff else ""}">']
+    for i in range(min(ref.lo for ref in refs), max(ref.hi for ref in refs)):
+        old_no, old, new_no, new = rows[i]
+        cls = set()
+        for ref in refs:
+            mark = "ho" if ref.side == "old" else "hn"
+            if ref.first <= i <= ref.last and (old_no if ref.side == "old" else new_no) is not None:
+                cls.add(mark)
+                if i == ref.first:
+                    cls.add(mark + "-top")
+                if i == ref.last:
+                    cls.add(mark + "-bot")
         cells = ""
         if is_diff:
             changed = old != new
@@ -242,7 +422,7 @@ def code_table(rows: list[Row], is_diff: bool, side: str, lo: int, hi: int, firs
             kind = ""
         cells += f'<td class="no n {kind}">{"" if new_no is None else new_no}</td>'
         cells += f'<td class="c n {kind}">{"" if new is None else highlight(new, ext)}</td>'
-        out.append(f'<tr class="{" ".join(cls)}">{cells}</tr>')
+        out.append(f'<tr class="{" ".join(sorted(cls))}">{cells}</tr>')
     out.append("</table></div>")
     return "".join(out)
 
@@ -267,17 +447,13 @@ def figure(T: Text, fig: dict, where: str) -> str:
     )
 
 
-def build(tour: dict, repo: str, theme: str = "") -> str:
+def build(tour: dict, source: LocalRepo | GitHubRepo, theme: str = "") -> str:
     for key in ("title", "overview", "head", "steps"):
         if not tour.get(key):
             raise TourError(f"tour.{key} is missing")
-    head = git(repo, "rev-parse", "--verify", f"{tour['head']}^{{commit}}").strip()
-    base = git(repo, "rev-parse", "--verify", f"{tour['base']}^{{commit}}").strip() if tour.get("base") else None
-    stats: dict[str, tuple[str, str]] = {}
-    if base:
-        for line in git(repo, "diff", "--numstat", base, head).splitlines():
-            plus, minus, path = line.split("\t", 2)
-            stats[path] = (plus, minus)
+    head = source.resolve(tour["head"])
+    base = source.resolve(tour["base"]) if tour.get("base") else None
+    stats: dict[str, tuple[str, str]] = source.numstat(base, head) if base else {}
     cache: dict[str, tuple[list[Row], bool]] = {}
     problems: list[str] = []
     chapters: list[str] = []
@@ -296,14 +472,14 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
         if not step.get("title") or not step.get("cue") or not step.get("refs"):
             problems.append(f"step {n}: title, cue and refs are required")
             continue
-        panels: dict[str, list[str]] = {}
+        panels: dict[str, list[Citation]] = {}
         chips: list[str] = []
         for r, ref in enumerate(step["refs"], 1):
             ref_count += 1
             path, side = ref.get("path", ""), ref.get("side", "new")
             try:
                 if path not in cache:
-                    cache[path] = file_rows(repo, base, head, path)
+                    cache[path] = source.rows(base, head, path)
                 rows, is_diff = cache[path]
                 if side == "old" and not is_diff:
                     raise TourError("side is old but the file has no diff")
@@ -323,10 +499,9 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
                 return out + "".join(f'<p class="more">{p}</p>' for p in paras[1:])
 
             note = T.html(note_html, block=True)
-            ext = path.rsplit(".", 1)[-1].lower() if "." in path else ""
             anchor = f"s{n}r{r}"
             panels.setdefault(path, []).append(
-                f'<div class="ref" id="{anchor}">{note}{code_table(rows, is_diff, side, lo, hi, first, last, ext)}</div>'
+                Citation(r, side, lo, hi, first, last, f'<div class="ref" id="{anchor}">{note}</div>')
             )
             if ref.get("cue"):
                 cue = T.get(ref["cue"], f"step {n} ref {r} cue")
@@ -336,20 +511,30 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
                 )
 
         files, blocks = [], []
+        snippet_count = 0
         for f, (path, refs) in enumerate(panels.items(), 1):
+            rows, is_diff = cache[path]
+            groups = snippets(refs, is_diff)
+            snippet_count += len(groups)
+            ext = path.rpartition(".")[2].lower() if "." in path else ""
+            excerpts = "".join(
+                f'<div class="snip">{"".join(ref.note for ref in group)}{excerpt(rows, is_diff, group, ext)}</div>'
+                for group in groups
+            )
             folder, _, name = path.rpartition("/")
             label = f'{esc(folder + "/") if folder else ""}<b>{esc(name)}</b>'
             plus, minus = stats.get(path, ("", ""))
             stat = f'<span class="stat"><span class="ins">+{plus}</span> <span class="del">−{minus}</span></span>' if plus else ""
-            files.append(f'<li><a href="#s{n}f{f}"><span class="path">{label}</span>{stat}</a></li>')
+            test = " test" if is_test(path) else ""
+            files.append(f'<li class="{test.strip()}"><a href="#s{n}f{f}"><span class="path">{label}</span>{stat}</a></li>')
             blocks.append(
-                f'<details class="file" id="s{n}f{f}" open><summary><span class="path">{label}</span>{stat}</summary>{"".join(refs)}</details>'
+                f'<details class="file{test}" id="s{n}f{f}" open><summary><span class="path">{label}</span>{stat}</summary>{excerpts}</details>'
             )
         text = T.get(step.get("text", ""), f"step {n} text")
         title = T.get(step["title"], f"step {n} title")
         body = T.html(lambda lang: "".join(f"<p>{p}</p>" for p in prose(text[lang])), block=True)
         extra = figure(T, step["figure"], f"step {n} figure") if step.get("figure") else ""
-        if len(chips) > 1:
+        if snippet_count > 1 and len(chips) > 1:
             extra += f'<p class="label">{T.ui("order")}</p><ol class="order">{"".join(chips)}</ol>'
         check = step.get("check") or {}
         quiz = ""
@@ -366,10 +551,14 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
         if n in lane_start:
             name = group_text[lane_start[n]]
             chapters.append(f'<h2 class="lane-title">{T.html(lambda lang: esc(name[lang]))}</h2>')
+        review = (
+            f'<label class="review"><input type="checkbox" class="done" id="done-{n}" data-keep>'
+            f'<span>{T.ui("done")}</span></label>'
+        )
         chapters.append(
             f'<section class="chapter" id="step-{n}"><div class="narr"><h2>{T.html(lambda lang: esc(title[lang]))}</h2>'
-            f'<p class="count">{n:02d} / {len(steps):02d}</p>{body}{extra}{quiz}<ul class="files">{"".join(files)}</ul></div>'
-            f'<div class="panels">{"".join(blocks)}</div></section>'
+            f'<p class="count"><span>{n:02d} / {len(steps):02d}</span>{review}</p>{body}{extra}{quiz}<ul class="files">{"".join(files)}</ul></div>'
+            f'<div class="panels"><p class="only-tests">{T.ui("only_tests")}</p>{"".join(blocks)}</div></section>'
         )
 
     crumbs = ["DIFF" if base else "EXPLORE"]
@@ -403,6 +592,7 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
         for name, order, numbers in lane_list
     )
     band = "".join(figure(T, s["figure"], f"step {n} figure") for n, s in enumerate(steps, 1) if s.get("figure"))
+    nav = f'<nav class="lanes" aria-label="{esc(UI[langs[0]]["flow"])}">{story}</nav>' if len(steps) > 1 else ""
     limits = tour.get("limits") or {}
     limit_items = ""
     for key in ("checked", "unchecked"):
@@ -431,8 +621,34 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
             for lang in langs
         )
 
+    any_diff = any(is_diff for _, is_diff in cache.values())
+    any_test = any(is_test(path) for path in cache)
+    toggles = [("wrap", True), ("notes", False), ("compact", False)] + ([("tests", True)] if any_test else [])
+    controls = "".join(
+        f'<input type="checkbox" class="opt" id="opt-{key}" data-keep{" checked" if on else ""} aria-label="{esc(UI[langs[0]][key])}">'
+        for key, on in toggles
+    )
+    if any_diff:
+        controls += (
+            f'<input type="radio" name="view" class="opt" id="view-split" data-keep checked aria-label="Split">'
+            f'<input type="radio" name="view" class="opt" id="view-uni" data-keep aria-label="Unified">'
+        )
+    menu = (
+        (f'<div class="views"><label for="view-uni">{T.ui("unified")}</label><label for="view-split">{T.ui("split")}</label></div>'
+         if any_diff else "")
+        + f'<button type="button" id="fold-all" hidden>{T.ui("fold")}</button>'
+        + "".join(f'<label class="toggle" for="opt-{key}"><span class="box" aria-hidden="true"></span>{T.ui(key)}</label>' for key, _ in toggles)
+    )
+    dock = (
+        f'<div class="dock"><span class="progress">{T.ui("progress")} <b class="done-count"></b> / {len(steps)}</span>'
+        f'<details class="menu"><summary aria-label="{esc(UI[langs[0]]["view"])}" title="{esc(UI[langs[0]]["view"])}">'
+        f'<svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/>'
+        f'<path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>'
+        f'</summary><div>{menu}</div></details></div>'
+    )
+
     return f"""<!doctype html>
-<html lang="{langs[0]}" data-format="tour">
+<html lang="{langs[0]}" data-format="tour" data-key="{head[:12]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -440,7 +656,7 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
 <style>{CSS}{lang_css}{theme}</style>
 </head>
 <body id="top">
-{picks}
+{picks}{controls}
 <div class="page">
 <header>
   <div class="topline"><p class="crumbs">{" / ".join(crumbs)}</p>{switch}</div>
@@ -448,11 +664,13 @@ def build(tour: dict, repo: str, theme: str = "") -> str:
   {T.html(lambda lang: "".join(f'<p class="overview">{p}</p>' for p in prose(overview[lang])), block=True)}
   <ul class="metrics">{"".join(metrics)}</ul>
 </header>
-<nav class="lanes" aria-label="{esc(UI[langs[0]]["flow"])}">{story}</nav>
+{nav}
 {f'<div class="band">{band}</div>' if band else ""}
 {"".join(chapters)}
 {limit_block}
+{dock}
 </div>
+<script>{SCRIPT}</script>
 </body>
 </html>
 """
@@ -471,7 +689,7 @@ CSS = """
 body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.58 system-ui,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   word-break:keep-all; overflow-wrap:anywhere; -webkit-font-smoothing:antialiased; }
 .page { max-width:1700px; margin:0 auto; padding:20px clamp(18px,3vw,54px) 80px; }
-code, .tok, .crumbs, .count, .where, .at, .path, .stat, table.code { font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace; }
+code, .tok, .crumbs, .count > span, .where, .at, .path, .stat, table.code { font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace; }
 a { color:var(--accent); } a:focus-visible, summary:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
 .crumbs { margin:0; font-size:12px; font-weight:600; color:var(--accent); }
 :lang(ja) { word-break:normal; line-break:strict; }
@@ -533,15 +751,83 @@ td.add { background:var(--add); } td.del { background:var(--del); } td.empty { b
 td.c.add::before { content:"+ "; color:var(--good); } td.c.del::before { content:"− "; color:var(--bad); }
 tr.ho td.o:not(.add):not(.del), tr.hn td.n:not(.add):not(.del) { background:var(--hl-bg); }
 tr.ho td.o.no, tr.hn td.n.no { --l:2px; } tr.ho td.o.c, tr.hn td.n.c { --r:2px; }
-tr.ho.top td.o, tr.hn.top td.n { --t:2px; } tr.ho.bot td.o, tr.hn.bot td.n { --b:2px; }
+tr.ho-top td.o, tr.hn-top td.n { --t:2px; } tr.ho-bot td.o, tr.hn-bot td.n { --b:2px; }
 .tk { color:var(--tk); font-weight:600; } .ts { color:var(--ts); } .tc { color:var(--tc); font-style:italic; } .tn { color:var(--tn); }
 td.c.add::before, td.c.del::before { font-weight:700; }
 .answer { border:1px solid var(--line); border-radius:6px; padding:6px 10px; } .answer summary { cursor:pointer; font-weight:600; }
 .limits { margin-top:16px; padding:12px 18px; border:1px solid var(--line); border-radius:10px; background:var(--paper); }
 .limits h2 { font-size:15px; letter-spacing:-.02em; margin:0 0 6px; } .limits ul { margin:0; padding-left:18px; }
+.opt { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
+.page { counter-reset:done; }
+.count { display:flex; align-items:center; gap:14px; }
+.review { display:inline-flex; align-items:center; gap:5px; cursor:pointer; font-size:11.5px; color:var(--muted); }
+.review input { width:15px; height:15px; margin:0; accent-color:var(--accent); cursor:pointer; }
+.done:checked { counter-increment:done; }
+.chapter:has(.done:checked) { border-color:var(--accent); }
+.chapter:has(.done:checked) .narr h2::after { content:" ✓"; color:var(--accent); }
+.dock { position:fixed; left:max(12px,env(safe-area-inset-left,0px)); bottom:14px; z-index:5; display:flex; align-items:center; gap:4px;
+  padding:4px 4px 4px 14px; border:1px solid var(--line); border-radius:24px; background:var(--bg); box-shadow:0 2px 6px #0002,0 6px 20px #0002; font-size:12px; }
+.progress { white-space:nowrap; color:var(--muted); font-weight:600; }
+.done-count::before { content:counter(done); color:var(--fg); }
+.menu { position:relative; }
+.menu > summary { list-style:none; width:36px; height:36px; display:grid; place-items:center; border-radius:50%; cursor:pointer; color:var(--muted); }
+.menu > summary::-webkit-details-marker { display:none; }
+.menu > summary svg { fill:none; stroke:currentColor; stroke-width:1.8; }
+.menu > div { position:absolute; left:-8px; bottom:calc(100% + 10px); min-width:210px; padding:8px; display:grid; gap:2px;
+  background:var(--bg); border:1px solid var(--line); border-radius:10px; box-shadow:0 6px 18px #131d381a; }
+.views { display:flex; padding:2px; margin-bottom:4px; background:var(--paper); border:1px solid var(--line); border-radius:7px; }
+.views label { flex:1; text-align:center; padding:4px 8px; border-radius:5px; cursor:pointer; color:var(--muted); font-weight:600; }
+#fold-all { font:inherit; text-align:left; padding:6px; border:0; background:none; color:var(--accent); cursor:pointer; font-weight:600; }
+.toggle { display:flex; align-items:center; gap:8px; padding:6px; border-radius:5px; cursor:pointer; white-space:nowrap; }
+.toggle:hover, #fold-all:hover { background:var(--paper); }
+.toggle .box { width:15px; height:15px; flex:none; border:1.5px solid var(--muted); border-radius:4px; display:grid; place-items:center; font-size:11px; line-height:1; }
+.v-uni { display:none; }
+#view-uni:checked ~ .page .v-uni { display:block; } #view-uni:checked ~ .page .v-split { display:none; }
+#view-uni:checked ~ .page label[for="view-uni"], #view-split:checked ~ .page label[for="view-split"] { background:var(--bg); color:var(--fg); box-shadow:0 1px 2px #0002; }
+#opt-wrap:checked ~ .page label[for="opt-wrap"] .box::after, #opt-tests:checked ~ .page label[for="opt-tests"] .box::after,
+#opt-notes:checked ~ .page label[for="opt-notes"] .box::after, #opt-compact:checked ~ .page label[for="opt-compact"] .box::after { content:"✓"; }
+.opt:focus-visible ~ .page .dock { outline:2px solid var(--accent); }
+#opt-wrap:not(:checked) ~ .page table.code td { white-space:pre; overflow-wrap:normal; }
+#opt-wrap:not(:checked) ~ .page table.code { table-layout:auto; }
+#opt-notes:checked ~ .page .note, #opt-notes:checked ~ .page .more { display:none; }
+#opt-compact:checked ~ .page table.code { line-height:1.4; }
+#opt-tests:checked ~ .page .file.test, #opt-tests:checked ~ .page .files li.test { display:none; }
+.only-tests { display:none; margin:0; color:var(--muted); font-size:12.5px; }
+#opt-tests:checked ~ .page .panels:not(:has(.file:not(.test))) .only-tests { display:block; }
+.snip + .snip { border-top:1px solid var(--line); }
+table.code.uni td.no { width:4.5ch; }
+table.code.uni td.c { width:auto; }
+tr.hu td:not(.add):not(.del) { background:var(--hl-bg); }
+tr.hu td:first-child { --l:2px; } tr.hu td:last-child { --r:2px; } tr.hu-top td { --t:2px; } tr.hu-bot td { --b:2px; }
 @media (max-width: 860px) { .page { padding:14px 12px 60px; } .chapter { grid-template-columns:minmax(0,1fr); }
   .narr { position:static; max-height:none; } .panels { border-left:0; border-top:1px solid var(--line); }
   .lanes { justify-content:flex-start; } .lane + .lane { padding-left:0; border-left:0; } .storyboard li + li::before { margin:0 8px; } }
+"""
+
+
+SCRIPT = """
+(() => {
+  const key = 'nara-tour:' + document.documentElement.dataset.key;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { saved = {}; }
+  const keep = () => { try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {} };
+  document.querySelectorAll('input[data-keep], input.lang-pick').forEach((input) => {
+    if (input.id in saved) input.checked = saved[input.id];
+    input.addEventListener('change', () => {
+      const group = input.name ? document.querySelectorAll('input[name="' + input.name + '"]') : [input];
+      group.forEach((item) => { saved[item.id] = item.checked; });
+      keep();
+    });
+  });
+  const fold = document.getElementById('fold-all');
+  if (!fold) return;
+  fold.hidden = false;
+  fold.addEventListener('click', () => {
+    const files = [...document.querySelectorAll('details.file')];
+    const open = files.some((file) => file.open);
+    files.forEach((file) => { file.open = !open; });
+  });
+})();
 """
 
 
@@ -551,6 +837,15 @@ def selftest() -> None:
     assert rows == [(1, "keep", 1, "keep"), (2, "old one", 2, "new one"), (3, "old two", None, None), (4, "tail", 3, "tail")], rows
     assert window(rows, "old", 2, 3) == (0, 4, 1, 2)
     assert window(rows, "new", 3, 3)[2:] == (3, 3)
+    before = Citation(1, "old", *window(rows, "old", 2, 3), "before")
+    after = Citation(2, "new", *window(rows, "new", 2, 2), "after")
+    later = Citation(3, "new", 4, 9, 6, 6, "next excerpt")
+    assert snippets([before, after, later], True) == [[before, after], [later]]
+    assert snippets([later, before, after], False) == [[later], [before], [after]]
+    table = code_table(rows, True, [before, after], "")
+    assert table.count("old one") == table.count("new one") == 1
+    assert '<tr class="hn hn-bot hn-top ho ho-top">' in table
+    assert '<tr class="ho ho-bot">' in table
     try:
         window(rows, "new", 3, 9)
     except TourError:
@@ -575,6 +870,14 @@ def selftest() -> None:
         except TourError:
             continue
         raise AssertionError(f"lanes must reject {bad}")
+    uni = unified_table(rows, [before, after], "")
+    assert uni.index("old one") < uni.index("old two") < uni.index("new one"), uni
+    assert uni.count('class="c del"') == 2 and uni.count('class="c add"') == 1
+    assert "hu-top" in uni and "hu-bot" in uni
+    assert text_rows("a\nb\n", "a\nc\n") == [(1, "a", 1, "a"), (2, "b", 2, "c")]
+    assert text_rows(None, "x\n") == [(None, None, 1, "x")]
+    assert all(is_test(p) for p in ("tests/a.py", "src/a.test.tsx", "pkg/foo_test.go", "test_x.py"))
+    assert not any(is_test(p) for p in ("src/latest.ts", "contest/a.py", "src/attestation.ts"))
     print("ok: selftest passed")
 
 
@@ -597,23 +900,29 @@ def main(argv: list[str]) -> int:
             print("FAIL --css: the file must be plain CSS", file=sys.stderr)
             return 2
         del args[i:i + 2]
-    if "--repo" in args:
-        i = args.index("--repo")
-        repo = args[i + 1] if i + 1 < len(args) else ""
-        del args[i:i + 2]
-    if len(args) != 2 or not repo:
+    slug = ""
+    for flag in ("--repo", "--gh"):
+        if flag in args:
+            i = args.index(flag)
+            value = args[i + 1] if i + 1 < len(args) else ""
+            del args[i:i + 2]
+            if flag == "--repo":
+                repo = value
+            else:
+                slug = value
+    if len(args) != 2 or not repo or ("--gh" in argv and not slug):
         print(__doc__.strip(), file=sys.stderr)
         return 2
     try:
         with open(args[0], encoding="utf-8") as handle:
             tour = json.load(handle)
-        page = build(tour, repo, theme)
+        page = build(tour, GitHubRepo(slug) if slug else LocalRepo(repo), theme)
     except (OSError, json.JSONDecodeError, TourError) as error:
         print(f"FAIL {error}", file=sys.stderr)
         return 1
     with open(args[1], "w", encoding="utf-8") as handle:
         handle.write(page)
-    print(f"ok: wrote {args[1]} ({len(tour['steps'])} steps); every code line was read from git")
+    print(f"ok: wrote {args[1]} ({len(tour['steps'])} steps); every code line was read from {'gh api' if slug else 'git'}")
     return 0
 
 
