@@ -1,7 +1,7 @@
 ---
 name: nara-ko-prose
 description: >-
-  Polish Korean prose that other people will read (PR, RFC, ADR, Confluence, Slack, review comments): remove Korean AI writing patterns (41 patterns, KatFishNet-based), then restore dropped particles and endings and complete noun-phrase sentence breaks using the bundled snflkd/fluent-korean (MIT) rules.
+  Polish Korean prose that other people will read (PR, RFC, ADR, Confluence, Slack, review comments): remove Korean AI writing patterns (41 patterns: 12 reported in Korean LLM-text studies, 29 rules of thumb), then restore dropped particles and endings and complete noun-phrase sentence breaks using the bundled snflkd/fluent-korean (MIT) rules.
   USE FOR: "ko-prose", "한국어 다듬어", "AI 티 빼줘", "AI 티 제거", "윤문", "한국어 자연스럽게", "humanize", "humanizer", "문장 완결해", "조사 빠진 것 고쳐", "공유 문서 한국어 정리".
   DO NOT USE FOR: 내 말투로 바꾸기·Slack 초안을 내 말투로 (naranizer), 커밋 메시지·변수명·주석·로그, 영어 텍스트, 사실 교정, 코드 리뷰 (nara-code-review).
 license: MIT
