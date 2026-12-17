@@ -51,6 +51,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 
 ### Changed
 - `naranizer`가 "슬랙 초안 써줘", "답장 써줘", "공지 초안 써줘" 같은 작성 요청에도 뜬다. 변환할 글이 없으면 요청 내용으로 초안을 먼저 쓰고 같은 흐름(AI 티 빼기 → 내 말투)으로 바꾼다. 스킬 위치를 알려 주면 전에도 그렇게 했지만, 말투 언급 없이 "슬랙 초안 써줘"라고만 하면 3번 모두 스킬 없이 썼다. 고친 뒤 3번 모두 naranizer를 불렀다.
+- `nara-pr-respond`(한국어 답글 초안), `nara-explain`(한국어 설명), `nara-incident`(한국어 리포트), `nara-planning`(PRD·정책·흐름·IA에 새로 쓴 문장)도 내보내기 전에 `nara-ko-prose` 기본 모드를 거친다. 인용, 코드, 근거 원장의 원문은 대상이 아니다. 화면 라벨을 본 그대로 적는 `nara-qa-sheet`와 영어로 쓰는 `nara-slack-to-jira`는 넣지 않았다.
 - **호출 변경**: AI 티 빼기(humanize)가 `naranizer`에서 `nara-ko-prose`로 옮겨 갔다. "AI 티 빼줘", "AI 티 제거", "윤문", "한국어 자연스럽게", "humanize", "humanizer"는 이제 `nara-ko-prose`를 부른다. `naranizer`는 내 말투로 바꾸기만 맡고, 말투를 입히기 전에 `nara-ko-prose`의 빼기 규칙을 읽는다(그 스킬이 없으면 건너뛴다).
   - `nara-ko-prose`는 빼기(AI 티) 뒤에 채우기(빠진 조사·어미, 끊긴 문장)를 한다. 빼기 규칙은 스킬 안에 있어 늘 돌고, 채우기는 fluent-korean 원문이 없으면 그 단계만 건너뛴다. 전에는 원문이 없으면 스킬 전체가 `Unverifiable`로 끝났다. 원문이 설치되지 않은 머신에서는 PR, ADR, RFC, Confluence 본문의 마지막 다듬기가 매번 통째로 건너뛰어졌다.
   - 모드: 기본(빼기 → 채우기), `repair`(채우기만, naranizer를 거친 글), `full`(빼기 → 원문 전 조항). `nara-pr`은 naranizer가 적용됐으면 `repair`, 아니면 기본으로 부르고, `nara-adr`, `nara-rfc`, `nara-publish-spec`, `nara-pr-review`는 기본으로 부른다.

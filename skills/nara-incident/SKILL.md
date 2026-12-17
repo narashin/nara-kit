@@ -27,7 +27,7 @@ description: >-
 
 ## 산출물
 
-`docs/incident-report.md` 생성. Follow template in [references/incident-procedure.md](references/incident-procedure.md).
+`docs/incident-report.md` 생성. Follow template in [references/incident-procedure.md](references/incident-procedure.md). 한국어 리포트는 저장 전에 [nara-ko-prose](../nara-ko-prose/SKILL.md) 기본 모드로 다듬는다(로그·코드·인용은 대상 아님, 그 스킬이 없으면 건너뛴다).
 
 ## Feedback loop gate (재현 우선)
 
