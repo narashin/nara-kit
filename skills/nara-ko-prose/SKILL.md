@@ -1,7 +1,7 @@
 ---
 name: nara-ko-prose
 description: >-
-  Polish Korean prose that other people will read (PR, RFC, ADR, Confluence, Slack, review comments): remove Korean AI writing patterns (41 patterns: 12 reported in Korean LLM-text studies, 29 rules of thumb), then restore dropped particles and endings and complete noun-phrase sentence breaks using the bundled snflkd/fluent-korean (MIT) rules.
+  Polish Korean prose that other people will read (PR, RFC, ADR, Confluence, Slack, review comments): remove Korean AI writing patterns (42 patterns: 13 reported in Korean LLM-text studies, 29 rules of thumb), then restore dropped particles and endings and complete noun-phrase sentence breaks using the bundled snflkd/fluent-korean (MIT) rules.
   USE FOR: "ko-prose", "한국어 다듬어", "AI 티 빼줘", "AI 티 제거", "윤문", "한국어 자연스럽게", "humanize", "humanizer", "문장 완결해", "조사 빠진 것 고쳐", "공유 문서 한국어 정리".
   DO NOT USE FOR: 내 말투로 바꾸기·Slack 초안을 내 말투로 (naranizer), 커밋 메시지·변수명·주석·로그, 영어 텍스트, 사실 교정, 코드 리뷰 (nara-code-review).
 license: MIT
@@ -22,7 +22,7 @@ license: MIT
 
 1. **대상 텍스트 확보.** 인자·파일 경로·호출한 스킬이 넘긴 초안. 한국어 부분만 대상. 영어 구간은 원형 유지.
 2. **모드 판별.** 아래 Modes 표.
-3. **빼기** (`repair` 모드가 아니면). [humanize.md](references/humanize.md)의 흐름(스캔 → 교정 → 의미 보존 6항 → 변경률 가드)대로 한다. 카테고리별 패턴 파일은 그 패턴이 감지될 때만 읽는다.
+3. **빼기** (`repair` 모드가 아니면). [humanize.md](references/humanize.md)의 흐름(스캔 → 교정 → 의미 보존 8항 → 변경 측정)대로 한다. 카테고리별 패턴 파일은 그 패턴이 감지될 때만 읽는다.
 4. **채우기.** [fluent-korean.md](references/fluent-korean.md) 전문(예시 포함)을 읽은 상태에서 모드에 배정된 조항만 적용한다([clause-map.md](references/clause-map.md)). 파일이 없으면(스킬 폴더 일부만 복사한 경우) 이 단계는 `채우기 skipped: 규칙 파일 없음`으로 적고 넘어간다. 기억으로 규칙을 대신하지 않는다.
 5. **자체 검증 게이트 통과 후 출력.** Verification 절을 점검하고 trailing status를 붙인다.
 
@@ -51,7 +51,7 @@ license: MIT
 
 ## Verification
 
-빼기는 humanize.md의 의미 보존 6항과 변경률 가드를 통과해야 한다. 채우기는 출력 전 4항을 점검한다. 위반이 있으면 수정하고 다시 점검한다.
+빼기는 humanize.md의 의미 보존 8항을 통과하고 변경 측정(`scripts/measure.py`)을 거쳐야 한다. 채우기는 출력 전 4항을 점검한다. 위반이 있으면 수정하고 다시 점검한다.
 
 - [ ] 원본의 명사·고유명사·수치·날짜가 결과에 모두 보존되었다
 - [ ] 부정·인과 방향이 반전되지 않았다
