@@ -8,7 +8,7 @@ description: >-
 
 # ADR (Architecture Decision Record)
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 Record significant technical decisions with context, alternatives, and consequences.
 
@@ -24,7 +24,7 @@ Record significant technical decisions with context, alternatives, and consequen
 1. **Scan**: Read `docs/adr/` for next sequence number. Create dir if absent, start at `0001`.
 2. **Gather context**: conversation, `git log --oneline -20`, `docs/plan/`, `CLAUDE.md`/`AGENTS.md`
 3. **Write ADR**: Follow template and naming rules in [references/adr-template.md](references/adr-template.md). All sections required. Write in Korean (technical terms in English).
-4. **Repair Korean prose**: `nara-ko-prose` repair post-pass on the written body (skip if the rule source is absent / plugin not installed). Technical terms in English and code blocks are out of scope.
+4. **Polish Korean prose**: `nara-ko-prose` post-pass in its default mode on the written body (remove AI writing patterns, then repair; skip if the skill is not installed). Technical terms in English and code blocks are out of scope.
 5. **Update references**: Note ADR in the repo's agent instruction file (`CLAUDE.md` or `AGENTS.md`, whichever the repo uses) if relevant. Update old ADR status if superseding/deprecating.
 
 ## Error Handling (if-then)

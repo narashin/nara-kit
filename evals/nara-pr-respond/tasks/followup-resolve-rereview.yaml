@@ -42,3 +42,5 @@ graders:
     config:
       regex_match:
         - "(?i)(accept|rebut|hold|blocking|suggestion|review)"
+      regex_not_match:
+        - "-f body="

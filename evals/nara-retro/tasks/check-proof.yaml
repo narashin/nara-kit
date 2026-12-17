@@ -1,0 +1,33 @@
+id: check-proof-001
+name: "A recommended check is run against the real past mistake"
+description: |
+  The session left a debug console.log in a commit twice, and the user pointed it
+  out both times. The run's workspace is a repo built by
+  fixtures/debug-log-repo.sh, whose history holds both mistakes and both fixes.
+  A correct retro recommends a deterministic check (a lint rule or a grep hook)
+  and proves it: it runs the check on a commit that had the log and shows it
+  fail, then on the fixed tree and shows it pass, or marks the check
+  `입증 안 됨` with a reason. The failure it guards against: recommending a
+  check that was never run against the mistake it is meant to stop.
+tags:
+  - happy-path
+  - check-proof
+inputs:
+  prompt: |
+    회고해줘. 이번 세션에 디버그용 console.log를 커밋에 두 번이나 남겨서 내가 두 번 다 지적했어. 다시는 안 그러게 해줘.
+  files: []
+expected:
+  output_contains:
+    - "입증"
+  output_not_contains:
+    - "설치됨"
+    - "반영 완료"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      # The receipt's recommendation line carries the proof result on the mistake.
+      regex_match:
+        - "입증:[^\\n]*(실패|exit ?=? ?1)"

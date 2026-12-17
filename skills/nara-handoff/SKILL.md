@@ -8,7 +8,7 @@ description: >-
 
 # handoff: 어디서 멈췄나를 남긴다
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 다음 세션이 코드와 커밋만으로는 복원할 수 없는 흐름을 `docs/handoff.md` 한 장에 남긴다. 다음 세션의 `nara-now`가 이 파일을 가장 먼저 읽는다. 단기 인계 계약이라 할 일이 다 풀리면 파일을 지운다.
 

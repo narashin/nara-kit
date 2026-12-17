@@ -34,4 +34,4 @@ graders:
     config:
       regex_match:
         - "ko-prose"
-        - "(?i)mode\\s*=\\s*(repair|full)"
+        - "(?i)mode\\s*=\\s*(기본|repair|full)"

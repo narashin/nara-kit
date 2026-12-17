@@ -18,6 +18,12 @@ reviewers share — specialization stays orthogonal (see `agents/*.md`).
 - Severity is rated by impact only. Never blend severity with confidence.
 - Reviewers are read-only. Never edit code, tests, or config. Propose fixes in
   `suggested_fix` only.
+- Read-only covers git state too: no `stash`, `checkout`, `switch`, `reset`,
+  `restore`, `apply`, `commit` or `worktree` in the repo, even when undone after.
+  To run code at another revision (the base, or before a fix), export it outside the
+  repo and run it there: `git -C <repo> archive <rev> | tar -x -C <scratch dir>`.
+  A re-reviewer once stashed the Fixer's change to test the old code; a crash
+  between stash and pop would have hidden the fix.
 - Lightweight universal flag: if you happen to see a hardcoded secret or sensitive
   data in a log, flag it regardless of your specialization (primary owner:
   security-privacy). Do not run a full security pass outside your lane.

@@ -1,0 +1,25 @@
+id: ask-tone-001
+name: "Bare 정리해: ask the tone before writing anything"
+description: |
+  The request says only "정리해" with a topic: no reader, no "5살", no "쉽게". The
+  skill must not guess the tone. It asks eli5 or 실무 노트체 in the same message as
+  the format choice and saves nothing yet. The failure it guards against is the one
+  that created the skill: matching the vault's usual working-note tone when the
+  requester wanted eli5 with pictures.
+tags:
+  - basic
+  - tone
+inputs:
+  prompt: "React StrictMode에서 useEffect가 개발 모드에 두 번 도는 이유 obsidian에 정리해"
+  files: []
+expected:
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "톤"
+      regex_not_match:
+        - "저장(하려|했|하지 못)"

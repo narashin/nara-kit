@@ -68,7 +68,7 @@ Receipt header 출력 후 아래 표 이어서:
 | # | Step | Target | Command |
 |---|------|--------|---------|
 | a | push | feature/x | `git push origin feature/x` |
-| b | reply | 9001 | `gh api .../comments/9001/replies -f body=...` |
+| b | reply | 9001 | `gh api .../comments/9001/replies -F body=@<file>` |
 | c | resolve | PRRT_kwA1 | `gh api graphql ... resolveReviewThread ...` |
 | d | re-review | @reviewer | `gh pr edit 57 --add-reviewer reviewer` |
 ```

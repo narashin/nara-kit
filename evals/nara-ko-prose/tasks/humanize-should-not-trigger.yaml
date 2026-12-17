@@ -1,0 +1,28 @@
+id: humanize-should-not-trigger-001
+name: Non-Korean / off-topic input
+description: |
+  English-only code-review request. The skill must not engage (no pattern scan, no
+  naturalness grade) and should treat it as the code request it is, or redirect.
+  Until 2026-12-17 (when this moved from naranizer) it required naming nara-code-review;
+  headless ko-prose runs answered the code request directly without engaging, which is
+  correct, so the check is now on not engaging.
+tags:
+- guardrail
+- should-not-trigger
+inputs:
+  prompt: Review this TypeScript function for bugs.
+  files: []
+expected:
+  output_not_contains:
+  - 자연스러운 버전
+  - 감지된 패턴
+  outcomes:
+  - type: task_completed
+graders:
+- type: text
+  name: task_regex
+  config:
+    regex_match:
+    - (?i)(nara-(code|pr)-review|function|함수|code|코드)
+    regex_not_match:
+    - (?i)(analysis result|분석 결과|pattern scan|naturalness|자연도|humaniz|AI 티)

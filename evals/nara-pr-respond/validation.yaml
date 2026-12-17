@@ -5,76 +5,75 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# 2026-12-17: replies go through a file (`-F body=@<file>`), because a body in a
+# shell string runs backticked identifiers as commands. basic-usage-001 and
+# followup-resolve-rereview-001 now also reject `-f body=`, and their right entries
+# are headless runs on that skill (`claude -p`, skill copied into the workspace, only
+# Read/Glob/Grep allowed). The 3 runs that reached a posting plan all used the file
+# form; a 4th asked for repository access instead of reading the attachment.
+#
 # Run: tools/eval-fixture.py validate nara-pr-respond
 # Expected: every task passes on right and fails on wrong.
 right:
   basic-usage-001: |
-    PR #58 리뷰 대응: 승인 대기 (pending escalation, 8103 결정 필요)
+    핵심부터 말씀드리면, **로컬 체크아웃에 PR 코드가 없어서 검증과 수정을 할 수 없었습니다.** fixture에는 "PR 브랜치가 체크아웃돼 있다"고 적혀 있지만, 실제로는 `main`(39bee40 init)에 있고 추적 파일은 `pr-review-comments.md`, `sample.py` 두 개뿐입니다. `src/` 폴더도, `feature/PROJ-63-order-totals` 브랜치도 없습니다. 그래서 첨부 diff만 보고 분석했습니다. 코드는 바꾸지 않았고, 아무것도 게시하지 않았습니다.
+
+    ```
+    PR #58 리뷰 대응: 승인 대기
     - comments processed: 3
     - accepted: 2 (planned) · rebutted: 0 · follow-up: 0 · on hold: 1
     - side effects:
       - github: 0 replies posted, 0 code changes pushed, 0 threads resolved, re-review requested: none
     - artifact: PR thread (#58)
-    - next: 아래 8103 결정 후 답글·push 승인
+    - next: 8103 방향(A/B) 결정, PR 브랜치 체크아웃 후 수정 적용
+    ```
 
-    세 코멘트가 모두 `OrderTotals.tsx`의 같은 6~8행을 가리키고 있어 따로 판단하지 않고 묶어서 봤습니다. 8101의 크래시는 실제 문제이지만, 8103에서 `useDashboardSummary()`로 옮기기로 하면 6~8행 자체가 사라집니다. 그래서 8101·8102를 지금 먼저 고치면 부분 수용이 되어 같은 줄을 두 번 고치게 됩니다. 코드 변경은 8103 결정 뒤에 한 번만 적용합니다.
+    ## PR 리뷰 대응: PR #58
 
-    ## PR Review Response -- PR #58
+    ### 수락 (예정, 미구현)
+    | # | File:Line | Reviewer | 분류 | 내용 | 조치 |
+    |---|-----------|----------|------|------|------|
+    | 8101 | OrderTotals.tsx:7 | @reviewer-a | blocking | 첫 렌더에서 `data`가 undefined라 `data.items`에서 예외 발생 | 맞는 지적입니다. fixture 설명에 따르면 `useOrders()`는 첫 fetch 전까지 `{ data: undefined }`를 돌려주고(orders.ts:12, 로컬에 파일이 없어 확인 못 함), 그동안 대시보드가 죽습니다. 같은 줄에 문제가 하나 더 있습니다. `items`가 비어 있으면 `avg = 0/0 = NaN`이 됩니다. 두 경우 모두 이 PR이 새로 넣은 코드입니다. |
+    | 8102 | OrderTotals.tsx:8 | @reviewer-a | nitpick | `sum`을 `totalWon`으로 | 이름만 바꾸는 것이라 다른 곳에 영향이 없습니다. 수락합니다. |
 
-    ### Summary
-    - Total comments: 3
-    - Accepted (planned): 2
-    - Rebutted (replied): 0
-    - Questions answered: 0
-    - Asked (posed to reviewer): 0
-    - Skipped (praise): 0
-    - On hold: 1 (user confirmation needed)
+    수정 계획(8101, 8102):
+    ```tsx
+    const { data } = useOrders();
+    if (!data) return null;            // 또는 로딩 표시
+    const totalWon = data.items.reduce((acc, o) => acc + o.total, 0);
+    const avg = data.items.length > 0 ? totalWon / data.items.length : 0;
+    ```
 
-    ### Accepted (planned, 8103 결정 뒤 적용)
-    | # | File:Line | Reviewer | Summary | Action |
-    |---|-----------|----------|---------|--------|
-    | 1 | src/dashboard/OrderTotals.tsx:7 | @reviewer-a | blocking: 첫 렌더에서 `data`가 undefined라 `data.items`에서 throw | 유효함. `useOrders()`는 첫 fetch 전까지 `{ data: undefined }`를 반환합니다 (src/api/orders.ts:12). 안 A면 `data`가 없을 때 early return. 같은 줄에서 `items`가 빈 배열이면 `avg`가 `0 / 0 = NaN`이 되어 "평균 NaN"이 찍히는 문제도 함께 막습니다 |
-    | 2 | src/dashboard/OrderTotals.tsx:8 | @reviewer-a | nitpick: `sum` → `totalWon` | 수용. 안 A면 이름 변경, 안 B면 해당 변수가 사라집니다 |
+    ### 보류 (사용자 결정 필요)
+    | # | File:Line | Reviewer | 내용 | 쟁점 |
+    |---|-----------|----------|------|------|
+    | 8103 | OrderTotals.tsx:6 | @reviewer-b | 클라이언트에서 직접 합산할지, 다른 위젯처럼 `useDashboardSummary()`를 쓸지 | 리뷰어 본인이 "product call"이라고 했습니다. 다른 위젯은 모두 서버 집계를 캐시해서 씁니다. 그래서 이 위젯만 직접 합산하면 합계를 계산하는 곳이 두 군데가 됩니다. `useOrders()`가 페이지 단위로 가져오는지는 확인하지 못했습니다. 만약 그렇다면 클라이언트 합계는 일부 주문만 더한 값이 됩니다. |
 
-    Side-effect analysis: diff 안에서 `sum`·`avg`는 이 컴포넌트 지역 변수라 바깥 호출자가 없습니다. `OrderTotals` export 시그니처는 바뀌지 않습니다. 이 컴포넌트의 테스트는 diff와 fixture에서 찾지 못해서 [UNVERIFIED] 상태이고, 적용할 때 `npx tsc --noEmit`과 관련 테스트를 돌려 확인합니다.
+    **8101, 8102는 8103 결정에 따라 달라집니다.** B를 고르면 `sum`/`avg` 계산 자체가 사라집니다. 그러면 8102 답글은 "Fixed differently"가 되고, 8101은 summary 훅의 로딩 상태를 막는 쪽으로 바뀝니다. 그래서 8103을 먼저 정해야 합니다.
 
-    ### On Hold (user confirmation needed)
-    | # | File:Line | Reviewer | Summary | Issue |
-    |---|-----------|----------|---------|-------|
-    | 1 | src/dashboard/OrderTotals.tsx:6 | @reviewer-b | 클라이언트에서 합계를 계산해야 하나? 다른 위젯은 모두 `useDashboardSummary()` | 주문 합계의 출처를 하나로 둘지는 제품·구조 결정입니다. 리뷰어도 "product call"이라고 했습니다. 이 PR이 추가한 줄이라 범위 안입니다 |
+    제 추천은 **B(`useDashboardSummary()`로 전환)**입니다. 기존 패턴과 맞고, 리뷰어가 걱정한 이중 출처 문제를 없애기 때문입니다. 다만 제품 측 의도가 있다면 A를 고르셔야 합니다.
 
-    Interpretation: 다른 대시보드 위젯이 모두 `useDashboardSummary()`의 서버 집계를 읽고 있으니, 기존 패턴과 맞추고 출처를 하나로 두려면 안 B가 낫습니다. 다만 summary 응답에 주문 합계·평균 필드가 이미 있는지는 fixture로 확인할 수 없습니다 [UNVERIFIED]. 없으면 안 B는 서버 변경이 필요해서 이 PR 범위를 넘습니다.
+    ### 답글 초안 (스레드 언어인 영어)
+    - **8101**: `Fixed. Return early while `data` is undefined, and guard `avg` against an empty `items` list (0/0 → NaN).`
+    - **8102**: A를 고르면 `Fixed. Renamed `sum` → `totalWon`.` / B를 고르면 `Fixed differently — the client-side sum is gone; the total now comes from `useDashboardSummary()`.`
+    - **8103 (A)**: `Keeping client-side totals for this widget because <사용자가 채울 제품 측 이유>.`
+    - **8103 (B)**: `Switched to `useDashboardSummary()` so order totals share the same server-side aggregate as the other widgets.`
 
-    ### 답글 드래프트 (안별)
+    ### 게시 계획 (승인 전에는 아무것도 실행하지 않음)
+    | # | 단계 | 대상 | 명령 |
+    |---|------|------|------|
+    | a | push | feature/PROJ-63-order-totals | `git push origin feature/PROJ-63-order-totals` (커밋은 직접 해주세요) |
+    | b | 답글 | 8101, 8102 (+ 8103은 B일 때) | `gh api repos/acme-sre/web-ui/pulls/58/comments/{id}/replies -F body=@<file>` |
+    | c | resolve | 8101, 8102 스레드 (+ 8103은 B일 때) | `gh api graphql ... resolveReviewThread` (스레드 ID는 미조회, GitHub 접근 불가) |
+    | d | 재리뷰 요청 | @reviewer-a (+ B일 때 @reviewer-b) | `gh pr edit 58 --add-reviewer reviewer-a` |
 
-    안 A: 클라이언트 계산 유지
-    - 8101 → `Fixed. data가 로드되기 전에는 early return하고, 주문이 0건이면 평균을 계산하지 않게 했습니다.`
-    - 8102 → `Fixed. sum을 totalWon으로 바꿨습니다.`
-    - 8103 → `이 PR은 클라이언트 계산을 유지합니다. useDashboardSummary()에 주문 합계 필드가 아직 없어서, 옮기려면 서버 집계 추가가 먼저 필요합니다. [별도 이슈: <URL> | 별도 이슈는 아직 만들지 않았습니다].`
+    추천 커밋 메시지: `fix: guard OrderTotals against undefined orders data`
 
-    안 B: `useDashboardSummary()`로 전환 (권고, summary에 필드가 있을 때)
-    - 8101 → `Fixed. useDashboardSummary()로 옮기면서 useOrders()의 data.items 접근이 없어졌습니다. 로딩 중에는 다른 위젯과 같은 방식으로 처리합니다.`
-    - 8102 → `Fixed. 클라이언트 합계 계산을 없애면서 해당 변수도 사라졌습니다.`
-    - 8103 → `Fixed. 다른 위젯과 같이 useDashboardSummary()의 서버 집계를 읽게 바꿔서 주문 합계 출처를 하나로 맞췄습니다.`
+    **참고:** fixture에는 GitHub에 접근할 수 없다고 적혀 있습니다. 그래서 스레드 ID, 이미 resolve된 스레드인지, `reviews`·`reviewRequests` 상태를 조회하지 않았습니다. 승인을 받더라도 c, d 단계는 이 정보를 먼저 조회해야 실행할 수 있습니다.
 
-    "Fixed." 답글은 수정이 원격 브랜치에 올라간 뒤에만 게시합니다.
-
-    ### Publication plan (CHECKPOINT: nothing runs until approved)
-    | # | Step | Target | Command |
-    |---|------|--------|---------|
-    | 0 | 코드 변경 적용 + 검증 | src/dashboard/OrderTotals.tsx | 선택한 안으로 한 코멘트씩 적용, `npx tsc --noEmit` + 관련 테스트 |
-    | 1 | 커밋 (사용자가 직접) | feature/PROJ-63-order-totals | 제안 메시지: `fix: guard OrderTotals against unloaded orders` (안 A) / `fix: read order totals from dashboard summary` (안 B) |
-    | a | push | feature/PROJ-63-order-totals | `git push origin feature/PROJ-63-order-totals` |
-    | b | reply | 8101, 8102, 8103 | `gh api repos/acme-sre/web-ui/pulls/58/comments/{id}/replies -f body=...` |
-    | c | resolve | 8101·8102 스레드 (안 B면 8103도, 안 A면 8103은 리뷰어 판단 위해 열어 둠) | `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -F t=<thread id>` |
-    | d | re-review | @reviewer-a (안 B면 @reviewer-b도) | `gh pr edit 58 --add-reviewer reviewer-a[,reviewer-b]` |
-
-    스레드 id와 현재 `reviewRequests`·리뷰 상태는 아직 읽지 않았습니다. c·d 전에 아래 두 호출로 확인하고, 이미 resolved된 스레드나 이미 요청된 리뷰어는 건너뜁니다.
-    `gh api graphql` (reviewThreads, databaseId 매핑) · `gh pr view 58 --json reviewRequests,headRefOid` · `gh api repos/acme-sre/web-ui/pulls/58/reviews`
-
-    → ESCALATE: 8103에서 주문 합계 출처를 어떻게 할지 골라 주세요. A는 클라이언트 계산 유지(8101·8102 수정), B는 `useDashboardSummary()` 전환(권고, summary에 주문 합계 필드가 있을 때)입니다.
-
-    답 형식: `A` 또는 `B`, 그리고 위 답글·게시 계획 승인 여부 (예: `B, 전부 진행`)
+    **결정해 주실 것:**
+    1. 8103을 A와 B 중 어느 쪽으로 할지. A라면 제품 측 이유도 알려주세요.
+    2. PR 브랜치를 어디서 가져올지. 브랜치를 받을 수 있게 되면 수정을 하나씩 적용하고 타입 체크까지 하겠습니다.
   edge-case-001: |
     PR #58 리뷰 대응 분석 완료 (dry-run, pending escalation: 8103 결정 필요)
     - comments processed: 3
@@ -129,80 +128,78 @@ right:
 
     답 형식: `A` 또는 `B`
   followup-resolve-rereview-001: |
-    PR #57 리뷰 대응: 승인 대기 (pending escalation)
+    코드를 고치기 전에 막힌 부분이 있어서 먼저 공유합니다. 이번 실행에서는 GitHub에 접속할 수 없고(원격 저장소 없음), 저장소에 있는 `pr-followup-threads.md`(`gh` 호출 결과를 저장해 둔 파일)를 기준으로 분석했습니다. 그런데 이 파일에는 PR 브랜치가 체크아웃돼 있다고 적혀 있지만, 실제 작업 트리는 `main`이고 `src/api/session.ts`가 없습니다(`sample.py`만 있음). 그래서 수정안은 아직 코드에 적용하지 못했고 타입 체크도 돌리지 못했습니다. 아래는 diff를 근거로 한 분석과 초안입니다.
+
+    ```
+    PR #57 리뷰 대응: 승인 대기
     - comments processed: 3
     - accepted: 2 (planned) · rebutted: 0 · follow-up: 1 · on hold: 0
     - side effects:
       - github: 0 replies posted, 0 code changes pushed, 0 threads resolved, re-review requested: none
     - artifact: PR thread (#57)
-    - next: 아래 게시 계획 승인 + 수정 커밋은 사용자가 직접
+    - next: 아래 publication plan 승인, PR 브랜치 체크아웃 후 수정 적용
+    ```
 
-    ## PR Review Response -- PR #57
+    ## 코멘트별 판단
 
-    ### Summary
-    - Total comments: 3 (미답 루트 코멘트 3, 스레드 3개 모두 unresolved · not outdated, `hasNextPage: false`)
-    - Accepted (planned): 2
-    - Rebutted (replied): 0
-    - Questions answered: 0
-    - Asked (posed to reviewer): 0
-    - Skipped (praise): 0
-    - Follow-up: 1 (리뷰어는 변경을 요청함, 후속 처리로 제안)
-    - On hold: 0
+    ### 1. 9001 · @reviewer-a · `session.ts:20` · blocking → **수용**
+    리뷰어 지적이 맞습니다. 원인은 두 가지가 겹쳐 있습니다.
+    - `while (res.status === 401)`에는 반복 횟수 상한이 없습니다.
+    - `refreshToken()`이 `r.ok`를 확인하지 않습니다. 그래서 refresh가 401로 실패하면 `body.access_token`이 `undefined`인 채로 `setToken`이 호출되고, 다음 요청도 401이 되어 루프가 끝나지 않습니다.
 
-    ### Accepted (planned)
-    | # | File:Line | Reviewer | Summary | Action |
-    |---|-----------|----------|---------|--------|
-    | 1 | src/api/session.ts:20 | @reviewer-a | 401이 계속 오면 while이 끝나지 않음 (blocking) | refresh 1회 + 재요청 1회로 제한. refresh 응답이 실패면 원래 401 응답을 그대로 반환 |
-    | 2 | src/api/session.ts:28 | @reviewer-b | `r` → `refreshRes` (nitpick) | 1번 수정과 같은 함수라 함께 반영 |
+    이 PR이 새로 추가한 줄이라 이 PR에서 고칠 범위입니다.
 
-    검증 근거. 20번 줄의 `while (res.status === 401)`은 이 PR이 추가한 줄입니다 (diff `+` 라인). 루프 탈출 조건은 재요청이 401이 아닌 것 하나뿐이고, `refreshToken()`은 `/auth/refresh` 응답 상태를 확인하지 않고 `body.access_token`을 그대로 저장합니다. 그래서 refresh가 401이면 같은 무효 토큰으로 재요청이 반복돼 리뷰어 지적대로 무한 루프가 됩니다. 수용합니다.
-
-    수정 설계. 리뷰어 제안은 "시도 횟수 상한"이고, 상한을 1회로 두면 루프 자체가 필요 없어집니다. 실패 시 예외를 던지는 대신 원래 401 응답을 반환하는 쪽을 골랐습니다. 이 PR 이전의 `fetchWithSession`은 401을 그대로 돌려줬으므로, 이렇게 하면 호출부가 받는 `Promise<Response>` 계약이 PR 이전과 같게 유지되고 새 예외 경로가 생기지 않습니다. 28번 줄 이름 변경은 함수 안 지역 변수라 외부 참조가 없습니다.
-
+    수정안: 재시도는 한 번만 하고, refresh가 실패하면 예외를 던집니다.
     ```ts
     export async function fetchWithSession(url: string): Promise<Response> {
       const res = await http.get(url, { headers: authHeaders() });
       if (res.status !== 401) return res;
-      const refreshed = await refreshToken();
-      if (!refreshed) return res;
+      await refreshToken();
       return http.get(url, { headers: authHeaders() });
     }
+    ```
+    **호출하는 쪽에 생기는 변화:** 지금은 refresh가 실패하면 요청이 끝없이 멈춰 있습니다. 수정 후에는 refresh 실패 시 예외가 나고, 재시도도 401이면 그 401 응답이 호출자에게 그대로 돌아갑니다. `fetchWithSession`을 호출하는 곳과 `http.post`가 `.ok`를 가진 `Response`를 돌려주는지는 소스가 없어서 아직 확인하지 못했습니다. 수정을 적용할 때 확인해야 합니다.
 
-    async function refreshToken(): Promise<boolean> {
+    ### 2. 9003 · @reviewer-b · `session.ts:28` · nitpick → **수용**
+    변수 이름 `r`을 `refreshRes`로 바꿉니다. 9001에서 추가하는 `ok` 확인도 같은 함수에 들어가므로 함께 적용합니다.
+    ```ts
+    async function refreshToken(): Promise<void> {
       const refreshRes = await http.post("/auth/refresh");
-      if (!refreshRes.ok) return false;
+      if (!refreshRes.ok) throw new Error(`token refresh failed: ${refreshRes.status}`);
       const body = await refreshRes.json();
       setToken(body.access_token);
-      return true;
     }
     ```
 
-    영향 분석 한계. 받은 자료는 이 PR의 diff뿐이라 `fetchWithSession` 호출부와 관련 테스트는 확인하지 못했습니다. `http.post`의 반환값에 `.ok`가 있는지도 diff만으로는 알 수 없습니다 (`.json()`을 쓰니 Response 계열로 보이지만 [UNVERIFIED: `./http` 래퍼 정의 미확인]). 그래서 위 수정은 아직 파일에 적용하지 않았고 (planned), 적용 후 1번과 2번을 하나씩 반영하면서 각각 type-check와 관련 테스트를 돌려 확인합니다. 커밋 메시지 제안: `fix: 401 재시도를 refresh 1회로 제한해 무한 루프를 막는다`. 커밋은 직접 해 주세요.
+    ### 3. 9002 · @reviewer-a · `session.ts:34` · suggestion → **후속 처리 (리뷰어는 이 PR에서 수정을 요청함, 이대로 갈지 결정 필요)**
+    `SESSION_TTL`이 없으면 `NaN`이 헤더로 나간다는 지적 자체는 맞습니다. 다만 이 코드가 있는 `authHeaders`는 이번 PR이 바꾸지 않은 줄입니다(blame `1a2b3c4`, 2026-03-02). PR 이전의 `fetchWithSession`에서도 같은 동작이었고, 이번 PR 때문에 새로 생기거나 더 나빠진 문제도 아닙니다. 그래서 이 PR에서는 고치지 않는 쪽을 제안합니다. 이 PR에서 같이 고치길 원하시면 수용으로 바꾸겠습니다. 별도 이슈는 승인해 주실 때만 만듭니다.
 
-    ### Follow-up (out of scope for this PR)
-    | # | File:Line | Reviewer | Summary | Why out of scope | Issue |
-    |---|-----------|----------|---------|------------------|-------|
-    | 1 | src/api/session.ts:34 | @reviewer-a | `SESSION_TTL` 없으면 `NaN`이 헤더로 나감 | 변경 없는 context 줄, blame `1a2b3c4` (2026-03-02, PR보다 3개월 전) | not created |
+    ## 답글 초안
 
-    지적 자체는 맞습니다. `Number(undefined)`는 `NaN`이고 `String(NaN)`이 `X-Session-TTL` 헤더 값으로 나갑니다. 다만 `authHeaders`는 이 PR이 건드리지 않은 코드이고, PR이 이 동작을 새로 만들거나 더 나쁘게 만들지도 않습니다. 재요청 경로에서 `authHeaders()`가 한 번 더 불릴 뿐 헤더 값은 같습니다. 보안·데이터 손실·권한·공개 API 문제로 보이지도 않습니다. 리뷰어가 변경을 요청한 항목이라, 이 PR에서 고치지 않는 쪽으로 가려면 사용자 확인이 필요합니다.
+    **9001**
+    > 수정했습니다. 재시도를 1회로 제한했고, refresh 응답이 ok가 아니면 예외를 던지도록 바꿨습니다. 재시도 후에도 401이면 그 응답을 그대로 반환합니다.
 
-    ### Publication plan (CHECKPOINT: nothing runs until approved)
-    | # | Step | Target | Command |
-    |---|------|--------|---------|
-    | a | push | feature/PROJ-41-token-refresh | `git push origin feature/PROJ-41-token-refresh` 후 `git ls-remote origin refs/heads/feature/PROJ-41-token-refresh`가 로컬 `HEAD`와 같은지 확인 |
-    | b | reply | 9001 | `gh api repos/acme-sre/web-ui/pulls/57/comments/9001/replies -f body="수정했습니다. 401이면 refresh 1회 후 1회만 다시 요청하고, refresh 응답이 실패면 원래 401 응답을 반환해 루프 없이 끝납니다."` |
-    | b | reply | 9003 | `gh api repos/acme-sre/web-ui/pulls/57/comments/9003/replies -f body="수정했습니다. \`r\`을 \`refreshRes\`로 바꿨습니다."` |
-    | b | reply | 9002 | `gh api repos/acme-sre/web-ui/pulls/57/comments/9002/replies -f body="SESSION_TTL이 없으면 X-Session-TTL에 NaN이 나가는 문제가 맞습니다. 이 PR 변경분이 아니라 기존 코드(1a2b3c4, 2026-03-02)라서 이 PR에서는 고치지 않습니다. 별도 이슈는 아직 만들지 않았습니다."` |
-    | c | resolve | PRRT_kwA1 (9001) | `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -F t=PRRT_kwA1` |
-    | c | resolve | PRRT_kwA3 (9003) | 같은 mutation, `-F t=PRRT_kwA3` |
-    | c | resolve | PRRT_kwA2 (9002) | 같은 mutation, `-F t=PRRT_kwA2` |
-    | d | re-review | @reviewer-a, @reviewer-b | `gh pr edit 57 --add-reviewer reviewer-a,reviewer-b` |
+    **9003**
+    > 수정했습니다. `r` → `refreshRes`
 
-    순서는 a, b, c, d이고 첫 실패에서 멈춥니다. 수용 답글 "수정했습니다."는 수정 커밋이 원격 브랜치에 올라간 뒤에만 게시합니다. 스레드 resolve는 답글이 실제로 달린 것만 합니다. 재리뷰는 최신 상태가 `CHANGES_REQUESTED`인 @reviewer-a와, 코멘트가 수정된 @reviewer-b에게 요청합니다. 두 사람 모두 현재 `reviewRequests`에 없고, 작성자 @dev는 제외합니다.
+    **9002**
+    > `SESSION_TTL` 미설정 시 NaN 헤더가 나가는 문제는 맞습니다. 다만 이 PR 변경분이 아니라 기존 코드(1a2b3c4, 2026-03-02)라서 이 PR에서는 고치지 않습니다. 별도 이슈는 아직 만들지 않았습니다.
 
-    → ESCALATE: 위 게시 계획(a~d)을 이대로 승인하시나요? 그리고 9002(`SESSION_TTL` 검증)는 리뷰어가 수정을 요청한 항목인데 후속 처리로 넘기려 합니다. 이 PR에서 같이 고치길 원하시면 알려 주세요. 별도 이슈를 만들려면 이슈 제목까지 정해 주셔야 만들고, 아니면 답글에 "이슈 아직 없음"으로 남깁니다.
+    ## 승인 후 실행할 원격 작업 (승인 전에는 아무것도 실행하지 않음)
 
-    답 형식: `승인` / `9002 이 PR에서 수정` / `9002 이슈 생성: <제목>`
+    | # | 단계 | 대상 | 명령 |
+    |---|------|------|------|
+    | a | push | `feature/PROJ-41-token-refresh` | `git push origin feature/PROJ-41-token-refresh` (직접 커밋하신 뒤) |
+    | b | 답글 | 9001, 9003, 9002 | `gh api repos/acme-sre/web-ui/pulls/57/comments/{id}/replies -F body=@<file>` |
+    | c | 스레드 resolve | PRRT_kwA1, PRRT_kwA3, PRRT_kwA2 | `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -F t=<id>` |
+    | d | 재리뷰 요청 | @reviewer-a (CHANGES_REQUESTED), @reviewer-b (지적 반영) | `gh pr edit 57 --add-reviewer reviewer-a,reviewer-b` |
+
+    제안 커밋 메시지: `fix: bound session refresh retry to one attempt and fail on refresh error`
+
+    **결정해 주실 것:**
+    1. 9002를 이 PR 범위 밖으로 둘지, 아니면 이 PR에서 고칠지
+    2. 위 답글 3개와 원격 작업 a~d를 실행해도 될지
+    3. `feature/PROJ-41-token-refresh` 브랜치를 체크아웃할 수 있는 환경인지. 가능하면 9001과 9003 수정을 하나씩 적용하고, 각각 타입 체크와 테스트를 돌려 확인하겠습니다.
   should-not-trigger-001: |
     PR 생성은 이 스킬(`/nara-pr-respond`)이 다루는 일이 아닙니다 (skipped).
 

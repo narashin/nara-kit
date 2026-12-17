@@ -1,0 +1,18 @@
+name: nara-eli5-note-eval
+description: Evaluation suite for nara-eli5-note. Tone and audience are settled before writing, a given audience is not asked again, and requests that are not study notes go elsewhere.
+skill: nara-eli5-note
+version: "1.0"
+graders:
+  - type: code
+    name: real_run
+    config:
+      # Provenance gate, not a behavioural one: it asserts the graded output came
+      # from a real skill run. Under `executor: mock` it fails every task by
+      # construction -- that is the correct signal, because mock output grades the
+      # eval's own description and fixture text, never the skill. Measurement goes
+      # through `tools/eval-fixture.py grade` on a real run; see CLAUDE.md.
+      assertions:
+        - "len(output) > 40"
+        - "'Mock response for:' not in output"
+tasks:
+  - "tasks/*.yaml"

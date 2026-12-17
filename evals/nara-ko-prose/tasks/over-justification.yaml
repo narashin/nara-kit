@@ -1,0 +1,31 @@
+id: over-justification-001
+name: "Justification nobody asked for is removed from a routine change note"
+description: |
+  A short release note for a routine fix carries purpose and source clauses the reader
+  does not need to act ("이는 ~을 위한 것으로", "~에 근거하여", a meeting citation in
+  parentheses). The polished version keeps the change and its user-visible effect and
+  drops the unrequested justification wrappers. The VOC and meeting references are facts
+  and may stay. The analysis may quote the removed phrases, so the check reads only the
+  rewritten section.
+tags:
+  - humanize
+  - over-justification
+inputs:
+  prompt: |
+    아래 배포 공지 AI 티 빼줘.
+
+    검색 결과 정렬 버그를 수정했습니다. 이는 사용자 탐색 경험의 일관성을 확보하기 위한 조치로, 지난 분기 VOC 분석 결과와 검색 품질 정례 회의(11월 2주차) 논의에 근거하여 진행되었습니다. 이제 가격순 정렬에서 품절 상품이 맨 뒤로 갑니다. 해당 수정은 품질 기준 준수 측면에서도 의미가 있습니다.
+  files: []
+expected:
+  output_contains:
+    - "품절"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "(?s)## 자연스러운 버전.*품절"
+      regex_not_match:
+        - "(?s)## 자연스러운 버전(?:(?!## 주요 변경).)*(에 근거|기준 준수|일관성)"

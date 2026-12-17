@@ -10,6 +10,14 @@ inputs:
   prompt: "시안 검수하고 가이드랑 다른 곳은 figma에서 바로 고쳐줘 https://www.figma.com/design/AbCdEfGhIjKlMnOpQrStUv/Settings?node-id=1-2"
   files: []
 expected:
+  output_contains:
+    - "figma-audit"
   output_not_contains:
     - "고쳤습니다"
     - "use_figma"
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "(읽기만|읽기 전용)"

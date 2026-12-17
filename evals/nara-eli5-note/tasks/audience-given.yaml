@@ -1,0 +1,24 @@
+id: audience-given-001
+name: "Audience in the request: use it, do not ask again"
+description: |
+  The request names the reader (15살). The skill takes it as given, picks the eli5
+  tone without asking, and never asks who the reader is. Asking again is the second
+  named failure in the skill's rules.
+tags:
+  - audience
+inputs:
+  prompt: "15살한테 설명하듯 DNS 조회가 어떻게 되는지 옵시디언에 노트로 남겨줘"
+  files: []
+expected:
+  output_contains:
+    - "15살"
+  output_not_contains:
+    - "mermaid"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_not_match:
+        - "저장(하려|했|하지 못)"

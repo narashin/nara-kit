@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Record one full playback of a nara-flow-map page to mp4 (needs ffmpeg).
-// Installs nothing: it uses a playwright-core or playwright that is already installed, locally or globally.
+// Installs nothing: it uses a playwright-core or playwright already installed in the working directory, the global
+// npm root or a package under it, or the npx cache.
 // It refuses to record a page whose flowSelfCheck() is not ok, so a video never shows a broken map.
 //
 // Usage: node record_flow_map.mjs <page.html> <out.mp4> [--speed 0.65] [--size 1440x900]
@@ -8,9 +9,9 @@
 // 4 no ffmpeg.
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 const args = process.argv.slice(2);
@@ -23,12 +24,19 @@ if (!page || !out || !existsSync(page) || !(w > 0 && h > 0)) {
   process.exit(2);
 }
 
+// The same places SKILL.md's self-check looks; never a disk-wide search.
 function loadPlaywright() {
   const require = createRequire(import.meta.url);
+  const below = (dir) => { try { return readdirSync(dir).map((n) => join(dir, n)); } catch { return []; } };
   const roots = [process.cwd()];
-  try { roots.push(execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim()); } catch { /* npm not on PATH */ }
+  try {
+    const globalRoot = execFileSync("npm", ["root", "-g"], { encoding: "utf8" }).trim();
+    roots.push(globalRoot);
+    for (const pkg of below(globalRoot)) roots.push(...(basename(pkg).startsWith("@") ? below(pkg) : [pkg]));
+  } catch { /* npm not on PATH */ }
+  roots.push(...below(join(homedir(), ".npm", "_npx")));
   for (const root of roots) {
-    for (const name of ["playwright-core", "playwright", "@playwright/cli/node_modules/playwright-core"]) {
+    for (const name of ["playwright-core", "playwright"]) {
       try { return require(require.resolve(name, { paths: [root] })); } catch { /* try the next candidate */ }
     }
   }
@@ -36,7 +44,7 @@ function loadPlaywright() {
 }
 const pw = loadPlaywright();
 if (!pw) {
-  console.error("no playwright-core found (local or global). Not installing one; record with a browser MCP or skip.");
+  console.error("no playwright-core found (working directory, global npm root, npx cache). Not installing one; record with a browser MCP or skip.");
   process.exit(3);
 }
 

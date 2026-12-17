@@ -39,6 +39,7 @@ An entry becomes `verified` only when ALL hold:
 BEH-001:
   claimed: 결제 실패 시 상태 복원
   observed-change: OrderService.completeOrder 126-139
+  red: PaymentFailureTest FAIL (expected FAILED, got COMPLETED)   # 수정 전 코드
   proof: validation pass + PaymentFailureTest PASS   # R1: 테스트 증거 필수
   result: VERIFIED | UNVERIFIED | MISMATCHED | DISPROVED
 ```
@@ -86,7 +87,8 @@ Scope it, batch it, and guard the residue.
 Each round after fixes:
 
 1. **Fix-focused re-review**: re-launch the core reviewers (plus any conditional
-   reviewer whose findings were fixed) on this round's hunks + full file context.
+   reviewer whose findings were fixed) on this round's hunks + full file context,
+   each with the full reviewer prompt from [routing](routing.md), contract included.
    Focus: did the fix introduce a new bug/regression, break imports/types/references,
    or miss the point?
 2. New findings → aggregation → adjudication → next round's ledger entries.

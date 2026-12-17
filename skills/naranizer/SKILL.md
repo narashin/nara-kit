@@ -1,19 +1,19 @@
 ---
 name: naranizer
 description: >-
-  Rewrite AI-drafted Korean text (Slack messages, review comments, announcements) into the user's own measured writing style, loaded from a local style profile built from real message history. Without a persona request it detects Korean AI writing patterns (KatFishNet-based, 41 patterns) and rewrites them as natural prose.
-  USE FOR: "나라나이저", "naranize", "내 말투로", "내 스타일로 바꿔", "말투 프로필 만들어", "말투 프로필 갱신", "humanizer", "윤문", "AI 티 제거", "한국어 자연스럽게", "humanize".
-  DO NOT USE FOR: 생략된 조사·어미 복원 (use nara-ko-prose), 영어 텍스트, 내용 요약·사실 수정 (문체만 다룸), 번역, 코드 리뷰 (use nara-code-review).
+  Write or rewrite the user's Korean messages (Slack messages, replies, review comments, announcements) in the user's own measured writing style, loaded from a local style profile built from real message history. Removes Korean AI writing patterns first (nara-ko-prose rules), then applies the profile.
+  USE FOR: "슬랙 초안 써줘", "슬랙 메시지 써줘", "답장 써줘", "공지 초안 써줘", "DM 써줘", "나라나이저", "naranize", "내 말투로", "내 스타일로 바꿔", "말투 프로필 만들어", "말투 프로필 갱신".
+  DO NOT USE FOR: AI 티 제거·윤문만 (use nara-ko-prose), 생략된 조사·어미 복원 (use nara-ko-prose), 영어 텍스트, 내용 요약·사실 수정 (문체만 다룸), 번역, 코드 리뷰 (use nara-code-review).
 license: MIT
 ---
 
 # naranizer — 개인 말투 변환
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 AI가 작성한 한국어 초안을 **실측 스타일 프로필** 기반으로 사용자 본인의 말투로 재작성한다. 프로필은 실제 Slack 메시지 히스토리에서 추출하며 로컬 전용 — 이 스킬은 절차만 배포하고 데이터는 배포하지 않는다.
 
-humanize와의 관계: transform = humanize 선행 적용 + 페르소나. "자연스럽게", "AI 티 빼줘"만 원하면 프로필 없이 humanize 모드만 돈다.
+AI 티 빼기와의 관계: transform = AI 티 빼기 선행 적용 + 페르소나. 빼기 규칙은 `nara-ko-prose`가 갖고 있다. 말투 요청 없이 "자연스럽게", "AI 티 빼줘"만 원하면 `nara-ko-prose`를 쓴다.
 
 ## 프로필
 
@@ -26,7 +26,8 @@ humanize와의 관계: transform = humanize 선행 적용 + 페르소나. "자�
 | 입력 | 모드 |
 |------|------|
 | 변환할 텍스트 존재 ("이거 내 말투로") | **transform** (기본) |
-| 텍스트 + "자연스럽게", "윤문", "AI 티 제거"처럼 말투 요청이 없음 | **humanize** — 프로필 없이 [humanize.md](references/humanize.md)의 흐름과 출력 형식을 그대로 따른다 |
+| 보낼 메시지를 써 달라는 요청, 변환할 텍스트 없음 ("슬랙 초안 써줘: ...") | **transform** — 요청 내용으로 초안을 먼저 쓰고 그 초안을 변환한다. 요청에 없는 사실(날짜, 링크, 대상)은 지어내지 않는다 |
+| 텍스트 + "자연스럽게", "윤문", "AI 티 제거"처럼 말투 요청이 없음 | 이 스킬의 일이 아니다. `nara-ko-prose`를 안내한다 |
 | "프로필 만들어/갱신해" + 채널 지정 | **analyze** |
 
 ## Mode: transform
@@ -58,11 +59,11 @@ humanize와의 관계: transform = humanize 선행 적용 + 페르소나. "자�
 
 ### Step 3 — 재작성
 
-**Pre-pass (humanize)**: [humanize.md](references/humanize.md)를 Read하고 그 흐름으로 1차 윤문. 카테고리별 패턴 파일은 해당 패턴이 감지될 때만 로드 — 짧은 텍스트는 대부분 스킵.
+**Pre-pass (AI 티 빼기)**: [nara-ko-prose의 humanize.md](../nara-ko-prose/references/humanize.md)를 Read하고 그 흐름으로 1차 윤문한다. 분석 결과는 출력하지 않는다. 카테고리별 패턴 파일은 해당 패턴이 감지될 때만 로드하고, 짧은 텍스트는 대부분 스킵한다. 그 파일이 없으면(`nara-ko-prose` 미설치) pre-pass를 건너뛰고 status에 `humanize-prepass skipped`로 적는다.
 
 그 위에 프로필의 해당 register 규칙 + 전역 규칙(어미 분포, 이모지 사전, 구조 습관)을 적용해 재작성.
 
-**충돌 시 우선순위**: Step 4 가드레일 > 직접 말한 선호(프로필 "직접 말한 선호" 절) > 고친 짝("고친 짝" 절) > register 규칙 > 프로필 구조 습관 > humanize 교정. 실측 빈도에 해요체가 섞여 있어도 사용자가 "~입니다가 낫다"고 말했으면 초안은 ~입니다로 쓴다. humanize가 중화한 표현을 프로필이 개성으로 요구하면 프로필이 이긴다.
+**충돌 시 우선순위**: Step 4 가드레일 > 직접 말한 선호(프로필 "직접 말한 선호" 절) > 고친 짝("고친 짝" 절) > register 규칙 > 프로필 구조 습관 > AI 티 빼기 교정. 실측 빈도에 해요체가 섞여 있어도 사용자가 "~입니다가 낫다"고 말했으면 초안은 ~입니다로 쓴다. humanize가 중화한 표현을 프로필이 개성으로 요구하면 프로필이 이긴다.
 "문체만 변경"의 경계 — 정보(사실·수치·링크·요청 대상·의미)와 **양태**(요구/권고/선택, 확정/추정)는 불변, 표현(어미·어순·문형)은 변경 가능. 작성자 자신의 판단을 부드럽게 쓰는 것은 허용: "이건 버그입니다"→"이건 버그 같아요". 요구를 권고로 바꾸는 것은 금지: "줄여야 합니다"→"줄이는 것이 어떨까요?"는 해야 할 일을 해도 되는 일로 바꾼 것이라 의미 변경이다. 요구는 어미만 바꾼다("줄여야 해요", "줄여 주세요"). 링크에 검증 안 된 평가를 새로 붙이는 것은 창작이므로 금지.
 
 ### Step 4 — 가드레일 자체검증 (필수 게이트)

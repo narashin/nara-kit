@@ -12,7 +12,7 @@ description: >-
 
 # Skill Forge
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 `check → scaffold → execute → grade → fix (ratchet) → converge` — no fix ships
 that makes the skill worse.
@@ -74,9 +74,19 @@ For each task in `evals/<name>/tasks/*.yaml`:
    + discretionary fills from the contract's notes turn. Metrics come from the
    result's usage metadata; without it (e.g. Codex), use the notes turn's tool-call
    count and `duration_ms: 0` noted as `duration: unmeasured`.
+4. In the first iteration, run each task once more the same way with the target left
+   out (no copy in the workspace; where the dispatch tool allows it, an agent without
+   the runtime's skill mechanism, otherwise the Grading trace check catches it).
+   Skip this for tasks that check the skill declines (should-not-trigger): a missing
+   target always declines. A task the no-target run passes cannot show what the
+   target adds: mark it `no-discrimination` and leave it out of Phase 5 and the
+   ratchet. The mark comes off only when, after its graders are tightened by the
+   Phase 1 rules, a new no-target run fails it; that task's ratchet baseline then
+   restarts.
 
-Save each run's outputs as `results/forge-iter-N-run{1,2}.json`: one JSON object
-mapping task id to the output text.
+Save each run's outputs as `results/forge-iter-N-run{1,2}.json` and the no-target
+outputs as `results/forge-iter-1-notarget.json`: one JSON object mapping task id to
+the output text. Grade each file with the Phase 3 command.
 
 ## Phase 3: Grade
 
@@ -123,6 +133,10 @@ One theme per iteration.
 - **Diverged** (escalate): 3+ iterations without grader improvement.
 - **Cutoff**: ship when at least 80% of tasks pass on both runs but improvement
   plateaus.
+
+All three count only measured tasks: `no-discrimination` and `unmeasurable` tasks
+leave both the numerator and the denominator. With none left, the loop cannot
+converge; tighten graders first and report that.
 
 🛑 STOP at verdict — present the final SKILL.md diff + per-iteration ratchet log
 (kept/restored). Commit only the converged result after the verdict; never commit

@@ -8,7 +8,7 @@ description: >-
 
 # rfc — RFC 문서 작성
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 You are a senior software engineer and tech lead.
 
@@ -18,7 +18,7 @@ You are a senior software engineer and tech lead.
 2. 유저에게 배경, 문제, 제안 내용 인터뷰 (최대 3회 왕복).
 3. 아래 RFC v2 템플릿의 모든 섹션을 채워 `docs/rfc/<TICKET-ID>-rfc.md`에 작성.
 4. "Work to do" 항목은 검증 가능하게 (what/where/condition) 기술.
-5. `nara-ko-prose` repair post-pass — 한국어 본문 명확성 수리 (규칙 원문 없음·미설치면 스킵). 코드 블록·기술 용어는 대상 아님.
+5. `nara-ko-prose` 기본 모드 post-pass — 한국어 본문의 AI 티를 빼고 끊긴 문장을 채운다 (미설치면 스킵). 코드 블록·기술 용어는 대상 아님.
 6. 유저 확인 후 파일 저장.
 7. Confluence 게시를 요청받으면 직접 게시하지 않고 `/nara-publish-spec docs/rfc/<TICKET-ID>-rfc.md`를 안내한다 (명시 호출 전용 스킬). 그쪽이 한국어, English, 日本語 탭으로 게시한다. 로컬 RFC는 한국어 Markdown 원문 하나로 둔다.
 

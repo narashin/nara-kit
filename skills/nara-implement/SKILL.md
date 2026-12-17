@@ -9,7 +9,7 @@ description: >-
 
 # nara-implement — 검증 게이트 구현
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 실행 방법은 묻지 않고 정해서 진행한다. 그 대신 통과 판정은 코드를 쓰지 않은 검증자가 실행 증거로 낸다. 두 규칙의 전문은 [진행과 증명 계약](../nara-now/references/proceed-and-prove.md)에 있다. 파일이 없으면(단독 설치) 이 본문의 규칙만 따른다. 순서를 지킨다:
 
@@ -21,9 +21,9 @@ understand → inspect → strategy → implement → verify → independent ver
 
 ## 1. 전략 (승인을 기다리지 않는다)
 
-수정 전 관련 코드·테스트·상태를 **비파괴적으로** 조사한다(파일 생성·수정·삭제, 에이전트 실행 금지). 조사가 끝나면 실행 모드(`direct`|`delegated`)와 TDD 여부를 정하고, 이유와 함께 `## Strategy`에 적은 뒤 바로 구현한다. "이 전략으로 진행할까요?"라고 묻지 않는다. 요청이 모드나 TDD를 명시했으면 그대로 따른다.
+수정 전 관련 코드·테스트·상태를 **비파괴적으로** 조사한다(저장소 밖 임시 파일까지 파일 생성·수정·삭제 금지, 에이전트 실행 금지). 돌려 볼 코드는 파일 없이 표준 입력으로 실행한다(`python3 - <<'EOF'`). 조사가 끝나면 실행 모드(`direct`|`delegated`)와 TDD 여부를 정하고, 이유와 함께 `## Strategy`에 적은 뒤 바로 구현한다. "이 전략으로 진행할까요?"라고 묻지 않는다. 요청이 모드나 TDD를 명시했으면 그대로 따른다.
 
-**사람이 정할 결정만 수정 전에 묻는다.** 계획의 전제가 코드와 어긋나거나, 계획대로면 기존 동작이 사라지거나, 구현에 필요한 사실이 요청에도 코드에도 없을 때다. 한 번에 번호를 붙여 묻고 답을 기다린다. 돌려 보면 가려지는 것은 묻지 않고 돌려 본다. 판단 기준·형식은 [실행 세부](references/execution-detail.md).
+**사람이 정할 결정만 수정 전에 묻는다.** 계획의 전제가 코드와 어긋나거나, 계획대로면 기존 동작이 사라지거나, 구현에 필요한 사실이 요청에도 코드에도 없을 때다. 한 번에 번호를 붙여 묻고 답을 기다린다. 멈춘 보고도 4절 형식이다(`## Strategy`는 결정 뒤 확정할 곳을 표시, `## Receipt` 상태 `Blocked`). 질문은 다른 절에 흩지 않고 `## Receipt`의 마지막 블록 `→ ESCALATE:` 아래에 모은다. 돌려 보면 가려지는 것은 묻지 않고 돌려 본다. 판단 기준·형식은 [실행 세부](references/execution-detail.md).
 
 **장애 리포트가 입력이면** (요청이 장애 수정이고 `docs/incident-report.md`가 있을 때):
 
@@ -61,4 +61,4 @@ execute 진입 시 scope를 먼저 판정한다. `small`(1-2 files, 단일 관�
 
 change-related 실패가 남으면 `Fail`, 입력·권한·결정이 없으면 `Blocked`, 검증했으나 증거를 못 얻으면 `Unverifiable`. 이 상태를 완료로 보고하지 않는다. **`Pass`는 검증자가 `proven`으로 돌려준 실행 증거로만** — 구현자가 성공을 자기선언(self-adjudicate)하지 않는다. `경로:라인`은 코드가 있다는 증거이지 동작한다는 증거가 아니다. 못 얻으면 `Pass`가 아니라 `Unverifiable`.
 
-`## Strategy`(고른 모드·TDD와 이유) / `## Changed`(동작 설명) / `## Verification`(구현자 검증: 명령·결과·실패 분류. 이어서 독립 검증: 조건별 판정과 명령·출력) / `## Remaining risks` / `## Receipt`(상태 `Pass|Fail|Blocked|Unverifiable`, 커밋 해시 또는 staged로 둔 이유, Evidence는 동작이면 명령과 출력, 위치면 `파일:라인`)로 보고한다.
+`## Strategy`(고른 모드·TDD와 이유) / `## Changed`(동작 설명) / `## Verification`(구현자 검증: 명령·결과·실패 분류. 이어서 독립 검증: 조건별 판정과 명령·출력) / `## Remaining risks` / `## Receipt`(상태 `Pass|Fail|Blocked|Unverifiable`, 커밋 해시 또는 staged로 둔 이유, Evidence는 동작이면 명령과 출력, 위치면 `파일:라인`)로 보고한다. 제목은 번역하지 않고 이 이름 그대로 쓴다.

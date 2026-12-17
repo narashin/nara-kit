@@ -8,7 +8,7 @@ description: >-
 
 # research: 결정 하나를 위한 외부 근거 조사
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 입력은 둘 중 하나다. **선행 사례 비교**는 내려야 할 결정과 후보 접근법을 받아 외부 증거로 비교한다. **증류**는 남의 스킬·워크플로·repo를 받아 nara-kit이 가져올 것과 버릴 것을 가른다. 산출물은 `docs/research/YYMMDD-<slug>.md` 한 장이고, 내용은 제안이다. 적용은 사람이 정하고, 스킬 수정은 `nara-skill-forge`가 한다.
 

@@ -51,7 +51,7 @@ All nara-kit skills follow the shared output contract: [skills/nara-now/referenc
 - Escalation uses `→ ESCALATE:` prefix
 - Errors use `❌ 실패:` block
 
-The pointer line is the only per-skill reference: do not copy the contract's rules into a SKILL.md. A skill whose body deliberately differs (for example naranizer returns the rewritten text itself, not a receipt) says so in its body; the pointer line already states that the body wins.
+The pointer line is the only per-skill reference: do not copy the contract's rules into a SKILL.md. One exception sits in the line itself: its first sentence says to report in the language the user wrote the request in. The same rule in the contract alone left 1 of 6 runs reporting in English after reading the whole contract (2026-12-16), and the line is the one text every run reads. A skill whose body deliberately differs (for example naranizer returns the rewritten text itself, not a receipt) says so in its body; the pointer line already states that the body wins.
 
 ## Eval Structure
 
@@ -123,7 +123,7 @@ See [skills/README.md](skills/README.md) for the skill catalog + mermaid diagram
 3. Create `evals/<name>/eval.yaml` + `tasks/` + `fixtures/` — the eval-level `real_run` provenance gate is mandatory (see Eval Structure). Add `validation.yaml` and run `tools/eval-fixture.py validate <name>` once the skill has produced real output to copy from
 4. Add one row to the `skills/README.md` catalog under the **intent** group it serves (groups are by what the user wants to do, not by lifecycle stage), add the short name to the matching row of the root `README.md` "Skills by intent" index, and bump the counts. Then run `tools/check-docs.py` — it fails on a missing/duplicate row, or a stale count
 5. If the skill sits in a flow, update `skills/README.md`'s recommended order and the relevant handoff lines
-6. Put the output-contract pointer line under the SKILL.md H1, copied from any existing skill (`> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. ...`). Repo-level CLAUDE.md does not reach installed skills, so this line is the only way a consumer's agent sees the contract
+6. Put the output-contract pointer line under the SKILL.md H1, copied from any existing skill (`> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. ...`). Repo-level CLAUDE.md does not reach installed skills, so this line is the only way a consumer's agent sees the contract
 
 ## When Modifying a Skill
 

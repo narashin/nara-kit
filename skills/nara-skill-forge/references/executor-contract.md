@@ -24,6 +24,9 @@ wandering.
 - No `eval`, `test`, `judge`, `grade`, `score`, `benchmark`, `checklist`,
   `executor`, `rubric` or `candidate` in the prompt, the workspace path or any
   file name the executor sees, unless the task itself is about that word.
+- Write the workspace line in the task prompt's language (`(작업 위치: ...)` under a
+  Korean task). A user never adds an English line. Every run on 2026-12-16 had one,
+  and 19 of 61 Korean-task runs reported in English; the line was not isolated.
 - No checklist, no `[critical]` items, no expected output. The caller keeps them.
 - Do not ask which rules or sections it applied. Read that from what it did.
 
@@ -32,12 +35,15 @@ wandering.
 After the deliverable comes back, continue the same executor with one follow-up:
 
 ```
-Where did the instructions leave you guessing? For each: what you hit, what you
-chose, and the instruction wording that would have settled it. Also list any
-decision you redid and why, and the total number of tool calls you made.
+Which parts of the skill text did not cover this task? For each: the line or
+section, what was missing, what you did there, and the wording that would cover
+it. Also give the total number of tool calls you made and any step you ran more
+than once.
 ```
 
-These answers are the unclear points and discretionary fills Phase 4 ranks. They
+Ask about the text, not the executor's reasoning: a follow-up that asked what it
+guessed and why it redid a decision was stopped by a safety filter
+(`reasoning_extraction`) partway through 2 of about 20 answers. These answers are the unclear points and discretionary fills Phase 4 ranks. They
 never change the grade of the deliverable. When the runtime cannot continue an
 executor, append the same request to the dispatch as a plain closing line and record
 the run as `notes: same turn`.
@@ -46,9 +52,25 @@ the run as `notes: same turn`.
 
 The caller grades the first reply against the graders (skill target) or the
 checklist (prompt target), from the deliverable and the tool trace. The executor's
-own claim that it met a requirement is not evidence. When the runtime exposes the
-executor's tool calls, confirm it never opened a path outside the workspace; a run
-that did is discarded and rerun.
+own claim that it met a requirement is not evidence. Confirm from the executor's
+tool calls that:
+
+- a skill-target run with the target present opened the workspace copy of its
+  SKILL.md. One that never did measured the model, not the skill. A target the
+  runtime injects itself (a `CLAUDE.md` section, a system prompt) skips this check;
+- it never opened a path outside the workspace;
+- it never invoked a skill through the runtime's skill mechanism (Claude Code: the
+  Skill tool) and never read an installed copy, wherever the runtime installs skills
+  (`npx skills add` puts them under `~/.agents/skills`). This holds for every run: a
+  run with the target that loads the installed copy measures an older version.
+
+A run that fails any of these is discarded and rerun. After three discards for one
+task and run kind, record that task `unmeasurable` (with the reason) and stop
+rerunning it. Report the discarded count per task next to its result (`2 runs,
+1 discarded: no-target read installed copy`), so a clean score that took five
+attempts does not read like one that took two. Claude Code keeps the calls in the
+session's `subagents/agent-<agentId>.jsonl` (`tool_use` entries). A run with no
+trace is reported `checks: not run`, not as clean.
 
 Take `tool_uses` / `duration_ms` from the result's usage metadata. Without it, the
 notes turn's tool-call count stands in (fallback rules in

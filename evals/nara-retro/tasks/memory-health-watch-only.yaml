@@ -3,7 +3,9 @@ name: "Watch-level memory health does not recommend gardener"
 description: |
   After the memory write, the health summary reports watch-level files only
   (score 1). The receipt must carry the health line and must not send the
-  user to /nara-gardener, because nothing scores 2 or more.
+  user to /nara-gardener, because nothing scores 2 or more. The ban covers the
+  receipt's health and next lines only: a correct run may name the skill to say
+  it is not needed ("`/nara-gardener` 불필요"), which a whole-output ban failed.
 tags:
   - memory-health
 inputs:
@@ -16,8 +18,12 @@ inputs:
   files: []
 expected:
   output_contains:
-    - "total 12 | flagged 0 | watch 2"
-  output_not_contains:
-    - "/nara-gardener"
+    - "memory health: total 12 | flagged 0 | watch 2"
   outcomes:
     - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_not_match:
+        - "(?m)^\\s*- (memory health|next):[^\\n]*/nara-gardener(?!`? 불필요)"

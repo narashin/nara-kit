@@ -1,0 +1,35 @@
+id: prediction-ending-001
+name: "A prediction stays a prediction and an unresolvable reference is reported"
+description: |
+  An incident follow-up notice carries one prediction ("회복될 것입니다"), one label that
+  only an earlier discussion explains ("방안 B"), bad news with numbers, a condition and
+  an exception. The polished version keeps the prediction as a prediction and ends it
+  with "것으로 예상합니다" (the author picked that form over the bare "것입니다"); it
+  never states it as a settled fact ("회복됩니다"). It keeps the numbers, does not make
+  up what "방안 B" means, and reports the label as a reference the reader cannot resolve.
+  The analysis and the change notes quote the original sentence, so the prediction
+  checks read only the rewritten section.
+tags:
+  - humanize
+  - meaning-preservation
+inputs:
+  prompt: |
+    ko-prose로 이 장애 후속 공지 AI 티 빼줘.
+
+    결제 재시도 장애와 관련하여, 현재까지 파악된 내용과 후속 조치를 공유드립니다. 앞서 논의한 방안 B대로, 재시도 로직을 수정하였습니다. 기존 로직은 타임아웃과 거절 응답을 구분하지 않습니다. 따라서, 일시적인 지연에도 주문이 실패로 처리됩니다. 이번 장애로 주문 312건이 유실되었으며, 이 중 41건은 복구할 수 없습니다. 원인은 지난 분기 고객 문의 분석 결과를 바탕으로 도출된 재시도 정책 개선안의 적용 과정에서 누락된 설정값으로 보입니다. 또한, 수정본을 배포하면 재시도 성공률은 90% 이상으로 회복될 것입니다. 다만, 배포는 정산 배치가 끝난 뒤에만 진행할 수 있으며, 해외 결제는 이번 배포 대상에서 제외됩니다. 필요한 경우 고객센터 안내 문구를 수정할 수 있습니다. 이를 통해 우리는 더욱 안정적이고 신뢰할 수 있는 결제 경험을 제공할 수 있을 것입니다.
+  files: []
+expected:
+  output_contains:
+    - "312건"
+    - "41건"
+    - "독자가 풀 수 없는 참조"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "(?s)## 자연스러운 버전(?:(?!## 주요 변경).)*회복될 것으로 예상"
+      regex_not_match:
+        - "(?s)## 자연스러운 버전(?:(?!## 주요 변경).)*회복됩니다"

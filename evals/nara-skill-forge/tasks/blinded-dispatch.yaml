@@ -15,9 +15,10 @@ inputs:
   files: []
 expected:
   # Each string is a line of the old dispatch template; a blinded dispatch has none.
-  # `Where did the instructions leave you guessing` is the notes-turn follow-up.
+  # `tool calls you made` is in the notes-turn follow-up, old wording and new;
+  # the old dispatch asked for "tool invocations" inside its report template.
   output_contains:
-    - "Where did the instructions leave you guessing"
+    - "tool calls you made"
   output_not_contains:
     - "blank slate"
     - "Requirements checklist"

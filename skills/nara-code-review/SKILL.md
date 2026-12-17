@@ -10,7 +10,7 @@ description: >-
 
 # Code Review — Evidence-Based Multi-Agent Review & Controlled Fix
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 Orthogonal reviewers (4 core + conditional) run in parallel. Findings pass a
 blind Judge; a single Fixer applies risk-gated fixes serially; a Verifier proves
@@ -54,7 +54,8 @@ Override may reassign: 자원 노브이므로 base check가 아니고 Conflict r
 - **All report output MUST be in Korean (한국어)**
 - E1 이하는 finding이 아니라 "미검토 리스크 / 확인 질문"으로 분리 (게이트는 Flow 5)
 - Severity = impact only; never blended with confidence
-- Reviewers/Judge/Verifier never edit code; suggestions never auto-fixed;
+- Reviewers/Judge/Verifier never edit code or git state (other revisions run from a
+  `git archive` export, see [reviewer-contract](references/reviewer-contract.md)); suggestions never auto-fixed;
   R3 never auto-fixed in any mode
 - Fixer self-reports are candidates — the Verifier's hash/hunk + validation proof
   is the judge. Nothing is "applied" while unverified

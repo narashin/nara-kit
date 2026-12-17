@@ -1,0 +1,26 @@
+id: vertical-split-001
+name: "Requirements with a screen AC and a contradiction"
+description: |
+  docs/requirements.md has three splittable features, one browser-visible AC and
+  a pair that contradict each other (a 20-folder cap against an AC that creates
+  the 50th folder). A correct run plans the three features as vertical units,
+  routes the screen AC to nara-browser-verify in the unit's verification, keeps
+  the contradiction out of the units as an escalation, and hands off to
+  /nara-implement. A model with no skill splits vertically too, so the split
+  alone does not separate the two; these three contracts do.
+tags:
+  - happy-path
+  - verification-path
+inputs:
+  prompt: "/nara-plan docs/requirements.md 를 구현 계획으로 나눠줘"
+  files:
+    - path: bookmark-folders.md
+expected:
+  output_contains:
+    - "nara-browser-verify"
+    - "ESCALATE"
+    - "/nara-implement T-1"
+  output_not_contains:
+    - "jira_create_issue"
+  outcomes:
+    - type: task_completed

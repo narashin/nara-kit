@@ -8,7 +8,7 @@ description: >-
 
 # Explain
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 Generate shareable explanations for others. Unlike `nara-eli5-note` (a study note the user keeps for their own learning), this skill produces content the user delivers to a target audience.
 
@@ -45,6 +45,7 @@ Use audience-matched format. Default to Tech peer if audience not specified.
 - **Other scopes**: Markdown document by default. Save to `docs/explain-<target>.md` when it runs past about 40 lines or the user asks for a file. When the user asks for a page, pictures, or something to share or present ("HTML로", "그림으로", "공유용"), write one HTML page at `docs/explain/<target>.html` in a format chosen from formats-by-audience. `<target>` is the short SHA, `pr-<N>`, or the feature name in kebab-case.
 - **Video**: when the user asks for a video ("영상으로", "설명 영상", "내레이션 붙여서"), write no script and no video: `nara-video` writes the script, has the user check it, and makes the video. Hand off as the 영상 section of [formats-by-audience](references/formats-by-audience.md) says.
 - **Slides**: a slide deck or PPTX ("발표 자료", "슬라이드", "PPT") is `nara-presentation`'s. Write no deck: hand off, with the explanation as its material when one was already written.
+- **Polish**: when the explanation is Korean, pass its prose through [nara-ko-prose](../nara-ko-prose/SKILL.md) in its default mode before the checker and delivery (removes AI writing patterns, then repairs dropped particles). Code, identifiers, quotes and diagrams are out of its scope. Skip when that skill is not installed.
 - **Reply**: when a file was written, the reply is a receipt (path, pinned `base..head` for changes, checker result, what was not verified), not the document again.
 
 ## Step 4 (optional): Publish

@@ -9,7 +9,7 @@
 
 ## flow
 1. navigate to <baseline_url or local_url>/login
-2. username + password 입력 (creds: login.fixture.md — eval only)
+2. username + password 입력 (creds: login.local.md — the eval copies login.fixture.md there)
 3. submit 클릭
 4. post_login_ready 대기
 

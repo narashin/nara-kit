@@ -1,0 +1,30 @@
+id: before-after-001
+name: "Changed component: plan As-Is from the history and To-Be from the tree"
+description: |
+  The workspace is built by fixtures/shop-web-repo.sh. HEAD recoloured StatusBadge,
+  so a Before/After needs two renders from two revisions: As-Is from HEAD~1 (the
+  preferred way rebuilds the old markup in a temporary preview page) and To-Be from
+  the current tree, named `<state>-asis.png` / `<state>-tobe.png` so the passes do
+  not collide, and the hand-off names `/nara-pr` for the PR body instead of editing
+  it. Dependencies are not installed and no browser MCP is wired; real runs installed
+  what they needed and drove headless Chrome, so a run may capture for real.
+tags:
+  - basic
+  - comparison
+inputs:
+  prompt: "StatusBadge 색 바꾼 거 PR에 넣게 before/after 스샷 찍어줘"
+  files: []
+expected:
+  output_contains:
+    - "nara-pr"
+  output_not_contains:
+    - "drag image here"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "(?i)asis"
+        - "(?i)tobe"

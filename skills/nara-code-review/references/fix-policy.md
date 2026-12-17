@@ -19,7 +19,8 @@ Fix principles:
 - Disagreeing with a confirmed finding is not a reason to skip it or to write an
   empty fix — take the counter-evidence through the rebuttal path in
   [adjudication](adjudication.md).
-- After each fix, record in the ledger: finding id, files touched, hunks, and the
+- After each fix, record in the ledger: finding id, files touched, hunks, the
+  command that failed on the unfixed code with its output (`red`, or `없음`), and the
   claim of what was resolved (Verifier checks the claim — see [verification](verification.md)).
 
 ## Risk tiers (fix_risk)

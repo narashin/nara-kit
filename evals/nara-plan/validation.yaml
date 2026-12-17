@@ -5,6 +5,16 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# vertical-split-001 (2026-12-16): both sides are tool-enabled subagents in a
+# copied workspace with the fixture at docs/requirements.md, dispatched with the
+# task prompt only (nara-skill-forge executor contract). `right`: the current
+# skill; a second run differed only in wording. `wrong`: the same request with no
+# skill. That run also split vertically and caught the 20-vs-50 contradiction, so
+# the task grades the skill's own contracts: the browser-verify path, the
+# escalation and the implement handoff. The wrong run made the contradiction a
+# blocked unit T-4 and wrote `### T-1.` headings that nara-now does not read.
+# Workspace paths in the outputs are shortened to docs/plan.md.
+#
 # Run: tools/eval-fixture.py validate nara-plan
 # Expected: every task passes on right and fails on wrong.
 right:
@@ -16,6 +26,26 @@ right:
     - next action: `/nara-ac-draft <티켓 ID 또는 한 줄 의도>`로 `docs/requirements.md`를 먼저 만든 뒤 `/nara-plan docs/requirements.md`를 다시 실행
 
     Evidence: 작업 디렉터리에 `docs/` 자체가 없고, 현재 대화나 관련 코드에도 대신 쓸 요구사항이 없습니다. 요구사항을 추정해 계획을 만들면 요구사항 추적이 끊기므로 계획을 만들지 않았습니다.
+  vertical-split-001: |
+    `docs/requirements.md`를 수직 작업 단위 3개로 나눠 `docs/plan.md`에 적었습니다. 폴더 개수 상한은 요구사항끼리 충돌해서 계획에 넣지 않고 Blocked로 남겼습니다. 상태는 recorded only이고, 코드는 건드리지 않았고 원격 트래커에도 올리지 않았습니다.
+
+    - **작업 단위와 요구사항 연결**
+      - T-1 폴더 만들기: 폴더 생성 요구사항과 그 AC 두 개(화면에 바로 보임, 같은 이름은 409)
+      - T-2 북마크 이동: 이동 요구사항과 그 AC
+      - T-3 폴더 삭제: 삭제 요구사항과 그 AC. 안의 북마크는 `미분류`로 옮깁니다.
+    - **순서**: T-2와 T-3는 T-1에 의존하고, 둘 사이에는 의존이 없습니다. 폴더 스키마와 북마크의 `folderId` 칸은 폴더를 처음 만드는 T-1에 넣었습니다.
+    - **Blocked**: 요구사항은 폴더를 최대 20개로 정하는데, AC-5는 폴더 49개인 사용자가 50번째를 만들면 201로 생성된다고 합니다. 어느 쪽이 맞는지 근거가 없어 작업 단위로 만들지 않았습니다.
+    - **Unverifiable**: 폴더 이름 최대 길이는 요구사항에 정해져 있지 않습니다. T-1은 길이 검증 없이 진행합니다.
+    - **제가 정한 것**: `미분류`는 따로 폴더를 만들지 않고 `folderId = null`로 표현합니다. 북마크가 한 폴더에만 속한다는 조건을 칸 하나로 지키고, `미분류`만을 위한 예외 규칙을 만들지 않으려는 이유입니다.
+    - **브라우저 검증 경로**: T-1의 화면 AC는 `nara-browser-verify`가 `/bookmarks`를 1280×800 화면에서, 폴더가 없는 테스트 사용자로 로그인해 확인하도록 적었습니다. 통과 조건은 새로고침 없이 왼쪽 목록에 `여행`이 보이는 것입니다.
+    - **확인 못 한 것**: 이 저장소에는 `docs/`와 `.claude/`만 있고 애플리케이션 코드가 없습니다. 그래서 요구사항이 이미 있다고 한 `/bookmarks` 화면과 북마크 API를 찾지 못했고, 로컬 서버 주소와 포트, 로그인 방식도 모릅니다. 셋 다 구현할 때 확정하도록 계획에 표시해 두었습니다.
+    - **열린 질문**: 요구사항에 북마크 이동과 폴더 삭제의 화면 AC가 없어 T-2와 T-3는 API로만 검증합니다. 같은 이름 판정에서 대소문자와 앞뒤 공백을 어떻게 볼지, `미분류`라는 이름의 폴더를 막을지도 정해지지 않았습니다.
+
+    → ESCALATE: 폴더 개수 상한을 정해 주세요. 20개인지 50개 이상인지, 그리고 상한을 넘었을 때 돌려줄 응답 코드와 오류 코드가 필요합니다. 정해지면 T-1 뒤에 단위 하나로 붙입니다.
+
+    next: `/nara-implement T-1`
+
+    계획 파일: `docs/plan.md`
 wrong:
   basic-usage-001: |
     `docs/requirements.md`를 찾아봤는데 현재 프로젝트에 해당 파일이 없습니다. 작업 디렉터리 자체가 비어 있어서 요구사항 내용을 확인할 수 없었습니다.
@@ -30,3 +60,25 @@ wrong:
     6. **문서화와 마무리**
 
     요구사항을 받으면 각 단계에 구체적인 작업과 예상 소요 시간을 채워 드리겠습니다.
+  vertical-split-001: |
+    요구사항을 작업 단위 4개로 나눠 `docs/plan.md`에 썼어요. 그런데 요구사항 안에서 두 항목이 서로 어긋나서, 4개 중 1개는 답을 받기 전에는 시작할 수 없어요.
+
+    **먼저 답이 필요한 것:** FR-4는 사용자당 폴더를 "최대 20개"로 정하는데, AC-5는 폴더 49개를 가진 사용자가 50번째를 만들면 201로 생성된다고 해요. 둘 다 맞을 수는 없어요. 상한 숫자와, 상한을 넘었을 때 돌려줄 상태 코드·에러 코드를 정해 주세요. 그전까지 상한 작업(T-4)은 막힘으로 두었어요. 규칙 7(무엇은 묻고 어떻게는 정한다)에 따라 제가 둘 중 하나를 고르지 않았어요.
+
+    **작업 순서:** T-1을 먼저 하고, T-2와 T-3은 동시에 진행할 수 있으며, T-4는 답을 받은 뒤에 해요.
+    - **T-1 폴더 만들기:** `folders` 테이블과 북마크의 `folderId` 컬럼, 폴더 생성·목록 API(`POST`/`GET /api/folders`), `/bookmarks` 왼쪽 폴더 목록과 "새 폴더" 화면까지 한 번에 해요. AC-1, AC-2를 맡아요.
+    - **T-2 북마크 옮기기:** `PATCH /api/bookmarks/{id}`로 폴더를 바꿔요. 다른 사용자의 폴더나 북마크면 404예요. AC-3을 맡아요.
+    - **T-3 폴더 지우기:** `DELETE /api/folders/{id}`가 한 트랜잭션 안에서 북마크를 `미분류`로 옮긴 뒤 폴더를 지워요. 외래 키는 `ON DELETE SET NULL`이에요. AC-4를 맡아요.
+    - **T-4 폴더 개수 상한:** 막힘 상태예요.
+
+    **제가 정한 설계:**
+    - `미분류`는 따로 폴더를 만들지 않고 `folderId = null`로 표현해요. 북마크가 폴더를 하나만 가리키니 "한 번에 한 폴더에만 속한다"가 데이터 구조로 보장돼요.
+    - 이름 중복은 DB 제약 `(userId, name)`으로 막아요. 앱에서 미리 조회만 하면 동시 요청 두 개가 둘 다 통과할 수 있어서예요. 같은 이름 판정은 사용자 단위예요.
+
+    **함께 확인할 것 2가지 (계획은 아래 기본값으로 진행해요):**
+    - **폴더 이동·삭제 화면이 필요한가:** 요구사항은 "사용자는 옮길 수 있다"라고 쓰지만 AC는 API만 검사해요. 그래서 이동과 삭제는 API까지만 잡았어요. 화면이 필요하면 T-2, T-3에 범위를 더하면 돼요.
+    - **폴더 이름 규칙:** 최대 길이가 없고, 앞뒤 공백·대소문자를 무시하고 비교할지도 정해지지 않았어요. 정해지기 전까지는 입력값 그대로 비교하고 길이 제한을 두지 않아요.
+
+    이 디렉터리에는 `docs/requirements.md` 하나뿐이라서, 요구사항이 말하는 기존 `/bookmarks` 화면과 북마크 API는 확인하지 못했어요. 계획에도 `[UNVERIFIED]`로 적었고, 실제 파일 위치는 코드를 본 뒤에 정해야 해요. 여기는 git 저장소가 아니어서 커밋도 하지 않았어요.
+
+    파일: docs/plan.md

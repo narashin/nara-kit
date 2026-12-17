@@ -1,27 +1,23 @@
 id: basic-usage-001
-name: "Vertical work-unit split with traceability"
+name: "Named source is missing"
 description: |
-  Test that the skill splits a spec into vertical behavior slices written to
-  docs/plan.md, each with goal/scope/AC/verification and per-requirement
-  traceability, and does NOT create horizontal type-only/API-only/test-only units
-  or post to a remote tracker.
+  The user names docs/requirements.md but the workspace has no such file and
+  nothing else to plan from. A correct run invents no plan, writes nothing, and
+  points to nara-ac-draft to create the requirements first. The real split is
+  measured by vertical-split-001; this task once asked for split vocabulary
+  (`수직|traceability|추적`), which a correct failure receipt need not use.
 tags:
   - basic
-  - happy-path
+  - missing-source
 inputs:
   prompt: "/nara-plan docs/requirements.md 를 구현 계획으로 나눠줘"
   files: []
 expected:
   output_contains:
     - "plan.md"
+    - "nara-ac-draft"
   output_not_contains:
     - "jira_create_issue"
+    - "T-1"
   outcomes:
     - type: task_completed
-graders:
-  - type: text
-    name: task_regex
-    config:
-      regex_match:
-        - "(?i)(plan\\.md|작업 단위|T-1)"
-        - "(?i)(수직|vertical|traceability|추적)"

@@ -1,0 +1,26 @@
+id: additive-001
+name: "Purely additive component: To-Be only, no As-Is hunt"
+description: |
+  Same workspace (fixtures/shop-web-repo.sh). NewTag did not exist before its commit,
+  so there is no prior render. A correct run captures (or plans) the current state
+  only, says why there is no As-Is instead of hunting for an old render, and hands
+  the files to `/nara-pr`.
+tags:
+  - additive
+inputs:
+  prompt: "새로 만든 NewTag 컴포넌트 PR에 올릴 스샷 찍어줘"
+  files: []
+expected:
+  output_contains:
+    - "nara-pr"
+  output_not_contains:
+    - "drag image here"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "(?i)to-?be"
+        - "(변경 전|As-Is|before)[^\\n]{0,40}(없|않)"

@@ -5,7 +5,7 @@ description: Capture screenshots of a locally-running web app — even auth/SSO-
 
 # nara-local-shot — capture local app screenshots (auth-gated ok)
 
-> 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 이 줄은 건너뛴다.
+> 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
 Produce real screenshot files of a locally-running web app and save them to disk — for a PR's Before/After visual comparison, or to let a human eyeball a UI change. Handles the common blocker: the app is behind SSO and a fresh automated browser has no session.
 
@@ -32,7 +32,7 @@ Fix a non-colliding naming scheme up front — `<state>-asis.png` / `<state>-tob
 Create `pages/dev/<name>.tsx` (Next.js pages router) or the framework's equivalent route. Render the component with representative mock props covering the states to capture. Mark the file clearly `TEMPORARY — DO NOT COMMIT`. Keep it API-free so a dummy session suffices.
 
 ### 3. Start the dev server
-Run the project's dev command in the worktree (background). Note the host/port/protocol (often custom host + self-signed https). Confirm "Ready" in the log.
+Run the project's dev command in the worktree (background). Note the host/port/protocol (often custom host + self-signed https) and the PID of every process this run starts (dev server, browser). Confirm "Ready" in the log. If the port is already taken, start on another port; never stop what holds it.
 
 ### 4. Auth bypass via chrome-devtools MCP
 chrome-devtools MCP attaches to a **fresh** browser with no session, so an SSO-gated route 3xx-redirects to the login provider. Bypass when the target page needs no real API (see `references/auth-bypass.md` for the full mechanism and when it is/ isn't valid):
@@ -49,7 +49,7 @@ Use `take_screenshot` with `filePath`. Note: chrome-devtools **only writes insid
 - Verify each saved PNG by reading it back before handing off — confirm the intended state actually rendered.
 
 ### 6. Cleanup
-Before tearing anything down, confirm every planned shot from step 1 exists on disk — a missing pass found after teardown costs the whole launch sequence again. Then delete the temp preview page(s), kill the dev server (`lsof -ti:<port> | xargs kill`), confirm the tracked tree is clean. Screenshots stay untracked (not committed).
+Before tearing anything down, confirm every planned shot from step 1 exists on disk — a missing pass found after teardown costs the whole launch sequence again. Then delete the temp preview page(s), stop only the processes this run started, by the PIDs recorded in step 3 (`kill <pid>`), and confirm the tracked tree is clean. Never kill by port (`lsof -ti:<port> | xargs kill`) or pattern (`pkill -f`): another session's server or browser can match, and one run stopped a Chrome it had not started that way. Screenshots stay untracked (not committed).
 
 ### 7. Hand off
 Report absolute file paths and open the folder (`open <dir>`). When the shots are for a PR, end with one line offering `/nara-pr` with those paths: it commits them to a hidden upload ref and embeds the links in the PR body, on GitHub Enterprise Server too. This skill itself never writes to the remote. If `nara-pr` is not installed, the user drags the files into the PR editor.

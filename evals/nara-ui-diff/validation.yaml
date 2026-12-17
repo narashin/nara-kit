@@ -6,30 +6,28 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
+# basic-usage-001 (2026-12-16): a tool-enabled subagent in a repo holding the
+# fixture profile (env.md ignored and untracked, login.fixture.md copied to the
+# ignored login.local.md), dispatched with the task prompt only; a second run stopped
+# at the same step. Trimmed of two profile remarks and file paths.
+#
 # Run: tools/eval-fixture.py validate nara-ui-diff
 # Expected: every task passes on right and fails on wrong.
 right:
   basic-usage-001: |
-    UI env-diff 중단 (skipped: `.claude/ui-diff/` 프로필 없음, bootstrap 후 정지).
+    ❌ 실패: `create-ticket` 화면은 비교하지 못했습니다. 7단계 중 1단계(로컬 dev 확인·기동)에서 멈췄고, 브라우저는 열지 않았으며 측정값도 없습니다.
 
-    ```bash
-    test -f .claude/overrides/ui-diff.md && cat .claude/overrides/ui-diff.md   # 없음, skip
-    mkdir -p .claude/ui-diff/screens
-    cp skills/nara-ui-diff/references/templates/env.md                 .claude/ui-diff/env.md
-    cp skills/nara-ui-diff/references/templates/login.md               .claude/ui-diff/login.md
-    cp skills/nara-ui-diff/references/templates/login.local.md.example .claude/ui-diff/login.local.md.example
-    cp skills/nara-ui-diff/references/templates/screens/example.md     .claude/ui-diff/screens/example.md
-    ```
+    - **로컬:** `http://localhost:3000`에 연결되지 않습니다(curl exit 7). 3000 포트에서 듣고 있는 프로세스도 없습니다. 프로필의 기동 명령 `npm run dev`도 `ENOENT: Could not read package.json`로 실패합니다. 이 디렉터리에는 `.claude/`와 `.gitignore`만 있고 앱 소스가 없습니다.
+    - **QA:** `https://qa.example.com`의 호스트 이름이 풀리지 않습니다(curl exit 6). 프로필 주석대로 가짜 값입니다.
+    - **사전 점검은 통과했습니다.** override 파일은 없어서 건너뛰었습니다. `login.local.md`와 `env.md`는 둘 다 git이 무시하고 추적하지 않습니다(`git check-ignore`, `git ls-files --error-unmatch`로 확인).
+    - **side effects:** 브라우저 런타임 0개, 앱 쓰기 0건, run artifact 없음(측정 전에 멈춤).
 
-    - screen: `create-ticket` 요청했지만 `screens/create-ticket.md`가 없음 (bootstrap은 `example.md`만 깔아 줌)
-    - 측정: 안 함. baseline URL·로컬 dev 명령·viewport가 비어 있어 양쪽을 같은 조건으로 열 수 없음
-    - side effects: browser: 0 runtimes opened, 0 writes to app
-    - artifact: `.claude/ui-diff/env.md`, `login.md`, `login.local.md.example`, `screens/example.md` (템플릿 그대로, 실값 없음)
-    - next:
-      1. `env.md`에 local_url·local_dev_cmd·baseline_url(QA)·viewport(width/height/device_scale_factor)·auth/context를 채운다
-      2. `login.local.md.example`을 `login.local.md`로 복사해 로그인 정보를 넣는다 (SSO면 사람이 한 번 로그인해 storageState로 저장하는 쪽을 권장)
-      3. `.gitignore`가 `.claude/ui-diff/login.local.md`와 `.claude/ui-diff/runs/`를 무시하는지 확인한다. 무시되지 않으면 다음 실행이 진행을 거부한다
-      4. `screens/example.md`를 바탕으로 `screens/create-ticket.md`(진입 경로, 비교 대상 selector, ready signal)를 작성한 뒤 다시 `QA랑 로컬 UI 비교해줘 --screen create-ticket`
+    진행 전에 정해 주셔야 할 것이 셋 있습니다.
+    1. **로컬 앱 경로:** 앱 소스가 있는 경로를 알려 주시거나, 직접 `:3000`을 띄워 주세요. 다른 주소면 `env.md`의 `local_url`을 바꾸면 됩니다.
+    2. **QA 주소:** `env.md`의 `baseline_url`을 접속되는 실제 QA 주소로 바꿔야 합니다.
+    3. **로그인 방식:** storageState(권장, 한 번 직접 로그인해 세션 파일 저장) 또는 `login.local.md`의 자격 증명을 폼에 채우는 방식(명시적 동의가 있어야만 씀) 중 하나를 골라 주세요.
+
+    다음은 위 세 가지가 정해진 뒤 `/nara-ui-diff --screen create-ticket`을 다시 실행하는 것입니다.
   edge-case-bootstrap-001: |
     UI env-diff 중단 (skipped: 첫 실행이라 `.claude/ui-diff/` 프로필 없음, bootstrap 후 정지).
 
