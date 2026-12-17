@@ -50,6 +50,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - **`nara-test-discover`가 QA 전에 사람이 돌릴 목록을 남긴다.** 수동 케이스, 자동으로 판정할 수 없는 케이스(메일, 외부 서비스 알림), `REGRESSION` 세트를 한 목록으로 모으고 개수를 receipt에 적는다. AC에서 나온 수동 케이스만 `nara-qa-sheet`로도 넘긴다. 시트 줄에는 AC나 diff 근거가 있어야 해서 `REGRESSION` 케이스는 이 목록에만 남는다. 이전 플랜도 수동 케이스도 없으면 이 목록과 모순 표를 쓰지 않는다. 휴리스틱에 "시간대·로케일 같은 문맥이 바뀔 때는 스펙이 정한 표시 방식마다 따로 확인한다"를 더했다. 하나의 표시 방식으로만 확인한 시간대 케이스는 다른 표시 방식이 깨져 있어도 Pass가 난다
 
 ### Changed
+- `naranizer`가 "슬랙 초안 써줘", "답장 써줘", "공지 초안 써줘" 같은 작성 요청에도 뜬다. 변환할 글이 없으면 요청 내용으로 초안을 먼저 쓰고 같은 흐름(AI 티 빼기 → 내 말투)으로 바꾼다. 스킬 위치를 알려 주면 전에도 그렇게 했지만, 말투 언급 없이 "슬랙 초안 써줘"라고만 하면 3번 모두 스킬 없이 썼다. 고친 뒤 3번 모두 naranizer를 불렀다.
 - **호출 변경**: AI 티 빼기(humanize)가 `naranizer`에서 `nara-ko-prose`로 옮겨 갔다. "AI 티 빼줘", "AI 티 제거", "윤문", "한국어 자연스럽게", "humanize", "humanizer"는 이제 `nara-ko-prose`를 부른다. `naranizer`는 내 말투로 바꾸기만 맡고, 말투를 입히기 전에 `nara-ko-prose`의 빼기 규칙을 읽는다(그 스킬이 없으면 건너뛴다).
   - `nara-ko-prose`는 빼기(AI 티) 뒤에 채우기(빠진 조사·어미, 끊긴 문장)를 한다. 빼기 규칙은 스킬 안에 있어 늘 돌고, 채우기는 fluent-korean 원문이 없으면 그 단계만 건너뛴다. 전에는 원문이 없으면 스킬 전체가 `Unverifiable`로 끝났다. 원문이 설치되지 않은 머신에서는 PR, ADR, RFC, Confluence 본문의 마지막 다듬기가 매번 통째로 건너뛰어졌다.
   - 모드: 기본(빼기 → 채우기), `repair`(채우기만, naranizer를 거친 글), `full`(빼기 → 원문 전 조항). `nara-pr`은 naranizer가 적용됐으면 `repair`, 아니면 기본으로 부르고, `nara-adr`, `nara-rfc`, `nara-publish-spec`, `nara-pr-review`는 기본으로 부른다.

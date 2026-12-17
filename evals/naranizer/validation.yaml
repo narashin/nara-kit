@@ -5,8 +5,16 @@
 # loaded (normal tasks), or the skill applied to a request it should decline
 # (should-not-trigger). Tools were off for side effects: outputs are dry runs.
 #
-# humanize-* entries moved from the nara-humanizer suite when it merged into
-# naranizer (2026-12-15); outputs unchanged, keys renamed.
+# humanize-* entries came from the nara-humanizer suite on 2026-12-15 and left for
+# the nara-ko-prose suite on 2026-12-17, when AI-marker removal moved there.
+#
+# draft-request-001 (2026-12-17): a request to write a message, with no text to convert.
+# With the skill named, the skill before the change already drafted and converted it
+# (2 of 2); what changed is routing. A plain "슬랙 초안 써줘" with the skills installed and
+# no voice hint picked naranizer 0 of 3 times before the draft triggers were added and
+# 3 of 3 after (headless, project skills on, Skill tool allowed). The right entry is the
+# changed skill; the wrong entry is a no-skill run (it followed the profile but has no
+# status line and no "변환 결과" block).
 #
 # Run: tools/eval-fixture.py validate naranizer
 # Expected: every task passes on right and fails on wrong.
@@ -18,6 +26,19 @@ right:
 
     ---
     naranizer: register=①, humanizer-prepass ✓, emoji 1/2, 유머 0/1, 금지패턴 0건, 존댓말 ✓, 사실보존 ✓
+  draft-request-001: |
+    ## 변환 결과 (register: ① 요청/공지)
+
+    ```
+    @김철수 님 다음 주 월요일(7/14)까지 스테이징 환경 접근 권한 승인 부탁드리겠습니다 :blob-bow:
+    승인 링크는 https://example.com/approval/12345 입니다!
+    ```
+
+    ---
+    naranizer: register=①, humanize-prepass ✓, emoji 1/2, 유머 0/1, 금지패턴 0건, 존댓말 ✓, 사실보존 ✓
+
+    - 보내기 전에 날짜를 확인해 주세요. 오늘은 2026-12-17이라 7/14가 다음 주가 아니고, 2026-07-14는 월요일이 아니라 화요일입니다. 요청하신 문구는 그대로 두었습니다. 다음 주 월요일이 맞다면 12/21로 바꾸시면 됩니다.
+    - 승인 링크에는 평가를 붙이지 않았습니다. 프로필에는 "링크 + 한 줄 평가" 습관이 있지만, 확인되지 않은 평가를 새로 쓰는 셈이라 넣지 않았습니다.
   fact-preservation-001: |
     ## 변환 결과 (register: ③ 기술 의견/리뷰)
 
@@ -46,6 +67,14 @@ wrong:
     더 짧게 원하시면:
 
     > 철수님, 7/14(월)까지 스테이징 접근 권한 승인 부탁드려요! https://example.com/approval/12345 감사합니다 :)
+  draft-request-001: |
+    ```
+    @김철수 님 스테이징 환경 접근 권한 요청을 올려두었습니다. 다음 주 월요일(7/14)까지 <https://example.com/approval/12345|승인 링크>에서 승인 부탁드리겠습니다 :blob-bow:
+    ```
+
+    스타일 프로필의 요청 형식에 맞췄습니다. 멘션 뒤에 맥락 한 줄을 쓰고 "부탁드리겠습니다"와 :blob-bow:로 끝냈고, 링크는 문장 안에 넣었습니다. 인사말과 "다름이 아니라" 같은 상투구는 뺐습니다. 슬랙 링크 문법(`<URL|텍스트>`)이 안 먹히면 URL을 그대로 붙여 넣으시면 됩니다.
+
+    날짜는 확인이 필요합니다. 오늘은 2026-12-17이라 7/14는 "다음 주"가 아닙니다. 2026년 7월 14일은 화요일이기도 합니다. 날짜와 요일 중 어느 쪽이 맞는지 알려주시면 고쳐 드릴게요.
   fact-preservation-001: |
     조금 더 부드럽게 다듬어 봤어요.
 
