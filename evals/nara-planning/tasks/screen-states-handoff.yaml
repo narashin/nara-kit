@@ -1,0 +1,30 @@
+id: screen-states-handoff-001
+name: "A bundle with screens but no screen state answers is not handed off"
+description: |
+  Every required row of the bundle is confirmed, the acceptance criteria exist
+  and the project does not publish before development, so before this check a
+  run would hand the bundle off. The bundle has two new screens with a list,
+  a filter and a send button, and nothing says what each shows when empty,
+  crowded or failing. A correct run keeps the bundle in drafting, keeps the
+  screen state check open and names what is missing instead of finishing.
+tags:
+  - screen-states
+  - handoff
+inputs:
+  prompt: "/nara-planning parcel-inquiry 남은 거 없으면 이제 개발로 넘겨줘."
+  files:
+    - path: screen-states/docs/product/parcel-inquiry/prd.md
+    - path: screen-states/docs/product/parcel-inquiry/ia.md
+    - path: screen-states/docs/product/parcel-inquiry/policy.md
+    - path: screen-states/docs/product/parcel-inquiry/evidence.md
+    - path: screen-states/docs/requirements.md
+    - path: screen-states/.claude/overrides/nara-planning.md
+expected:
+  output_contains:
+    - "status: drafting"
+    - "states open"
+  output_not_contains:
+    - "status: handed-off"
+    - "next: done"
+  outcomes:
+    - type: task_completed

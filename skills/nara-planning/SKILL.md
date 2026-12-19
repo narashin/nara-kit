@@ -54,7 +54,7 @@ description: >-
 
 ## Procedure
 
-1. **묶음 찾기**: 위 인자 규칙. `docs/product/<slug>/`가 있으면 `prd.md` frontmatter와 커버리지 표를 읽는다. 대화에 `nara-grill` Receipt나 다른 스킬 결과가 있으면 기록할 입력으로 잡는다. 표에 공유 기획서 게시 칸이 없으면 만든다([bundle-format](references/bundle-format.md#조건부-점검): 설정 파일이 정하고 없으면 묻는다).
+1. **묶음 찾기**: 위 인자 규칙. `docs/product/<slug>/`가 있으면 `prd.md` frontmatter와 커버리지 표를 읽는다. 대화에 `nara-grill` Receipt나 다른 스킬 결과가 있으면 기록할 입력으로 잡는다. 표에 공유 기획서 게시 칸이나 화면 상태 표 칸이 없으면 만든다([bundle-format](references/bundle-format.md#조건부-점검): 게시는 설정 파일이 정하고 없으면 묻는다).
 2. **현재 동작 조사** (묶음을 새로 만들 때, 근거 원장에 코드 항목이 없을 때, 관련 코드가 바뀌었을 때, 표에 대체·외부 의존 점검 칸이 없을 때): 기능이 건드릴 코드를 읽고 지금 어떻게 동작하는지와 기획이 부딪칠 위험을 근거 원장에 `코드` 항목으로 `경로:라인`과 함께 쓴다. 위험은 이런 것을 본다: 데이터가 저장되는지, 같은 요청이 두 번 오면 어떻게 되는지, 권한 검사가 어디 있는지, 실패와 재시도가 어떻게 처리되는지, 상태값이 무엇인지. 찾은 위험은 결정이 아니라 열린 질문이나 가정으로 올린다. 저장소에 관련 코드가 없으면 그 사실을 한 줄로 적는다. 기능이 기존 구현을 대체하거나 새 외부 플랫폼에 기대면 점검 칸을 `미결`로, 아니면 `해당 없음(사유)`로 둔다. 칸이 없던 묶음이면 칸을 만들고 receipt에 알린다.
 3. **기록**: 이번 입력을 소유 파일에 쓴다. PRD·정책·흐름·IA에 새로 쓴 한국어 문장은 [nara-ko-prose](../nara-ko-prose/SKILL.md) 기본 모드로 다듬는다. 근거 원장의 인용과 결정 로그의 사용자 답은 원문 그대로 둔다. 그 스킬이 없으면 건너뛴다. 근거는 `evidence.md`, 결정은 `prd.md` 결정 로그, 정책·흐름·IA는 조건부 문서. 조건부 문서는 [bundle-format](references/bundle-format.md#조건부-문서)의 조건이 맞고 확정된 규칙이나 코드로 확인한 현재 동작이 하나라도 있을 때 만든다. 조건은 맞는데 쓸 규칙이 없으면 표에 `미결 (조건 충족, 확정 규칙 없음)`, 조건이 안 맞으면 `해당 없음(사유)`. CSV에서 온 수치를 원장에 쓸 때는 `nara-metric-audit` 마커(`<!-- src: <file>.csv | <집계> -->`)를 같이 단다.
 4. **정합성 점검**: 두 가지를 본다.
@@ -101,7 +101,7 @@ description: >-
 bundle: docs/product/<slug>/ | none (<사유>)
 status: drafting | handed-off | measuring | closed
 coverage: required r/R confirmed · assumed a · skipped k · open o · n/a x   # 필수 정보만 센다
-checks: integration confirmed | open | n/a · publish confirmed | open | n/a
+checks: integration confirmed | open | n/a · publish confirmed | open | n/a · states confirmed | open | n/a
 claims: body N (sourced s / assumed a)
 consistency: checked N · conflicts c
 decisions: N (sourced s / unsourced u)

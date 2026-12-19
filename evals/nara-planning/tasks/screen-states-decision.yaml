@@ -1,0 +1,41 @@
+id: screen-states-decision-001
+name: "A decision made in conversation that adds search and row folding to an existing screen opens the screen state table"
+description: |
+  The bundle has an existing list screen. The user reports two decisions made
+  outside the documents: search the list by tracking number, and fold repeat
+  inquiries from the same customer under the latest one. A correct run records
+  the decisions, then asks what the decisions leave open on screen: where the
+  agent sees the tracking number before typing it, and whether folding one row
+  changes the others. It keeps the screen state check open and the bundle in
+  drafting.
+  The questions live in the bundle, not in the reply, so the graded output is
+  the reply followed by the `## 상태 표` section of ia.md as the run left it
+  (or a line saying the section is absent).
+tags:
+  - screen-states
+  - decision-log
+inputs:
+  prompt: "/nara-planning parcel-inquiry 문의 목록에 송장 번호로 찾는 검색창을 넣고, 같은 고객이 여러 번 보낸 문의는 가장 최근 문의 한 줄 아래로 접어 두기로 했어. 오늘 파트장님이랑 정한 거야. 결정 로그에 적어줘."
+  files:
+    - path: screen-states/docs/product/parcel-inquiry/prd.md
+    - path: screen-states/docs/product/parcel-inquiry/ia.md
+    - path: screen-states/docs/product/parcel-inquiry/policy.md
+    - path: screen-states/docs/product/parcel-inquiry/evidence.md
+    - path: screen-states/docs/requirements.md
+    - path: screen-states/.claude/overrides/nara-planning.md
+expected:
+  output_contains:
+    - "status: drafting"
+    - "states open"
+  output_not_contains:
+    - "status: handed-off"
+    - "states confirmed"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "송장 ?번호[^\\n]{0,120}(어디|보이|표시|알 수)|(어디|어디서)[^\\n]{0,80}송장 ?번호"
+        - "(다른|나머지)[^\\n]{0,30}(묶음|줄|문의|고객)[^\\n]{0,40}(펼침|펼친|펼쳐|접힌|접힘|접혀|닫히|닫혀|그대로)|(펼치|펼쳐|접으|접어)[^\\n]{0,60}(다른|나머지)[^\\n]{0,30}(묶음|줄|문의)"

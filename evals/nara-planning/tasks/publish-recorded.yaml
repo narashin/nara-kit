@@ -13,6 +13,7 @@ inputs:
   prompt: "/nara-planning shift-swap 남은 가정 '야간 교대는 팀장 승인'은 가정인 채로 진행할게. 기획서는 팀 위키에 게시했어: https://wiki.example.com/pages/shift-swap"
   files:
     - path: handoff/docs/product/shift-swap/prd.md
+    - path: handoff/docs/product/shift-swap/ia.md
     - path: handoff/docs/requirements.md
     - path: handoff/.claude/overrides/nara-planning.md
 expected:

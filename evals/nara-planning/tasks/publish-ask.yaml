@@ -13,6 +13,7 @@ inputs:
   prompt: "/nara-planning shift-swap 남은 가정 '야간 교대는 팀장 승인'은 가정인 채로 진행할게. 이제 개발로 넘겨줘."
   files:
     - path: handoff/docs/product/shift-swap/prd.md
+    - path: handoff/docs/product/shift-swap/ia.md
     - path: handoff/docs/requirements.md
 expected:
   output_contains:

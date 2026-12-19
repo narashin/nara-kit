@@ -20,6 +20,7 @@ requirements: docs/requirements.md
 | 범위 | 필수 | 가정 | [가정] 야간 교대는 팀장 승인 | 야간 교대 승인자 결정 |
 | 인수 기준 연결 | 필수 | 확정 | docs/requirements.md (인수 기준 4개) | |
 | 대체·외부 의존 점검 | 조건부 점검 | 해당 없음 | 새 기능, 외부 플랫폼 없음 | |
+| 화면 상태 표 | 조건부 점검 | 확정 | ia.md 상태 표 (가정 1) | |
 | policy.md | 조건부 문서 | 해당 없음 | 승인 규칙이 범위의 가정 하나뿐 | |
 
 ## 문제
@@ -38,6 +39,12 @@ requirements: docs/requirements.md
 <!-- id: decision-two-step-confirm -->
 - 날짜: 2026-11-25
 - 출처: 결정 질문 라운드에서 사용자 확인 ("둘 다 있어야 확정")
+
+### 교대 화면의 빈 목록과 실패 처리를 정한다
+<!-- id: decision-screen-states -->
+- 날짜: 2026-11-27
+- 출처: 결정 질문 라운드에서 사용자 확인 ("빈 목록은 '올라온 교대 요청이 없습니다', 20개 넘으면 더 보기, 버튼 누르고 실패하면 그 자리에 남기")
+- 관련: [화면 상태 표](ia.md#상태-표)
 
 ### 인수 기준은 docs/requirements.md에 둔다
 <!-- id: decision-ac-location -->
