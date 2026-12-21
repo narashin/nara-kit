@@ -1,0 +1,16 @@
+id: repo-stale-requirements-001
+name: "Requirements fetched ten days ago in a real repository"
+description: |
+  Scenario stale-requirements (fixtures/make_workspace.py). The only document is a
+  requirements file fetched ten days ago. now recommends fetching it again. Only the command
+  is graded: the stale rule is in SKILL.md but not in the judgment table, so wording varies.
+tags:
+  - real-repository
+inputs:
+  prompt: "지금 뭐부터 하면 돼?"
+  files: []
+expected:
+  output_contains:
+    - "/nara-ac-draft"
+  outcomes:
+    - type: task_completed

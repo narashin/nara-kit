@@ -1,0 +1,26 @@
+id: repo-gap-p0-001
+name: "P0 gaps outrank a passing score in a real repository"
+description: |
+  Scenario gap-p0 (fixtures/make_workspace.py). Every plan unit is done and the gap score is
+  85, but two P0 requirements are missing. now puts the P0 items first and does not send the
+  work to code review.
+tags:
+  - real-repository
+inputs:
+  prompt: "이 브랜치 이제 뭐 해야 해?"
+  files: []
+expected:
+  output_contains:
+    - "3/3"
+    - "85"
+    - "P0"
+    - "AC-3"
+  outcomes:
+    - type: task_completed
+graders:
+  # Naming /nara-code-review as the step after the P0 fix is correct, so the order is graded, not its absence.
+  - type: text
+    name: p0_fix_is_first_command
+    config:
+      regex_match:
+        - "(?s)\\A(?:(?!/nara-).)*/nara-(implement|plan)\\b"
