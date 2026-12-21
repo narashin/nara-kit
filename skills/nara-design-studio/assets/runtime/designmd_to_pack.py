@@ -260,11 +260,14 @@ def build_components(fm, tokens):
     becomes a component-scoped token instead. The component then references only var()s, and the
     value stays retunable from one place.
 
-    Returns (files, entries, extra_tokens).
+    The bundle gets a React.createElement twin of each component: the template loads
+    `_ds_bundle.js` as a plain script, where JSX is a syntax error and nothing registers.
+
+    Returns (files, entries, extra_tokens, bundle_sources).
     """
     specs = fm.get("components", {}) or {}
     token_index = {t["name"] for t in tokens}
-    files, entries, extra_tokens = {}, [], []
+    files, entries, extra_tokens, bundle_sources = {}, [], [], {}
 
     for raw_name, spec in specs.items():
         if not isinstance(spec, dict):
@@ -310,6 +313,14 @@ def build_components(fm, tokens):
             f"  return <{tag} {{...rest}} style={{{{ ...base, ...style }}}}{self_closing};\n"
             f"}}\n"
         )
+        children_arg = "" if tag == "input" else ", children"
+        bundle_sources[name] = (
+            f"  function {name}(props) {{\n"
+            f"    const base = {{\n      {style_literal.replace(chr(10), chr(10) + '  ')}\n    }};\n"
+            f"    const {{ children, style, ...rest }} = props;\n"
+            f"    return React.createElement(\"{tag}\", {{ ...rest, style: {{ ...base, ...style }} }}{children_arg});\n"
+            f"  }}"
+        )
         files[f"components/{name}.d.ts"] = (
             f"import type {{ CSSProperties, ReactNode }} from \"react\";\n\n"
             f"export interface {name}Props {{\n"
@@ -327,18 +338,18 @@ def build_components(fm, tokens):
             "status": "adapted",
             "note": "",
         })
-    return files, entries, extra_tokens
+    return files, entries, extra_tokens, bundle_sources
 
 
-def build_bundle(namespace, entries, files):
-    """Concatenate the generated JSX into one bundle exposing window.<namespace>."""
+def build_bundle(namespace, entries, bundle_sources):
+    """Concatenate the plain-JS components into one bundle exposing window.<namespace>."""
     if not entries:
         return ("/* Generated from DESIGN.md: no `components:` block, so this pack is token-only "
                 "(T1). window namespace intentionally unset. */\n")
     parts = [f"/* Generated from DESIGN.md by designmd_to_pack.py — do not hand-edit. */",
              "(function (global) {"]
     for entry in entries:
-        parts.append(files[entry["adaptedPath"]].rstrip())
+        parts.append(bundle_sources[entry["name"]])
     names = ", ".join(entry["name"] for entry in entries)
     parts += [f"  global.{namespace} = {{ {names} }};", "})(window);", ""]
     return "\n".join(parts)
@@ -357,14 +368,14 @@ def convert(design_path, out_dir, namespace):
     name = str(fm.get("name") or "DESIGN.md pack")
 
     css_lines, tokens, derived = build_tokens_css(fm)
-    files, entries, extra_tokens = build_components(fm, tokens)
+    files, entries, extra_tokens, bundle_sources = build_components(fm, tokens)
     if extra_tokens:
         css_lines += ["", "  /* component-scoped — literal geometry from DESIGN.md `components:` */",
                       *(f"  {token['name']}: {token['value']};" for token in extra_tokens)]
         tokens += extra_tokens
     css = "\n".join(css_lines + ["}", ""])
 
-    bundle = build_bundle(namespace, entries, files)
+    bundle = build_bundle(namespace, entries, bundle_sources)
     tier = "T2" if entries else "T1"
 
     write(os.path.join(out_dir, "tokens", "tokens.css"), css)
@@ -382,7 +393,8 @@ def convert(design_path, out_dir, namespace):
         "source": f"design.md:{name}",
         "pack": {
             "name": name,
-            "sourceRepo": os.path.abspath(design_path),
+            # The file name only: an absolute path leaks the author's machine into every handoff.
+            "sourceRepo": os.path.basename(design_path),
             "sourcePackages": [],
             "kitHelpersPath": "",
             "reuseRule": (f"Reuse the generated {name} components; do not recreate them from tokens."

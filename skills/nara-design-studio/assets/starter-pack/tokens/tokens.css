@@ -38,6 +38,15 @@
   --ds-radius-200: 6px;
   --ds-shadow-popover: 0 8px 24px rgba(24, 24, 27, 0.12);
 
+  /* spacing (sample body in studio-template.html) */
+  --ds-space-xs: 6px;
+  --ds-space-sm: 8px;
+  --ds-space-md: 12px;
+  --ds-space-lg: 16px;
+
   /* type */
   --ds-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ds-type-title-size: 20px;
+  --ds-type-heading-size: 15px;
+  --ds-type-body-size: 13px;
 }

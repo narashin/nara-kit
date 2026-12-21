@@ -39,7 +39,7 @@
 
   var cfg, root, stage, bar, noteLayer, pickBtn, fidStyled, fidWire;
   var state = { activeId: null, pickedId: null, wireframe: false, commentMode: false, comments: [], seq: 0,
-                interactionMode: false, specOverride: {}, figmaExport: null };
+                interactionMode: false, specOverride: {}, figmaExport: null, sending: false };
 
   function candidateEls() { return Array.prototype.slice.call(stage.querySelectorAll(".studio-candidate")); }
   function confOf(id) { return (cfg.candidates || []).find(function (x) { return x.id === id; }) || null; }
@@ -55,6 +55,7 @@
     if (strip) strip.textContent = noteOf(id);
     clearNoteEditor();
     syncPick();
+    syncKeyboardTargets();
     renderPins();
     /* interaction hotspots need the (React-mounted) target elements; retry to catch async mount. */
     renderHotspots();
@@ -75,6 +76,28 @@
     var chosen = !!state.pickedId && state.pickedId === state.activeId;
     pickBtn.classList.toggle("is-active", chosen);
     pickBtn.textContent = chosen ? "Selected direction" : "Select this direction";
+  }
+  /* The pick lives in a file beside the HTML, not in browser storage: whoever opens this output
+     next, from any path, has to land on the same direction. Hosts without the route keep the
+     pick for this tab only. */
+  function selectionUrl() { return location.pathname.replace(/\.html?$/, ".selection.json"); }
+  function loadSelection() {
+    return fetch(selectionUrl(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var id = j && typeof j.pickedId === "string" ? j.pickedId : null;
+        if (id && confOf(id)) { pick(id); setActive(id); }
+      })
+      .catch(function () { /* no sidecar yet, or no server */ });
+  }
+  function persistSelection() {
+    var body = JSON.stringify({ file: selectionUrl(), selection: { pickedId: state.pickedId } });
+    fetch("/__selection", { method: "POST", headers: { "Content-Type": "application/json" }, body: body })
+      .then(function (r) {
+        if (!r.ok) throw new Error("no selection route");
+        flash("Selected " + labelOf(state.pickedId) + " — saved for everyone who opens this file");
+      })
+      .catch(function () { flash("Selected " + labelOf(state.pickedId) + " — this host cannot save it, so it lasts until reload"); });
   }
   /* `config.fidelity` decides where a design opens; this switches between the two
      readings of it. The wireframe pass is a stylesheet over the same markup, so nothing
@@ -117,8 +140,9 @@
     var b = bar.querySelector('[data-role="comment"]');
     if (b) b.classList.toggle("is-active", on);
     clearNoteEditor();
+    syncKeyboardTargets();
     if (!on) clearHover();
-    if (on) flash("Hover to preview the target, click an element to leave a note, then 'Send to Agent'.");
+    if (on) flash("Click an element (or Tab to it and press Enter) to leave a note, then 'Send to Agent' or 'Copy'.");
   }
   /* Interaction mode — author the behavior spec in-browser (add/edit/delete), auto-saved to the sidecar. */
   function setInteractionMode(on) {
@@ -128,6 +152,7 @@
     var b = bar.querySelector('[data-role="spec"]');
     if (b) b.classList.toggle("is-active", on);
     clearNoteEditor();
+    syncKeyboardTargets();
     if (!on) clearHover();
     renderLegends();   // toggle the "editing" hint in the legend header
     if (on) flash("Interaction mode: click an element to set / edit what it does. Saved automatically. Click a labeled element again to edit or delete.");
@@ -164,36 +189,66 @@
   }
   function clearNoteEditor() { if (noteLayer) { var open = noteLayer.querySelector(".studio-note[data-editing]"); if (open) open.remove(); } }
 
+  /* Keyboard targets for comment and interaction mode. Only while a mode is on, so the design's
+     own tab order is untouched the rest of the time. Headings count in comment mode because a
+     plain title is the first thing people comment on and has no label of its own. */
+  function syncKeyboardTargets() {
+    Array.prototype.forEach.call(stage.querySelectorAll("[data-studio-kbd]"), function (el) {
+      el.removeAttribute("tabindex"); el.removeAttribute("data-studio-kbd");
+    });
+    if (!state.commentMode && !state.interactionMode) return;
+    var active = stage.querySelector(".studio-candidate.is-active");
+    if (!active) return;
+    var sel = state.interactionMode ? "[data-studio-label]" : "[data-studio-label], h1, h2, h3, h4";
+    Array.prototype.forEach.call(active.querySelectorAll(sel), function (el) {
+      if (el.closest(".studio-interactions") || el.hasAttribute("tabindex")) return;
+      el.setAttribute("tabindex", "0"); el.setAttribute("data-studio-kbd", "1");
+    });
+  }
+  function onStageKey(ev) {
+    if (!state.commentMode && !state.interactionMode) return;
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var active = stage.querySelector(".studio-candidate.is-active");
+    if (!active || !active.contains(ev.target) || ev.target === active) return;
+    ev.preventDefault(); ev.stopPropagation();
+    var r = ev.target.getBoundingClientRect();
+    openEditorAt(ev.target, r.left + r.width / 2, r.top + Math.min(r.height / 2, 20));
+  }
   function onStageClick(ev) {
     if (!state.commentMode && !state.interactionMode) return;
     var active = stage.querySelector(".studio-candidate.is-active");
     if (!active || !active.contains(ev.target)) return;
     ev.preventDefault(); ev.stopPropagation();
+    openEditorAt(ev.target, ev.clientX, ev.clientY);
+  }
+  function openEditorAt(tgt, clientX, clientY) {
     clearNoteEditor();
     var srect = stage.getBoundingClientRect();
-    var x = ev.clientX - srect.left + stage.scrollLeft;
-    var y = ev.clientY - srect.top + stage.scrollTop;
-    if (state.interactionMode) { openSpecEditor(ev.target, x, y); return; }
+    var x = clientX - srect.left + stage.scrollLeft;
+    var y = clientY - srect.top + stage.scrollTop;
+    if (state.interactionMode) { openSpecEditor(tgt, x, y); return; }
     /* Anchor the pin to the target element as a ratio of its box, so it survives window
        resize / reflow (px-only coords drift off-target). x/y are kept as a fallback. */
-    var tgt = ev.target;
     var trect = tgt.getBoundingClientRect();
-    var rx = trect.width ? (ev.clientX - trect.left) / trect.width : 0.5;
-    var ry = trect.height ? (ev.clientY - trect.top) / trect.height : 0.5;
-    var hint = hintFor(ev.target);
-    var selector = selectorFor(ev.target);
+    var rx = trect.width ? (clientX - trect.left) / trect.width : 0.5;
+    var ry = trect.height ? (clientY - trect.top) / trect.height : 0.5;
+    var hint = hintFor(tgt);
+    var selector = selectorFor(tgt);
     var editor = h("div", { class: "studio-note", "data-editing": "1", style: "left:" + x + "px;top:" + y + "px" }, [
       h("div", { class: "target" }, ["[" + labelOf(state.activeId) + "] " + hint]),
       h("textarea", { rows: "3", placeholder: "What should change here?" }),
     ]);
     var ta = editor.querySelector("textarea");
+    /* A keyboard user returns to the element they opened the note from. */
+    var back = document.activeElement === tgt ? tgt : null;
+    function close() { editor.remove(); if (back) back.focus({ preventScroll: true }); }
     var row = h("div", { class: "row" }, [
-      h("button", { class: "studio-btn", onClick: function () { editor.remove(); } }, ["Cancel"]),
+      h("button", { class: "studio-btn", onClick: close }, ["Cancel"]),
       h("button", { class: "studio-btn is-active", onClick: function () {
-        var note = ta.value.trim(); if (!note) { editor.remove(); return; }
+        var note = ta.value.trim(); if (!note) { close(); return; }
         state.seq += 1;
         state.comments.push({ n: state.seq, candidateId: state.activeId, candidateLabel: labelOf(state.activeId), selector: selector, hint: hint, note: note, x: x, y: y, rx: rx, ry: ry });
-        editor.remove(); renderPins(); updateCount();
+        close(); renderPins(); updateCount();
       } }, ["Add"]),
     ]);
     editor.appendChild(row);
@@ -355,8 +410,8 @@
     if (badge) badge.textContent = String(state.comments.length);
     if (badge) badge.style.display = state.comments.length ? "inline-flex" : "none";
   }
-  function commentsText() {
-    return state.comments.map(function (c) { return "[" + c.candidateLabel + "] [" + c.hint + "]  " + c.note + "   (" + c.selector + ")"; }).join("\n");
+  function commentsText(list) {
+    return list.map(function (c) { return "[" + c.candidateLabel + "] [" + c.hint + "]  " + c.note + "   (" + c.selector + ")"; }).join("\n");
   }
   /* Does this page's host act on what the runtime sends it, or only store it?
    *
@@ -370,8 +425,7 @@
    * that needs the answer is a menu label, built the instant the menu opens. It has to be
    * right before the first click, not after it.
    *
-   * What it decides: whether the user is handed a block of text to copy for work that is
-   * already done, and whether a menu item asks them to go set up a tool they do not need. */
+   * It controls the comment receipt's delivery hint and whether PNG export needs an agent. */
   function hostFulfills() {
     return !!(window.STUDIO_HOST && window.STUDIO_HOST.fulfills);
   }
@@ -390,48 +444,75 @@
 
   /* Primary path: POST comments to the capture server (serve.py) → the agent reads out/comments.jsonl.
      Fallback (plain http.server / file://): copy to clipboard so the user can paste into chat. */
+  /* Sends a snapshot and, on success, drops only that snapshot: a note added while the request
+     is in flight stays queued. One request at a time, so a second click cannot send the same
+     batch twice. */
   function sendToAgent() {
+    if (state.sending) { flash("Still sending the previous batch. New notes stay queued."); return; }
     if (!state.comments.length) {
       flash("No comments yet. Turn on 'Comment', click any element to leave a note, then send.");
       return;
     }
-    var text = commentsText(), n = state.comments.length;
+    var batch = state.comments.slice();
+    var text = commentsText(batch), n = batch.length;
     var label = n + " comment" + (n > 1 ? "s" : "");
-    var payload = JSON.stringify({ url: location.href, comments: state.comments });
+    var payload = JSON.stringify({ url: location.href, comments: batch });
+    state.sending = true;
     fetch("/__comments", { method: "POST", headers: { "Content-Type": "application/json" }, body: payload })
-      .then(function (r) { if (!r.ok) throw new Error("no capture"); state.comments = []; renderPins(); updateCount();
-        if (hostFulfills()) { flash("Sent " + label + " — the agent is applying them"); return; }
-        showResult("Sent " + label + " to the agent", "Captured to out/comments.jsonl. If the agent doesn't pick it up automatically, just say “apply my comments” in the chat.", text); })
+      .then(function (r) { if (!r.ok) throw new Error("no capture");
+        state.comments = state.comments.filter(function (c) { return batch.indexOf(c) < 0; });
+        renderPins(); updateCount();
+        if (hostFulfills()) {
+          showResult("Sent " + label + " to the agent", "The host received these comments.", text, "Copy comments");
+        } else {
+          showResult("Saved " + label + " for the agent", "If the agent does not pick them up, ask it to apply your comments.", text, "Copy comments");
+        }
+      })
       .catch(function () {
-        var done = function () { showResult("Copied " + label + " to clipboard", "No capture server running — paste into the chat and the agent will apply them.", text); };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
-        else { fallbackCopy(text); done(); }
-      });
+        copyText(text).then(function (copied) {
+          showResult("Could not send " + label, copied ? "Copied to clipboard. Paste into the chat." : "Use Copy comments, or select the text below and copy it manually.", text, "Copy comments");
+        });
+      })
+      .finally(function () { state.sending = false; });
   }
-  function showResult(title, hint, text) {
+  /* Copy without sending: for pasting into any agent, with or without a capture server.
+     Neither posts nor clears the queue. */
+  function copyComments() {
+    if (!state.comments.length) { flash("No comments to copy yet."); return; }
+    var text = commentsText(state.comments), n = state.comments.length;
+    copyText(text).then(function (copied) {
+      if (copied) { flash("Copied " + n + " comment" + (n > 1 ? "s" : "") + " — not sent"); return; }
+      showResult("Copy was blocked", "Select the text below and copy it manually. Nothing was sent.", text, "Copy comments");
+    });
+  }
+  function showResult(title, hint, text, copyLabel) {
     var existing = document.querySelector(".studio-copied"); if (existing) existing.remove();
+    var status = h("p", { class: "studio-copied-hint", role: "status" }, [hint]);
     var box = h("div", { class: "studio-copied" }, [
       h("div", { class: "studio-copied-head" }, [
         h("strong", {}, [title]),
         h("span", { class: "studio-copied-actions" }, [
-          h("button", { class: "studio-btn", title: "Copy to clipboard", "aria-label": "Copy to clipboard", onClick: function () {
-            var done = function () { flash("Copied to clipboard"); };
-            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
-            else { fallbackCopy(text); done(); }
-          } }, [h("i", { "data-lucide": "copy" })]),
-          h("button", { class: "studio-btn", onClick: function () { box.remove(); } }, ["Close"]),
+          h("button", { type: "button", class: "studio-btn", onClick: function () {
+            copyText(text).then(function (copied) {
+              status.textContent = copied ? "Copied to clipboard." : "Copy was blocked. Select the text below and copy it manually.";
+            });
+          } }, [copyLabel || "Copy to clipboard"]),
+          h("button", { type: "button", class: "studio-btn", onClick: function () { box.remove(); } }, ["Close"]),
         ]),
       ]),
-      h("p", { class: "studio-copied-hint" }, [hint]),
+      status,
       h("pre", {}, [text]),
     ]);
     document.body.appendChild(box);
-    icons();
   }
-  function fallbackCopy(text) {
+  async function copyText(text) {
+    if (navigator.clipboard) {
+      try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* Try the selection-based fallback. */ }
+    }
+    var previous = document.activeElement;
     var ta = h("textarea", { style: "position:fixed;opacity:0" }); ta.value = text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); } catch (e) { /* clipboard unavailable */ }
-    ta.remove();
+    try { return document.execCommand("copy"); } catch (e) { return false; }
+    finally { ta.remove(); if (previous && previous.focus) previous.focus({ preventScroll: true }); }
   }
   /* Classed as well as styled so a host can address it — a screenshot of the design, for
      one, should not catch a toast that happens to still be on screen. */
@@ -467,6 +548,28 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) { if (j && typeof j.procedure === "string" && j.procedure) state.figmaExport = j; })
       .catch(function () { /* no server, or the pack has no Figma export: the menu leaves it out */ });
+  }
+  /* The template links one token file; a pack can declare more in `globalCssPaths` (an adapter
+     mapping its own prefix onto --ds-*, its component CSS). Link the rest from the manifest so a
+     team pack styles every screen without hand-editing each one. */
+  function loadPackCss() {
+    return fetch("/_pack/_ds_manifest.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) {
+        var paths = m && Array.isArray(m.globalCssPaths) ? m.globalCssPaths : [];
+        var have = Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"]'), function (l) { return l.getAttribute("href"); });
+        var anchor = document.querySelector('link[href^="/_pack/"]');
+        paths.forEach(function (rel) {
+          if (typeof rel !== "string" || !rel || /^[a-z]+:|^\/\//i.test(rel)) return;
+          var href = "/_pack/" + rel.replace(/^\.?\//, "");
+          if (have.indexOf(href) >= 0) return;
+          var link = h("link", { rel: "stylesheet", href: href, "data-studio-pack-css": "1" });
+          if (anchor && anchor.parentNode) { anchor.parentNode.insertBefore(link, anchor.nextSibling); anchor = link; }
+          else document.head.appendChild(link);
+          have.push(href);
+        });
+      })
+      .catch(function () { /* no server or no manifest: the template's own links stand */ });
   }
   function exportFigma() {
     var id = state.pickedId || state.activeId, label = labelOf(id), fx = state.figmaExport;
@@ -696,7 +799,7 @@
     var tabs = h("div", { class: "studio-tabs" }, (cfg.candidates || []).map(function (c) {
       return h("button", { class: "studio-tab", "data-id": c.id, title: c.note || "", onClick: function () { setActive(c.id); } }, [c.label]);
     }));
-    pickBtn = h("button", { class: "studio-btn", title: "Record this candidate as the direction to build. Exports that hand off one direction read it; the others are kept as alternatives.", onClick: function () { pick(state.activeId); flash("Selected " + labelOf(state.activeId)); } }, ["Select this direction"]);
+    pickBtn = h("button", { class: "studio-btn", title: "Record this candidate as the direction to build. Exports that hand off one direction read it; the others are kept as alternatives.", onClick: function () { pick(state.activeId); persistSelection(); } }, ["Select this direction"]);
     /* `config.fidelity` is where the design opens, not what it is allowed to be.
      *
      * This used to be a static badge, shown only for a wireframe, on the reasoning that
@@ -729,9 +832,10 @@
     ]);
     var count = h("span", { class: "studio-count", style: "display:none" }, ["0"]);
     var sendBtn = h("button", { class: "studio-btn", title: "Send your element comments to your coding agent (via the local server); falls back to clipboard", onClick: sendToAgent }, [h("i", { "data-lucide": "send" }), "Send to Agent", count]);
+    var copyBtn = h("button", { type: "button", class: "studio-btn", "data-role": "copy", title: "Copy your comments to paste into any agent. Does not send or clear them.", onClick: copyComments }, ["Copy"]);
     var exportBtn = h("button", { class: "studio-btn", "data-role": "export", title: "Export for sharing / handoff — what implementers get, and PDF / PNG for stakeholders", onClick: function (ev) { ev.stopPropagation(); toggleExportMenu(exportBtn); } }, [h("i", { "data-lucide": "download" }), "Export"]);
     var helpBtn = h("button", { class: "studio-btn", "data-role": "help", title: tourCopy().help, onClick: function (ev) { ev.stopPropagation(); showTour(0); } }, [h("i", { "data-lucide": "help-circle" })]);
-    bar = h("div", { class: "studio-bar" }, [tabs, pickBtn, h("div", { class: "spacer" }), fidSeg, specBtn, commentBtn, sendBtn, exportBtn, helpBtn]);
+    bar = h("div", { class: "studio-bar" }, [tabs, pickBtn, h("div", { class: "spacer" }), fidSeg, specBtn, commentBtn, sendBtn, copyBtn, exportBtn, helpBtn]);
     root.insertBefore(bar, root.firstChild);
   }
 
@@ -748,6 +852,7 @@
     buildBar();
     renderLegends();
     stage.addEventListener("click", onStageClick, true);
+    stage.addEventListener("keydown", onStageKey, true);
     stage.addEventListener("mousemove", onStageHover);
     /* Reposition pins + interaction hotspots from their live targets when the layout reflows. */
     window.addEventListener("resize", function () { renderPins(); renderHotspots(); });
@@ -765,11 +870,13 @@
        retry once for React/Babel-mounted candidate content that lands after init. */
     loadSpecOverride().then(function () { renderLegends(); renderHotspots(); icons(); });
     loadFigmaExport();
+    loadSelection();
+    loadPackCss();
     setTimeout(renderHotspots, 400);
     /* Mounts can land after any fixed retry; re-anchor badges when candidate
        content changes. Observes candidates only: noteLayer (badges) sits outside them, so no loop. */
     var reanchor = 0;
-    var mo = new MutationObserver(function () { clearTimeout(reanchor); reanchor = setTimeout(renderHotspots, 100); });
+    var mo = new MutationObserver(function () { clearTimeout(reanchor); reanchor = setTimeout(function () { renderHotspots(); syncKeyboardTargets(); }, 100); });
     candidateEls().forEach(function (cand) { mo.observe(cand, { childList: true, subtree: true }); });
   }
 

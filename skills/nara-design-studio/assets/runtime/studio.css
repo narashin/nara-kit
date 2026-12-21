@@ -12,6 +12,9 @@
   --studio-hairline: var(--ds-hairline, #dfdfdf);
   --studio-surface: var(--ds-surface, #fcfcfc);
   --studio-accent: var(--ds-primary, #2563eb);
+  /* Floating panels (note, export menu, tour) must never be see-through when a pack lacks --ds-canvas. */
+  --studio-canvas: var(--ds-canvas, var(--elevation-surface-default, #fff));
+  --studio-shadow: var(--ds-shadow-popover, 0 8px 28px rgba(0, 0, 0, .22));
 }
 
 /* ---- shell ---- */
@@ -37,9 +40,16 @@
   padding: 6px 10px; border-radius: var(--studio-radius); position: relative;
   flex-shrink: 0; white-space: nowrap;
 }
+/* Narrow windows: the tabs get their own full-width row instead of being squeezed to zero by
+   controls that never shrink; the controls wrap below them. */
+@media (max-width: 760px) {
+  .studio-bar { flex-wrap: wrap; height: auto; min-height: 44px; padding: 6px 12px; row-gap: 6px; }
+  .studio-tabs { flex: 1 0 100%; }
+  .studio-bar .spacer { display: none; }
+}
 .studio-tab:hover { background: var(--ds-surface-elevated); }
 .studio-tab.is-active { color: var(--studio-accent); font-weight: 600; }
-.studio-tab.is-picked { background: var(--ds-canvas); box-shadow: inset 0 0 0 1px var(--ds-positive); }
+.studio-tab.is-picked { background: var(--studio-canvas); box-shadow: inset 0 0 0 1px var(--ds-positive); }
 .studio-tab.is-picked::after { content: "✓"; margin-left: 6px; color: var(--ds-positive); }
 
 /* Fidelity, as a pair of named states rather than one button that turns something on.
@@ -82,7 +92,7 @@
 
 .studio-btn {
   appearance: none; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500;
-  color: var(--ds-slate); background: var(--ds-canvas);
+  color: var(--ds-slate); background: var(--studio-canvas);
   border: 1px solid var(--studio-hairline); border-radius: var(--studio-radius);
   padding: 5px 10px; display: inline-flex; align-items: center; gap: 5px;
 }
@@ -90,7 +100,7 @@
 .studio-btn.is-active { border-color: var(--studio-accent); color: var(--studio-accent); }
 
 /* ---- candidates ---- */
-.studio-stage { flex: 1; min-height: 0; overflow: auto; position: relative; background: var(--ds-canvas); }
+.studio-stage { flex: 1; min-height: 0; overflow: auto; position: relative; background: var(--studio-canvas); }
 .studio-candidate { display: none; }
 .studio-candidate.is-active { display: block; }
 
@@ -100,7 +110,7 @@
    out the frame + the content page. Do not hand-author header/nav markup in a candidate. */
 .ds-shell { display: flex; flex-direction: column; min-height: 100%; }
 .ds-shell-mid { display: flex; flex: 1; min-height: 0; }
-.ds-content { flex: 1; min-width: 0; overflow-y: auto; background: var(--ds-canvas); }
+.ds-content { flex: 1; min-width: 0; overflow-y: auto; background: var(--studio-canvas); }
 .ds-page { min-width: 1010px; max-width: 1620px; margin: 0 auto; padding: 24px; box-sizing: border-box; }
 
 /* ---- interaction spec (config.candidates[i].interactions) ----
@@ -113,7 +123,7 @@
 .studio-int-n { flex-shrink: 0; align-self: flex-start; width: 20px; height: 20px; border-radius: 50%; background: var(--ds-indigo-100, #E0E0FD); color: #383878; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
 .studio-int-tgt { font-weight: 600; color: var(--ds-charcoal); white-space: nowrap; }
 .studio-int-arrow { color: var(--ds-stone); }
-.studio-hotspot { position: absolute; z-index: 54; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: var(--ds-indigo-100, #E0E0FD); color: #383878; border: 1.5px solid #383878; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: var(--ds-shadow-popover); pointer-events: none; }
+.studio-hotspot { position: absolute; z-index: 54; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: var(--ds-indigo-100, #E0E0FD); color: #383878; border: 1.5px solid #383878; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: var(--studio-shadow); pointer-events: none; }
 /* Hover a badge to read its action (native title). Off in comment / interaction mode, where it would swallow clicks on the target's corner. */
 body:not(.comment-mode):not(.spec-mode) .studio-hotspot { pointer-events: auto; }
 .studio-int-editing { margin-left: 10px; font-size: 10px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #383878; background: var(--ds-indigo-100, #E0E0FD); border-radius: 999px; padding: 2px 8px; }
@@ -131,16 +141,20 @@ body.spec-mode .studio-hover { outline: 2px solid #383878 !important; outline-of
 body.comment-mode .studio-candidate.is-active { cursor: crosshair; }
 /* hover preview: the element that a click would attach a note to */
 body.comment-mode .studio-hover { outline: 2px solid var(--studio-accent) !important; outline-offset: 1px; background: rgba(37, 99, 235, 0.06) !important; }
+/* Shown by the template when React or Babel failed to load. */
+.studio-load-error { margin: 24px; padding: 12px 16px; border: 1px solid var(--studio-hairline); border-radius: var(--studio-radius); background: var(--studio-surface); color: var(--studio-ink); font-size: 13px; }
+/* Keyboard targets exist only while a mode is on (studio.js syncKeyboardTargets). */
+[data-studio-kbd]:focus-visible { outline: 2px solid var(--studio-accent) !important; outline-offset: 2px; }
 .studio-pin {
   position: absolute; z-index: 55; transform: translate(-50%, -50%);
   width: 22px; height: 22px; border-radius: 50%; background: var(--studio-accent);
   color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center;
-  box-shadow: var(--ds-shadow-popover); cursor: default;
+  box-shadow: var(--studio-shadow); cursor: default;
 }
 .studio-note {
-  position: absolute; z-index: 56; width: 220px; background: var(--ds-canvas);
+  position: absolute; z-index: 56; width: 220px; background: var(--studio-canvas);
   border: 1px solid var(--studio-hairline); border-radius: var(--studio-radius);
-  box-shadow: var(--ds-shadow-popover); padding: 8px;
+  box-shadow: var(--studio-shadow); padding: 8px;
 }
 .studio-note .target { font-size: 11px; color: var(--ds-stone); margin-bottom: 4px; }
 .studio-note textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--studio-hairline); border-radius: 4px; font: inherit; font-size: 12px; padding: 5px; resize: vertical; }
@@ -153,8 +167,8 @@ body.comment-mode .studio-hover { outline: 2px solid var(--studio-accent) !impor
 .studio-copied {
   position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 210;
   width: 560px; max-width: calc(100% - 40px); max-height: 45vh; overflow: auto;
-  background: var(--ds-canvas); border: 1px solid var(--studio-hairline);
-  border-radius: var(--studio-radius); box-shadow: var(--ds-shadow-popover); padding: 14px 16px;
+  background: var(--studio-canvas); border: 1px solid var(--studio-hairline);
+  border-radius: var(--studio-radius); box-shadow: var(--studio-shadow); padding: 14px 16px;
 }
 .studio-copied-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .studio-copied-head strong { font-size: 14px; color: var(--studio-ink); }
@@ -210,16 +224,21 @@ body.wireframe .ds-shell-mid > div:first-child { filter: grayscale(1); }
 
 /* ---- export menu (bar → Export) ---- */
 .studio-export {
-  position: fixed; z-index: 220; min-width: 300px;
-  background: var(--ds-canvas); border: 1px solid var(--studio-hairline);
-  border-radius: var(--studio-radius); box-shadow: var(--ds-shadow-popover); padding: 6px;
+  position: fixed; z-index: 220; box-sizing: border-box;
+  min-width: min(300px, calc(100vw - 16px));
+  max-width: min(440px, calc(100vw - 16px));
+  background: var(--studio-canvas);
+  border: 1px solid var(--studio-hairline, #d8ded9);
+  border-radius: var(--studio-radius); padding: 6px;
+  box-shadow: var(--studio-shadow);
 }
 .studio-export-item {
   width: 100%; appearance: none; cursor: pointer; font: inherit; font-size: 13px; text-align: left;
-  color: var(--ds-ink-soft); background: none; border: none; border-radius: var(--studio-radius);
+  color: var(--ds-ink-soft, var(--color-text-default, #171a18));
+  background: none; border: none; border-radius: var(--studio-radius);
   padding: 9px 10px; display: flex; align-items: center; gap: 9px;
 }
-.studio-export-item:hover { background: var(--ds-surface-elevated); }
+.studio-export-item:hover { background: var(--ds-surface-elevated, #edf1f4); }
 .studio-export-item i { width: 15px; height: 15px; color: var(--ds-steel); }
 .studio-export-note { font-size: 11.5px; color: var(--ds-stone); line-height: 1.45; padding: 8px 10px 4px; border-top: 1px solid var(--ds-hairline-soft); margin-top: 4px; }
 
@@ -267,7 +286,7 @@ body.capturing .ds-header, body.capturing .shell header { position: static !impo
 
 .studio-tour-card {
   position: fixed; width: min(320px, calc(100vw - 16px));
-  background: var(--ds-canvas); color: var(--ds-ink);
+  background: var(--studio-canvas); color: var(--ds-ink);
   border: 1px solid var(--studio-hairline); border-radius: var(--studio-radius);
   box-shadow: 0 12px 32px rgba(15, 18, 22, 0.22);
   padding: 12px 14px 12px;
@@ -277,7 +296,7 @@ body.capturing .ds-header, body.capturing .shell header { position: static !impo
   content: ""; position: absolute; top: -7px; left: var(--arrow, 50%);
   margin-left: -7px; width: 0; height: 0;
   border-left: 7px solid transparent; border-right: 7px solid transparent;
-  border-bottom: 7px solid var(--ds-canvas);
+  border-bottom: 7px solid var(--studio-canvas);
   filter: drop-shadow(0 -1px 0 var(--studio-hairline));
 }
 

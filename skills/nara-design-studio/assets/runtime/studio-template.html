@@ -44,19 +44,31 @@
   window.STUDIO_PACK_DATA = null;   // e.g. window.PACK_DATA exposed by /_pack/data.js on T3 packs
 </script>
 <style>
-  html, body { margin: 0; height: 100%; background: var(--ds-canvas, #fff); font-family: var(--ds-font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif); color: var(--ds-ink, #18181b); }
+  html, body { margin: 0; height: 100%; background: var(--ds-canvas); font-family: var(--ds-font-sans); color: var(--ds-ink); }
   #root { height: 100%; }
   /* .ds-shell / .ds-shell-mid / .ds-content / .ds-page come from studio.css */
 
-  /* ---- token-only sample body (no pack components required) ---- */
-  .page-title { margin: 0 0 16px; font-size: 20px; font-weight: 700; color: var(--ds-ink, #18181b); }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  .card { border: 1px solid var(--ds-hairline, #e4e4e7); border-radius: var(--ds-radius-200, 6px); background: var(--ds-surface, #fafafa); padding: 16px; }
-  .card h3 { margin: 0 0 6px; font-size: 15px; color: var(--ds-ink, #18181b); }
-  .card p { margin: 0; font-size: 13px; color: var(--ds-steel, #71717a); }
+  /* ---- token-only sample body (no pack components required) ----
+     Spacing and type are not part of the --ds-* set every pack must define, so the sample reads
+     them through its own variables: the pack's value when it has one, a default when it does not.
+     Declared in :root because that is where check_adherence.py allows literal values. */
+  :root {
+    --sample-space-xs: var(--ds-space-xs, 6px);
+    --sample-space-sm: var(--ds-space-sm, 8px);
+    --sample-space-md: var(--ds-space-md, 12px);
+    --sample-space-lg: var(--ds-space-lg, 16px);
+    --sample-type-title: var(--ds-type-title-size, 20px);
+    --sample-type-heading: var(--ds-type-heading-size, 15px);
+    --sample-type-body: var(--ds-type-body-size, 13px);
+  }
+  .page-title { margin: 0 0 var(--sample-space-lg); font-size: var(--sample-type-title); font-weight: 700; color: var(--ds-ink); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sample-space-lg); }
+  .card { border: 1px solid var(--ds-hairline); border-radius: var(--ds-radius-200); background: var(--ds-surface); padding: var(--sample-space-lg); }
+  .card h3 { margin: 0 0 var(--sample-space-xs); font-size: var(--sample-type-heading); color: var(--ds-ink); }
+  .card p { margin: 0; font-size: var(--sample-type-body); color: var(--ds-steel); }
   .plain-table { width: 100%; border-collapse: collapse; }
-  .plain-table th, .plain-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--ds-hairline, #e4e4e7); font-size: 13px; }
-  .plain-table th { color: var(--ds-steel, #71717a); font-weight: 600; }
+  .plain-table th, .plain-table td { text-align: left; padding: var(--sample-space-sm) var(--sample-space-md); border-bottom: 1px solid var(--ds-hairline); font-size: var(--sample-type-body); }
+  .plain-table th { color: var(--ds-steel); font-weight: 600; }
 </style>
 </head>
 <body>
@@ -115,7 +127,7 @@
             <div className="card" key={it.id}>
               <h3>{it.title}</h3>
               <p>{it.detail}</p>
-              <p style={{ marginTop: 8 }}>{it.meta}</p>
+              <p style={{ marginTop: "var(--sample-space-sm)" }}>{it.meta}</p>
             </div>
           ))}
         </div>
@@ -180,10 +192,20 @@
           { target: "item card grid", action: "A card opens the item detail" },
         ] },
     ],
-    fidelity: "styled",   // "styled" or "wireframe" — chosen at build time, shown as a badge (no live toggle)
+    fidelity: "styled",   // "styled" or "wireframe": where the page opens; the toolbar switches between the two
   };
 </script>
 <script src="/_studio/studio.js"></script>
 <script>NaraStudio.init(); setTimeout(function(){ window.lucide && window.lucide.createIcons(); }, 160);</script>
+<script>
+  // React and Babel load from unpkg.com above. If either is blocked, say so instead of showing an empty stage.
+  if (!window.React || !window.ReactDOM || !window.Babel) {
+    document.querySelectorAll(".studio-candidate [id^='mnt-']").forEach(function (m) {
+      if (m.childElementCount) return;
+      m.className = "studio-load-error"; m.setAttribute("role", "alert");
+      m.textContent = "This design did not render: React or Babel could not be loaded from unpkg.com. Check the network or proxy, then reload.";
+    });
+  }
+</script>
 </body>
 </html>

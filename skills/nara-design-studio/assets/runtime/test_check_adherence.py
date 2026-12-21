@@ -112,3 +112,34 @@ def test_generated_pack_config_is_consumable():
         assert "--ds-primary" in config["allowTokens"]
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_shipped_template_passes_and_uses_only_starter_tokens():
+    # The template is the first thing a new user opens; it must pass the gate it tells agents to run,
+    # and every --ds-* it reads must exist in the starter pack it ships with.
+    import re
+    template = os.path.join(HERE, "studio-template.html")
+    starter = os.path.join(HERE, "..", "starter-pack")
+    config, _ = gate.load_config(starter)
+    assert gate.scan(template, config) == []
+    used = set(re.findall(r"var\((--ds-[a-z0-9-]+)\)", open(template, encoding="utf-8").read()))
+    defined = set(re.findall(r"(--ds-[a-z0-9-]+)\s*:", open(os.path.join(starter, "tokens", "tokens.css"), encoding="utf-8").read()))
+    assert used and used <= defined, sorted(used - defined)
+
+
+def test_template_renders_its_sample_with_a_pack_that_has_other_token_names():
+    # A pack only has to define the chrome's --ds-* set. Anything else the template reads without a
+    # default silently computes to nothing in that pack (the title shrank to body size).
+    import re
+    sys.path.insert(0, HERE)
+    import designmd_to_pack as conv
+    from test_designmd_to_pack import DESIGN_MD
+    tmp = tempfile.mkdtemp()
+    try:
+        pack = os.path.join(tmp, "pack")
+        conv.convert(_write(tmp, "DESIGN.md", DESIGN_MD), pack, "Acme")
+        defined = set(re.findall(r"(--ds-[a-z0-9-]+)\s*:", open(os.path.join(pack, "tokens", "tokens.css"), encoding="utf-8").read()))
+        used = set(re.findall(r"var\((--ds-[a-z0-9-]+)\)", open(os.path.join(HERE, "studio-template.html"), encoding="utf-8").read()))
+        assert used <= defined, sorted(used - defined)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)

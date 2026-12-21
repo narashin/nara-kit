@@ -7,7 +7,7 @@ separate directories yet resolve under one origin:
   /_studio/*  -> the engine runtime dir (studio.js / studio.css / layout-contract.js)
   /_pack/*    -> the DS pack dir (bundle, tokens, data, manifest, kit helpers)
   /*          -> the output dir (generated candidate HTML, out/, handoff/)
-It also captures the studio's POSTs (comments / interactions / capture / figma) into the output dir.
+It also captures the studio's POSTs (comments / interactions / selection / capture / figma) into the output dir.
 
 Usage:
   python3 serve.py --pack <packDir> --out <outDir> [--runtime <dir>] [--port 8917]
@@ -59,8 +59,8 @@ def make_handler(runtime_dir, pack_dir, out_dir):
 
         def do_GET(self):
             clean = self.path.split("?")[0]
-            # A missing interaction sidecar is normal — serve {} so the studio's load fetch is quiet.
-            if clean.endswith(".interactions.json"):
+            # A missing sidecar is normal — serve {} so the studio's load fetch is quiet.
+            if clean.endswith((".interactions.json", ".selection.json")):
                 dest = self.translate_path(self.path)
                 if not os.path.exists(dest):
                     return self._json(200, {})
@@ -74,6 +74,7 @@ def make_handler(runtime_dir, pack_dir, out_dir):
             if route == "/__capture": return self._append("capture-requests.jsonl")
             if route == "/__figma": return self._figma_request()
             if route == "/__interactions": return self._save_sidecar(".interactions.json", "interactions")
+            if route == "/__selection": return self._save_sidecar(".selection.json", "selection")
             self.send_response(404); self.end_headers()
 
         def _read_body(self):

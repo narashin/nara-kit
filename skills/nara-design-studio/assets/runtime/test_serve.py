@@ -87,6 +87,21 @@ def test_spec_export_route_is_gone():
         p.send_signal(signal.SIGTERM); p.wait(timeout=5)
         shutil.rmtree(tmp, ignore_errors=True)
 
+def test_selection_sidecar_round_trips_and_stays_under_out():
+    """The picked direction is a file beside the screen, so another reader opens the same one."""
+    tmp = tempfile.mkdtemp()
+    p, out = _start(tmp)
+    try:
+        assert json.loads(_get("/screen.selection.json")) == {}
+        assert _post("/__selection", {"file": "/screen.selection.json", "selection": {"pickedId": "B"}}).status == 200
+        assert json.loads(_get("/screen.selection.json")) == {"pickedId": "B"}
+        for bad in ("/screen.interactions.json", "/../escape.selection.json"):
+            assert _post_raw("/__selection", json.dumps({"file": bad, "selection": {}}).encode()) == 400
+        assert not os.path.exists(os.path.join(tmp, "escape.selection.json"))
+    finally:
+        p.send_signal(signal.SIGTERM); p.wait(timeout=5)
+        shutil.rmtree(tmp, ignore_errors=True)
+
 def _post_raw(path, body, headers=None):
     h = {"Content-Type": "application/json"}; h.update(headers or {})
     try:

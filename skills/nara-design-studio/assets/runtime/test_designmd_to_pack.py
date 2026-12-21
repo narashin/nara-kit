@@ -86,6 +86,33 @@ def test_emits_a_t2_pack_with_manifest_and_bundle():
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def test_bundle_runs_as_a_plain_script():
+    """The template loads _ds_bundle.js without Babel, so JSX in it never registers a component."""
+    import shutil as sh, subprocess
+    node = sh.which("node")
+    if not node:
+        import pytest
+        pytest.skip("node not installed")
+    tmp, out, _result = _convert()
+    try:
+        probe = (
+            "const fs=require('fs'),vm=require('vm');"
+            "const window={};"
+            "const React={createElement:(tag,props,...kids)=>({tag,props,kids})};"
+            "vm.runInNewContext(fs.readFileSync(process.argv[1],'utf8'),{window,React});"
+            "const el=window.Acme.ButtonPrimary({children:'Go',style:{color:'red'},id:'b'});"
+            "console.log(JSON.stringify([el.tag,el.props.id,el.props.style.color,el.props.style.background,el.kids]));"
+        )
+        got = subprocess.run([node, "-e", probe, os.path.join(out, "_ds_bundle.js")],
+                             capture_output=True, text=True, timeout=20)
+        assert got.returncode == 0, got.stderr
+        assert json.loads(got.stdout) == ["button", "b", "red", "var(--ds-primary)", ["Go"]]
+        manifest = json.load(open(os.path.join(out, "_ds_manifest.json"), encoding="utf-8"))
+        assert manifest["pack"]["sourceRepo"] == "DESIGN.md"
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def test_tokens_css_separates_authored_from_derived():
     tmp, out, (_tier, _tokens, _entries, derived) = _convert()
     try:

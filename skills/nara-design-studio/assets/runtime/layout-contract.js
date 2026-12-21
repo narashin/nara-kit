@@ -27,6 +27,12 @@
   function textOf(el) { return (el.textContent || "").trim().replace(/\s+/g, " "); }
   function shortText(el, max) { var t = textOf(el); max = max || 40; return t.length > max ? t.slice(0, max - 1) + "…" : t; }
   function visible(el) { var r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+  /* The section element itself plus its descendants: a label is often put straight on the <table>
+     or <label>, and querySelectorAll alone never returns the element it is called on. */
+  function within(el, sel) {
+    var found = Array.prototype.slice.call(el.querySelectorAll(sel));
+    return el.matches && el.matches(sel) ? [el].concat(found) : found;
+  }
 
   /* Which third of its container an element sits in — the "primary CTA is top-right" kind of fact.
      Thirds (not exact px) on purpose: that is the decision an implementation must preserve. */
@@ -82,10 +88,10 @@
 
   function extractSection(el, index) {
     var title = el.querySelector("h1, h2, h3");
-    var tabs = Array.prototype.map.call(el.querySelectorAll('[role="tab"], [class*="tabs"] > button, [class*="tab-list"] > button'), function (t) { return shortText(t, 24); });
+    var tabs = within(el, '[role="tab"], [class*="tabs"] > button, [class*="tab-list"] > button').map(function (t) { return shortText(t, 24); });
 
     var tables = [];
-    Array.prototype.forEach.call(el.querySelectorAll("table"), function (tb) {
+    within(el, "table").forEach(function (tb) {
       var cols = Array.prototype.map.call(tb.querySelectorAll("th"), function (t) { return textOf(t) || "—"; });
       if (cols.length) tables.push({ columns: cols });
     });
@@ -93,10 +99,10 @@
     /* Field labels only. A label that wraps its own radio/checkbox is an OPTION inside a field
        ("Major", "Minor", …), not a field — listing those turns a 4-field panel into a 30-item list and
        makes every option-copy tweak read as layout drift. */
-    var fields = tables.length ? [] : Array.prototype.filter.call(el.querySelectorAll("label"), function (l) {
+    var fields = tables.length ? [] : within(el, "label").filter(function (l) {
       return !l.querySelector("input[type='radio'], input[type='checkbox']");
     }).map(function (l) { return shortText(l, 24); });
-    var rows = Array.prototype.map.call(el.querySelectorAll("dt"), function (t) { return shortText(t, 24); });
+    var rows = within(el, "dt").map(function (t) { return shortText(t, 24); });
 
     var actions = [];
     Array.prototype.forEach.call(el.querySelectorAll("button, a[role='button']"), function (b) {

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Studio comment copy regression</title>
+<output id="result">Running</output>
+<main class="studio-root"><div class="studio-stage">
+  <section class="studio-candidate" data-id="a"><h1 data-studio-label="Title">Preview</h1></section>
+</div></main>
+<script src="../../skills/nara-design-studio/assets/runtime/studio.js"></script>
+<script type="module">
+  // Open directly, with ?host for the desktop receipt or ?offline&blocked for manual recovery.
+  const mode = new URLSearchParams(location.search);
+  const writes = [];
+  const posts = [];
+  const result = document.querySelector("#result");
+  window.STUDIO_CONFIG = { candidates: [{ id: "a", label: "Option A" }] };
+  window.STUDIO_HOST = { fulfills: mode.has("host") };
+  window.fetch = async (url, init) => {
+    if (url !== "/__comments") return new Response(null, { status: 404 });
+    posts.push(JSON.parse(init.body));
+    return new Response(null, { status: mode.has("offline") ? 503 : 200 });
+  };
+  Object.defineProperty(navigator, "clipboard", { value: { async writeText(text) {
+    if (mode.has("blocked")) throw new Error("Clipboard denied");
+    writes.push(text);
+  } } });
+  document.execCommand = () => false;
+
+  function check(ok, message) { if (!ok) throw new Error(message); }
+  function button(parent, label) {
+    const found = [...parent.querySelectorAll("button")].find(el => el.textContent.trim() === label);
+    check(found, "Missing text button: " + label);
+    return found;
+  }
+  const settle = () => new Promise(resolve => setTimeout(resolve, 0));
+  try {
+    window.NaraStudio.init();
+    button(document, "Comment").click();
+    document.querySelector("h1").click();
+    document.querySelector(".studio-note textarea").value = "Rename this heading";
+    button(document, "Add").click();
+    document.querySelector(".studio-count").closest("button").click();
+    await settle();
+
+    const panel = document.querySelector(".studio-copied");
+    check(panel, "No comment receipt");
+    const copy = button(panel, "Copy comments");
+    check(copy.nextElementSibling === button(panel, "Close"), "Copy must be next to Close");
+    const expected = '[Option A] [Title]  Rename this heading   ([data-id="a"] [data-studio-label="Title"])';
+    check(panel.querySelector("pre").textContent === expected, "Wrong comment target or text");
+    check(writes.length === Number(mode.has("offline") && !mode.has("blocked")), "Unexpected automatic copy");
+    copy.click();
+    await settle();
+    const feedback = panel.querySelector('[role="status"]').textContent;
+    if (mode.has("blocked")) {
+      check(writes.length === 0 && feedback.includes("Select the text"), "Missing manual recovery");
+    } else {
+      check(writes.at(-1) === expected && feedback.includes("Copied"), "Wrong clipboard contents or feedback");
+    }
+    check(posts.length === 1 && posts[0].comments.length === 1, "Copy must not send another request");
+    button(panel, "Close").click();
+    check(!panel.isConnected, "Close did not dismiss the receipt");
+
+    // Copy from the toolbar: copies the queue, never posts or clears it.
+    const addNote = (text) => {
+      document.querySelector("h1").click();
+      document.querySelector(".studio-note textarea").value = text;
+      button(document, "Add").click();
+    };
+    addNote("Second note");
+    const sentBefore = posts.length, writesBefore = writes.length;
+    button(document, "Copy").click();
+    await settle();
+    check(posts.length === sentBefore, "Toolbar copy must not send");
+    check(writes.length === writesBefore + Number(!mode.has("blocked")), "Toolbar copy did not copy");
+    // Offline, the first note was never delivered, so it is still queued too.
+    const queued = mode.has("offline") ? "2" : "1";
+    check(document.querySelector(".studio-count").textContent === queued, "Toolbar copy must not clear the queue");
+
+    // Held response: one request for repeated clicks, and a note added meanwhile stays queued.
+    if (!mode.has("offline")) {
+      let release;
+      const gate = new Promise(resolve => { release = resolve; });
+      window.fetch = async (url, init) => {
+        if (url !== "/__comments") return new Response(null, { status: 404 });
+        posts.push(JSON.parse(init.body));
+        await gate;
+        return new Response(null, { status: 200 });
+      };
+      const send = document.querySelector(".studio-count").closest("button");
+      send.click(); send.click();
+      addNote("Added while sending");
+      release();
+      await settle(); await settle();
+      check(posts.length === sentBefore + 1, "A held send was posted more than once");
+      check(posts.at(-1).comments.map(c => c.note).join() === "Second note", "Wrong batch sent");
+      check(document.querySelector(".studio-count").textContent === "1", "A note added during send was dropped");
+    }
+    result.textContent = "PASS";
+  } catch (error) {
+    result.textContent = "FAIL: " + error.message;
+    throw error;
+  }
+</script>
+</html>
