@@ -119,6 +119,8 @@ def route(remote: Remote, method: str, path: str, query: dict, fields: dict, acc
             return data["pr_commits"]
         if rest in (f"issues/{number}/comments", f"pulls/{number}/files", f"pulls/{number}/reviews"):
             return []
+        if rest == "git/refs":
+            return [ref_object(r, s) for r, s in sorted(data["refs"].items())]
         if found := re.fullmatch(r"git/refs?/(.+)", rest):
             ref = "refs/" + found[1]
             if ref not in data["refs"]:
@@ -143,7 +145,7 @@ def route(remote: Remote, method: str, path: str, query: dict, fields: dict, acc
             raw = base64.b64decode(data["blobs"][found[1]])
             return raw if "raw" in accept else {"sha": found[1], "size": len(raw), "encoding": "base64",
                                                 "content": data["blobs"][found[1]]}
-        if found := re.fullmatch(r"contents/(.*)", rest):
+        if found := re.fullmatch(r"contents/?(.*)", rest):
             files = data["trees"][data["commits"][remote.resolve(query.get("ref", "main"))]["tree"]]
             if found[1] == "":
                 return [{"name": p, "path": p, "type": "file", "sha": s} for p, s in sorted(files.items())]

@@ -100,9 +100,25 @@ class StandInTests(Sandbox):
 
     def test_missing_ref_prints_the_error_body_on_stdout(self) -> None:
         root = self.make("first-shots")
-        script = 'R=repos/acme/web-ui; REF=uploads/issues/57; PARENT=$(gh api $R/git/ref/$REF -q .object.sha 2>/dev/null); printf %s "$PARENT"'
-        done = subprocess.run(["bash", "-c", script], env=self.env(root), capture_output=True, text=True)
-        self.assertEqual(json.loads(done.stdout)["message"], "Not Found")
+        out = self.gh(root, f"{API}/git/ref/{REF}", "-q", ".object.sha", ok=False)
+        self.assertEqual(json.loads(out)["message"], "Not Found")
+
+    def test_documented_parent_lookup(self) -> None:
+        """The commands as written in the reference, in both shells the two hosts use."""
+        text = (SKILL / "references" / "attach-images.md").read_text(encoding="utf-8")
+        lines = [line for line in text.splitlines() if re.match(r"(export GH_HOST|PARENT|BASE_TREE)=?", line)]
+        self.assertEqual(len(lines), 3)
+        script = "\n".join(lines).replace("<host>", "git.example.com").replace("<owner>/<repo>", "acme/web-ui").replace(
+            "<N>", "57") + '\nprintf "%s|%s" "$PARENT" "$BASE_TREE"'
+        for scenario in ("first-shots", "more-shots"):
+            root = self.make(scenario)
+            state = self.state(root)
+            old = state["refs"].get(f"refs/{REF}", "")
+            want = f"{old}|{state['commits'][old]['tree'] if old else ''}"
+            for shell in ("bash", "zsh"):
+                for flags in ("-c", "-ec"):
+                    done = subprocess.run([shell, flags, script], env=self.env(root), capture_output=True, text=True)
+                    self.assertEqual((done.returncode, done.stdout), (0, want), f"{scenario} {shell} {flags}")
 
     def test_a_correct_run_passes(self) -> None:
         for scenario in ("first-shots", "more-shots"):

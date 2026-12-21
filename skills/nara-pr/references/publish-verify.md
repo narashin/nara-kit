@@ -4,7 +4,7 @@ Confirm the PR URL/host, expected assignee and exact trailer from trusted config
 
 Select full AI-assisted commit SHAs from run evidence or user input. Exclude human commits. Unknown AI scope cannot pass.
 
-Run [the verifier](../scripts/verify.py) after all approved PR body/image changes, using Python 3.10+ and authenticated `gh`:
+Run [the verifier](../scripts/verify.py) after all approved PR body/image changes, using Python 3.9+ and authenticated `gh`:
 
 ```bash
 python3 <skill-dir>/scripts/verify.py <pr-url> \
