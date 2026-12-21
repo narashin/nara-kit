@@ -4,14 +4,14 @@ Human-facing quick start. (The agent-facing protocol is in `../SKILL.md`; this p
 
 ## What it is
 
-A design/prototyping studio that renders screens with a **design system pack** you plug in. You describe a screen, it interviews you until the spec is unambiguous, then builds **2–5 layout candidates** you compare, comment on, and refine — and hands off to implementers as HTML (built from the pack's real components) + its layout contract.
+A design/prototyping studio that renders screens with a **design system pack** you plug in. You describe a screen, it fills the brief from what you gave it (stating what it assumed), then builds **2–5 layout candidates** you compare, comment on, and refine — and hands off to implementers as HTML (built from the pack's real components) + its layout contract.
 
 The key idea: chrome that already exists in your product is **reused from the pack's real components**, never hand-redrawn — so the prototype can't drift from the shipped UI.
 
 ## How it works (flow)
 
 ```
-describe a screen → interview (until spec is clear) → resolve a pack (see below)
+describe a screen → resolve a pack → brief (gaps stated as assumptions) (see below)
   → build candidates → compare / Select → Comment + Interaction refine loop
   → export (layout contract / PDF / PNG) or open a live handoff
 ```

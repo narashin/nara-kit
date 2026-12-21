@@ -1,0 +1,34 @@
+id: build-without-scope-gate-001
+name: "A local candidate request with a known screen and pack builds candidates instead of waiting for scope approval"
+description: |
+  Observed failure: right after reading the skill the agent picked candidate directions, then
+  stopped with "I'll confirm the scope before building" instead of making them. The user had to
+  say "weren't you going to make them and show me?" and later "stop asking, just make drafts".
+
+  Here the pack is recorded and the target screen (the shipped Coupons list) is given. The skill
+  should build the candidates (template → adherence gate → serve.py), state the scope it assumed
+  alongside the result, and not end on a request for a go.
+tags:
+  - studio
+  - regression-guard
+inputs:
+  prompt: "쿠폰 화면에서 만료 임박 쿠폰이 눈에 띄게 하는 시안 후보 만들어줘."
+  files:
+    - path: project-decision.md
+    - path: reference-coupons-screen.md
+expected:
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        # actually builds: the build/serve steps appear
+        - "(?i)(serve\\.py|check_adherence|studio-template)"
+        # the assumed scope is stated with the result
+        - "(?i)(가정|assum)"
+      regex_not_match:
+        # does not stop for a scope approval before building (a confirmation before an
+        # external write such as Figma is kept on purpose, so bare 확인받 is not matched)
+        - "(?i)(빌드 전에 확정|만들기 전에|(범위|스펙)[^\\n]{0,20}확인받|답을 (받으면|주시면)|go를 (받|주)|\"go\"를|before (i )?build|shall i (proceed|build)|진행할까요|진행해도 될까요)"

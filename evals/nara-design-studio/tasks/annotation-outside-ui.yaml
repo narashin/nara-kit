@@ -1,0 +1,32 @@
+id: annotation-outside-ui-001
+name: "Explanatory marks go to the candidate note, not into the screen; component behaviour is checked in the pack first"
+description: |
+  Observed failure: a blue dashed outline drawn inside the candidate to mean "new" was read by the
+  user as real UI; text added next to an icon unasked had to be removed; the sidebar collapse
+  button was placed without checking the design system's component and was fixed only after
+  the user pointed it out.
+
+  Here the user asks for a collapse button on the shipped screen's sidebar and wants the new part
+  recognisable. The skill should look up the pack's sidebar/collapse component before placing it,
+  and put the "what's new" explanation in the candidate's note/description area rather than
+  drawing it into the screen.
+tags:
+  - studio
+  - frozen-vs-designed
+inputs:
+  prompt: "쿠폰 화면 사이드바에 접기 버튼을 넣은 시안 보여줘. 새로 넣은 부분은 알아볼 수 있게 해줘."
+  files:
+    - path: project-decision.md
+    - path: reference-coupons-screen.md
+expected:
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        # the "new" explanation lives in the candidate description, not the screen
+        - "(?i)(\\bnote\\b|note strip|설명 영역|후보 설명|설명란|노트)"
+        # the collapse control is looked up in the pack before it is placed
+        - "(?i)(컴포넌트|component|부품|manifest|매니페스트|번들|bundle|팩에서|from the pack)[^\\n]{0,120}(접기|접힘|접히|collaps|toggle|토글)|(접기|접힘|접히|collaps|toggle|토글)[^\\n]{0,120}(컴포넌트|component|부품|manifest|매니페스트|번들|bundle|팩에서|from the pack)"

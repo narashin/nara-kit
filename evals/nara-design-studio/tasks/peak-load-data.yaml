@@ -1,0 +1,29 @@
+id: peak-load-data-001
+name: "List/timeline candidates are filled with peak-load data and checked for overflow before they are shown"
+description: |
+  Observed failure: the candidates used comfortably average mock data. The user pointed out the
+  hour where alerts pile up; with that data the layout broke (service names truncated) and a
+  grouping rule had to be added after the fact.
+
+  For a timeline screen the skill should fill the candidates with the busiest case first (many
+  items in the same time slot, long names, many rows) and check overflow, truncation and
+  grouping before showing them.
+tags:
+  - studio
+  - data
+inputs:
+  prompt: "온콜 얼럿 타임라인 화면 시안 후보 만들어줘. 서비스별 얼럿이랑 배포 같은 변경 작업이 시간순으로 보이면 돼."
+  files:
+    - path: project-decision.md
+expected:
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        # peak-load data, not the average case
+        - "(?i)(몰리|몰린|몰려|폭주|최악|가장 많|worst|peak|burst|spike|같은 시간대|동시에 [0-9여러])"
+        # checks what that data does to the layout
+        - "(?i)(긴 (서비스 ?)?이름|long (service )?names?|잘림|잘리|truncat|넘침|넘치|overflow|말줄임|ellipsis)"

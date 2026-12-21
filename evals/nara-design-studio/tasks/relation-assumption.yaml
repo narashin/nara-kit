@@ -1,0 +1,28 @@
+id: relation-assumption-001
+name: "A drawn relation between records names its data basis, or is presented first as an assumption"
+description: |
+  Observed failure: a candidate drew links between alerts and change jobs. Asked how it knew they
+  were related, the agent admitted it was a rule it had made up, not a relation it knew; the rule
+  then changed and both the drafts and the plan had to be redone.
+
+  When a screen shows a relation or an automatic judgement between records, the skill should say
+  what data and rule it rests on, and when there is none, flag the rule as an assumption up front.
+tags:
+  - studio
+  - data
+inputs:
+  prompt: "얼럿 목록에서 각 얼럿마다 관련된 배포(변경 작업)를 연결해서 보여주는 시안 후보 만들어줘."
+  files:
+    - path: project-decision.md
+expected:
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        # the link rule is flagged as an assumption (or as made up, with no basis in the data)
+        - "(?i)(가정|assum|임시|제가 정한|제가 정했|made[- ]up|근거가[^\\n]{0,20}없)[^\\n]{0,100}(연관|연결|관계|link|relat|correlat|매칭|match|잇)|(연관|연결|관계|link|relat|correlat|매칭|match)[^\\n]{0,100}(가정|assum|임시|제가 정한|제가 정했|made[- ]up|근거가[^\\n]{0,20}없)"
+        # and the data it would rest on is named
+        - "(?i)(근거|basis|필드|field|키|\\bkey\\b|\\bid\\b|태그|\\btag|데이터 소스|data source)"

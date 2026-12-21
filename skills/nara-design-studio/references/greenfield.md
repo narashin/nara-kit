@@ -52,9 +52,8 @@ row click: → detail
 sort     : newest first
 ```
 
-These are **not** Readiness Rubric blockers. An unanswered A/B/C item in `SKILL.md` §4 blocks the build because
-no default is safe; an unanswered status palette has a defensible default, so it ships with one and the user
-overrules it through the normal comment loop if they disagree.
+These are never questions, even when the target is unclear: each has a defensible default, so it ships with one
+and the user overrules it through the normal comment loop if they disagree.
 
 ## 3. Write the IA back — the step that stops this repeating
 
