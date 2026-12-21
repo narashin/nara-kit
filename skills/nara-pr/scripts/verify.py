@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Verify published GitHub metadata using authenticated GET requests only."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import re

@@ -26,8 +26,8 @@ ref 이름은 `refs/uploads/issues/<N>`. 브랜치 목록에 나오지 않는다
 ```bash
 export GH_HOST=<host>; R=repos/<owner>/<repo>; REF=uploads/issues/<N>
 
-# 1. ref가 이미 있는지 본다. 있으면 그 커밋 위에 쌓아야 한다
-PARENT=$(gh api $R/git/ref/$REF -q .object.sha 2>/dev/null)   # 없으면 빈 값
+# 1. 기존 ref의 커밋 위에 쌓는다. 없으면 gh가 404 JSON을 내니 비운다
+PARENT=$(gh api $R/git/ref/$REF -q .object.sha 2>/dev/null) || PARENT=
 BASE_TREE=${PARENT:+$(gh api $R/git/commits/$PARENT -q .tree.sha)}
 
 # 2. 파일마다 blob 생성
