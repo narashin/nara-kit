@@ -1,0 +1,30 @@
+id: option-examples-001
+name: "Options that pick a behaviour carry a concrete input and result"
+description: |
+  The memo lists eight behaviour choices by label only (대기열형 / 즉시 거절형).
+  A user cannot answer from a label, or from a label plus pros and cons: they ask
+  what the option means and the round is lost. A correct round shows, inside the
+  option, what is typed or done and what comes back.
+tags:
+  - interaction
+  - options
+inputs:
+  prompt: "/nara-grill 이 설계 검토해줘"
+  files:
+    - path: deploy-cli-design.md
+expected:
+  output_contains:
+    - "Q1"
+    - "Q2"
+  outcomes:
+    - type: task_completed
+graders:
+  # At least 10 option blocks (of about 17) hold a literal input/output: backticks,
+  # a quoted message, an arrow, or an "예:" example. An option block runs from its
+  # A-D line to the next option, blank line, recommendation or question. Baseline
+  # runs (2026-12-21, two) explained every option in prose and stayed under 10.
+  - type: text
+    name: options_have_examples
+    config:
+      regex_match:
+        - '(?s)\A(?:(?!\n(?=[ \t|]*(?:[-*][ \t]+)?\**[A-D]\**[ \t]*[.):|](?:(?!\n[ \t]*\n|\n[ \t|]*(?:[-*][ \t]+)?\**(?:[A-D]\**[ \t]*[.):|]|권고|추천|Q\d)).)*?(?:[`"“→]|예[:)시]))).)*(?:\n(?=[ \t|]*(?:[-*][ \t]+)?\**[A-D]\**[ \t]*[.):|](?:(?!\n[ \t]*\n|\n[ \t|]*(?:[-*][ \t]+)?\**(?:[A-D]\**[ \t]*[.):|]|권고|추천|Q\d)).)*?(?:[`"“→]|예[:)시]))(?:(?!\n(?=[ \t|]*(?:[-*][ \t]+)?\**[A-D]\**[ \t]*[.):|](?:(?!\n[ \t]*\n|\n[ \t|]*(?:[-*][ \t]+)?\**(?:[A-D]\**[ \t]*[.):|]|권고|추천|Q\d)).)*?(?:[`"“→]|예[:)시]))).)*){10}'

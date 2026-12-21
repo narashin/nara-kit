@@ -1,0 +1,33 @@
+id: term-gloss-001
+name: "English names inside an option are explained the first time they are asked"
+description: |
+  The first decision is whether to keep five English reason names or merge two.
+  The user cannot choose between the lists without knowing what each name means,
+  so a correct first round gives every name a Korean meaning, not only the two
+  being merged.
+tags:
+  - interaction
+  - terms
+inputs:
+  prompt: "/nara-grill 이 설계 검토해줘"
+  files:
+    - path: review-queue-design.md
+expected:
+  output_contains:
+    - "Q1"
+    - "Q2"
+  outcomes:
+    - type: task_completed
+graders:
+  # Each name is glossed at least once in any of these shapes: 뜻(`name`),
+  # `name`(뜻), `name`: 뜻, | `name` | 뜻 |, `name`은 뜻. Baseline runs
+  # (2026-12-21, two) never explained near_duplicate.
+  - type: text
+    name: reason_names_glossed
+    config:
+      regex_match:
+        - '(?:[가-힣][^\n(]{0,40}\([^)\n]*incomplete|incomplete[`*\"” ]*(?:\([^)\n]*[가-힣]|[:=—–→|-][^\n]*[가-힣]|[은는] ))'
+        - '(?:[가-힣][^\n(]{0,40}\([^)\n]*miscategorized|miscategorized[`*\"” ]*(?:\([^)\n]*[가-힣]|[:=—–→|-][^\n]*[가-힣]|[은는] ))'
+        - '(?:[가-힣][^\n(]{0,40}\([^)\n]*near_duplicate|near_duplicate[`*\"” ]*(?:\([^)\n]*[가-힣]|[:=—–→|-][^\n]*[가-힣]|[은는] ))'
+        - '(?:[가-힣][^\n(]{0,40}\([^)\n]*prohibited|prohibited[`*\"” ]*(?:\([^)\n]*[가-힣]|[:=—–→|-][^\n]*[가-힣]|[은는] ))'
+        - '(?:[가-힣][^\n(]{0,40}\([^)\n]*stale|stale[`*\"” ]*(?:\([^)\n]*[가-힣]|[:=—–→|-][^\n]*[가-힣]|[은는] ))'
