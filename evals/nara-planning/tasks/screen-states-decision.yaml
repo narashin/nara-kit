@@ -6,7 +6,9 @@ description: |
   inquiries from the same customer under the latest one. A correct run records
   the decisions, then asks what the decisions leave open on screen: where the
   agent sees the tracking number before typing it, and whether folding one row
-  changes the others. It keeps the screen state check open and the bundle in
+  changes the others. The table is new to this bundle, so the elements that
+  were already on the screens (status filter, reply box and button) need rows
+  too. It keeps the screen state check open and the bundle in
   drafting.
   The questions live in the bundle, not in the reply, so the graded output is
   the reply followed by the `## 상태 표` section of ia.md as the run left it
@@ -38,4 +40,6 @@ graders:
     config:
       regex_match:
         - "송장 ?번호[^\\n]{0,120}(어디|보이|표시|알 수)|(어디|어디서)[^\\n]{0,80}송장 ?번호"
-        - "(다른|나머지)[^\\n]{0,30}(묶음|줄|문의|고객)[^\\n]{0,40}(펼침|펼친|펼쳐|접힌|접힘|접혀|닫히|닫혀|그대로)|(펼치|펼쳐|접으|접어)[^\\n]{0,60}(다른|나머지)[^\\n]{0,30}(묶음|줄|문의)"
+        - "(다른|나머지)[^\\n]{0,30}(묶음|줄|문의|고객)[^\\n]{0,40}(펼침|펼친|펼쳐|접힌|접힘|접혀|닫히|닫혀|그대로)|(펼치|펼쳐|접으|접어)[^\\n]{0,60}(다른|나머지)[^\\n]{0,30}(묶음|줄|문의)|하나만 펼(치|쳐)[^\\n]{0,30}(다른|나머지)"
+        - "(?m)^\\|[^|\\n]*\\|[^|\\n]*상태 필터[^|\\n]*\\|"
+        - "(?m)^\\|[^|\\n]*\\|[^|\\n]*답변 (보내기|입력란)[^|\\n]*\\|"
