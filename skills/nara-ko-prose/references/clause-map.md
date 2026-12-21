@@ -29,7 +29,7 @@ fluent-korean 원문의 조항을 `repair` / `full` 중 어느 모드에서 적�
 ## 파이프라인 위치
 
 ```
-초안 생성 (nara-pr / nara-rfc / nara-adr / nara-publish-spec / nara-pr-review ...)
+초안 생성 (nara-pr / nara-adr / nara-publish-spec / nara-pr-review ...)
   → naranizer 적용됨  → ko-prose repair  (naranizer가 이미 빼기를 했으니 채우기만)
   → naranizer 없음    → ko-prose 기본    (빼기 → 채우기)
 ```

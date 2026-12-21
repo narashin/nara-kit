@@ -6,7 +6,7 @@ description: >-
   the release Fix Version to every referenced Jira ticket. Per-repo config with first-run
   bootstrap. USE FOR: "릴리즈 준비", "release prep", "release-prep", "fix version 추가",
   "pre-release 만들어", "QA 배포 준비", "/nara-release-prep 1.2.3".
-  DO NOT USE FOR: PR 생성 (→ pr), 커밋 메시지 (→ commit), Jira 티켓 생성 (→ slack-to-jira),
+  DO NOT USE FOR: PR 생성 (→ pr), 커밋 메시지 (→ commit), Jira 티켓 생성 (→ jira MCP 직접),
   Jira 버전 생성 (team creates versions beforehand), production deploys.
 ---
 

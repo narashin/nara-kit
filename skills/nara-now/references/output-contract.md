@@ -249,7 +249,7 @@ vs 단순 추천:
 - side effects:
   - confluence: 1 page created (PAGE-ID: 12345, parent: PARENT-678)
   - slack: 0
-- next: 팀 공유 또는 /nara-rfc 작성
+- next: 팀 공유
 ```
 
 ### /nara-pr
@@ -280,16 +280,6 @@ PR #<N> 리뷰 대응 완료.
   - github: <n> replies posted, <n> code changes pushed
 - artifact: PR thread (#<N>)
 - next: hold 항목 사용자 결정 또는 reviewer 응답 대기
-```
-
-### /nara-rfc
-```
-RFC 문서 작성 완료 (recorded only).
-- artifact: `docs/rfc/<TICKET-ID>-rfc.md`
-- ticket: <TICKET-ID>
-- work to do: <N>개 (검증 가능 형태)
-- → ESCALATE: <외부 의존성/팀 합의 필요 항목 있으면> 또는 생략
-- next: 사용자 검토 또는 /nara-publish-spec
 ```
 
 ### /nara-adr
@@ -338,7 +328,7 @@ Skill forge 완료 (applied).
 
 - ✅ 1차 (워크플로우 골격): `/nara-now`, `/nara-ac-draft`, `/nara-gap`, `/nara-retro`, `/nara-handoff`
 - ✅ 2차 (코드 라이프사이클): `/nara-pr`, `/nara-code-review`, `/nara-pr-respond`, `/nara-publish-spec`
-- ✅ 3차 선별 (문서·메타): `/nara-rfc`, `/nara-adr`, `/nara-skill-forge`
+- ✅ 3차 선별 (문서·메타): `/nara-adr`, `/nara-skill-forge`
 - 일반 원칙 흡수 (명시 receipt 없이 CLAUDE.md 4요소 자동 적용): `/nara-explain`, `/nara-incident`, `/nara-test-discover`, `/nara-test-verify`, `/nara-test-implement`, `/nara-design-md`
 
-각 스킬은 nara-kit CLAUDE.md를 통해 contract를 자동 상속 — SKILL.md에 개별 참조 라인 불필요. 명시 receipt 없는 스킬은 4요소(Outcome/Evidence/Paths/Next) + 상태 라벨만 따라 자유 생성.
+모든 SKILL.md는 H1 바로 아래에 이 파일을 가리키는 안내 줄을 둔다. 명시 receipt 없는 스킬은 4요소(Outcome/Evidence/Paths/Next) + 상태 라벨만 따라 자유 생성.

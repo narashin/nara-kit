@@ -1,6 +1,6 @@
 # nara-kit skills
 
-하고 싶은 일에 맞춰 **46개 스킬** 중 하나를 고르세요. 어디서 시작할지 모르겠다면 [nara-now](nara-now/README.md)가 현재 상태를 보고 다음 행동을 추천합니다.
+하고 싶은 일에 맞춰 **44개 스킬** 중 하나를 고르세요. 어디서 시작할지 모르겠다면 [nara-now](nara-now/README.md)가 현재 상태를 보고 다음 행동을 추천합니다.
 
 ← Back to [root README](../README.md).
 
@@ -17,7 +17,6 @@
 | `nara-research` | Compare external prior art for one pending decision, or distill a source skill/repo into keep/adapt/omit (every source pinned to a revision) → `docs/research/*.md` / 결정 하나를 위한 외부 선행 사례 비교 또는 남의 스킬·repo 증류. 제안만, 적용은 skill-forge·adr |
 | `nara-planning` | Own one feature's planning bundle (`docs/product/<slug>/`: PRD, evidence ledger, decision log, conditional policy/flow/IA) and drive it by a coverage table; offers grill/ac-draft/metric-audit in-session on consent / 기능 기획 묶음 소유 + 커버리지 표로 다음 단계 안내·이어 가기 |
 | `nara-plan` | Split a spec into independently verifiable vertical work units → `docs/plan.md` / 스펙을 독립 검증 가능한 수직 작업 단위로 분할 |
-| `nara-rfc` | Write RFC document in Korean Markdown / RFC 문서 작성 |
 | `nara-adr` | Architecture Decision Record / 아키텍처 결정 기록 |
 | `nara-metric-audit` | Audit numeric claims in a spec against CSV snapshots (script-owned, deterministic) / 기획서 수치 주장을 CSV와 대조 — 스크립트 소유·결정론 |
 | `nara-publish-spec` | Publish spec to Confluence wiki / 스펙 → Confluence 게시 |
@@ -104,7 +103,6 @@ Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron,
 
 | Skill | Description / 설명 |
 |-------|---------------------|
-| `nara-slack-to-jira` | Turn Slack thread permalinks into Jira tickets (classify Bug/Feature, dedup, draft → approve → create, English content) / 슬랙 스레드 → Jira 티켓 |
 | `nara-worklog` | Reduce the hook-collected session-timestamp ledger into per-day Jira worklog entries behind a human confirm gate (idle-split, midnight-split, worktree union, floor-to-minute, watermark idempotency). Needs one-time hook setup / 세션 타임스탬프 → 날짜별 Jira worklog (승인 게이트) |
 | `nara-release-watch` | Two-stage watchlist follow-up: daily **watch** reports what shipped with machine-filtered highlights (no judgment, silent on quiet days) and queues items; weekly **digest** judges the accumulated queue (`이미 있음`/`의존`/`증류 후보`/`무시`, default `의존`, cross-repo patterns allowed). Pairs with `trending-digest` (unknown-repo discovery) / watch=릴리즈 알림+큐 적재, digest=누적 증류 판정 |
 
@@ -112,6 +110,6 @@ Jira·Slack과 주고받거나 주기적으로 돈다. 스케줄 호스트(cron,
 
 Claude Code에서는 `/nara-<skill>`, Codex에서는 `$nara-<skill>`로 직접 호출합니다. 지원하는 스킬은 "요구사항 정리해줘"처럼 자연어로도 요청할 수 있습니다.
 
-Confluence 문서 게시·개정(`nara-publish-spec`, `nara-spec-revision`), Jira 티켓 생성·작업 시간 기록(`nara-slack-to-jira`, `nara-worklog`), 릴리즈 마무리(`nara-release-finalize`)는 직접 호출해야 합니다.
+Confluence 문서 게시(`nara-publish-spec`), Jira 작업 시간 기록(`nara-worklog`), 릴리즈 마무리(`nara-release-finalize`)는 직접 호출해야 합니다.
 
 승인 조건, 산출물, 프로젝트별 설정은 각 스킬 문서를 참고하세요. 응답 형식은 [공통 출력 규약](nara-now/references/output-contract.md)에 있습니다.

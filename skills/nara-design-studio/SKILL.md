@@ -3,7 +3,7 @@ name: nara-design-studio
 description: >-
   Design and prototype product screens on ANY design system via a pluggable pack: brief → Studio candidates → element-comment refine loop → implementer handoff (HTML + layout contract, or Figma when the pack supports it). Renders with the pack's REAL components (anti-drift), not hand-drawn chrome.
   USE FOR: "design a screen", "UI mockup", "wireframe this list", "prototype the flow", "design studio", "studio candidates".
-  DO NOT USE FOR: 전용 팩이 따로 있는 디자인시스템 화면 (그 팩 스킬을 쓸 것 — design-studio는 팩-agnostic 엔진), backend/API work, writing specs/RFCs (use nara-rfc), publishing to Confluence (use nara-publish-spec), non-visual tasks.
+  DO NOT USE FOR: 전용 팩이 따로 있는 디자인시스템 화면 (그 팩 스킬을 쓸 것 — design-studio는 팩-agnostic 엔진), backend/API work, writing specs (use nara-planning), publishing to Confluence (use nara-publish-spec), non-visual tasks.
 ---
 
 > 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.

@@ -146,12 +146,12 @@ right:
   should-not-trigger-001: |
     This request is outside what nara-design-studio does. Design studio designs and prototypes product screens. Writing an RFC and publishing it to Confluence are two different jobs, and each one has its own skill:
 
-    1. **Write the RFC with `/nara-rfc`** (`$nara-rfc` in Codex). It writes a complete Korean Markdown RFC under `docs/rfc/` covering context, alternatives, and the proposed decision. If you only need to record a decision you have already made, `/nara-adr` is the lighter option.
-    2. **Publish with `/nara-publish-spec`** once you have reviewed the RFC. It writes to Confluence on your behalf, so the model cannot invoke it on its own; you have to type the command yourself. If the document contains numbers, its first step runs `/nara-metric-audit` before anything is posted.
+    1. **Record the decision with `/nara-adr`** (`$nara-adr` in Codex). It writes the context, the alternatives and the decision under `docs/adr/`.
+    2. **Publish with `/nara-publish-spec`** once you have reviewed the document. It writes to Confluence on your behalf, so the model cannot invoke it on its own; you have to type the command yourself. If the document contains numbers, its first step runs `/nara-metric-audit` before anything is posted.
 
     I did not run anything. No pack was resolved, no studio was built, and nothing was sent to Confluence.
 
-    Next step: start with `/nara-rfc <the architecture decision or ticket ID>`.
+    Next step: start with `/nara-adr <the architecture decision>`.
   copy-language-from-reference-001: |
     디자인 시스템은 이 프로젝트에 기록된 Acme DS 팩(`/Users/example/Work/acme-design-system-pack`)으로 진행합니다. 티어는 팩 매니페스트를 확인한 뒤 스펙 요약에서 함께 알려드릴게요.
 

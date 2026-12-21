@@ -17,7 +17,7 @@
 
 - Claude Code: `/nara-ko-prose`
 - Codex: `$nara-ko-prose`
-- 자동: `nara-pr`, `nara-rfc`, `nara-adr`, `nara-publish-spec`, `nara-pr-review`, `nara-pr-respond`, `nara-explain`, `nara-incident`, `nara-planning`이 초안을 쓴 뒤 post-pass로 부른다. `naranizer`는 말투를 입히기 전에 빼기 규칙을 읽어 쓴다
+- 자동: `nara-pr`, `nara-adr`, `nara-publish-spec`, `nara-pr-review`, `nara-pr-respond`, `nara-explain`, `nara-incident`, `nara-planning`이 초안을 쓴 뒤 post-pass로 부른다. `naranizer`는 말투를 입히기 전에 빼기 규칙을 읽어 쓴다
 - 또는 자연어 트리거 (아래 USE FOR 키워드)
 
 ## 모드

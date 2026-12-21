@@ -13,7 +13,7 @@ Record a significant architecture decision with context, alternatives, and conse
 ## 언제 쓰나
 
 - **USE FOR:** "adr", "write an ADR", "record a decision", "document architecture decision", "supersede an ADR".
-- **DO NOT USE FOR:** RFC writing (use /nara-rfc), routine implementation choices, code review.
+- **DO NOT USE FOR:** full design docs or PRDs (use /nara-planning), routine implementation choices, code review.
 
 ## 더 보기
 

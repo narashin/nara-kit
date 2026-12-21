@@ -1,6 +1,6 @@
 # nara-kit
 
-Agent Skills repo — 46 opinionated workflow skills by shinnara. Installed via `npx skills add narashin/nara-kit` into Claude Code and Codex.
+Agent Skills repo — 44 opinionated workflow skills by shinnara. Installed via `npx skills add narashin/nara-kit` into Claude Code and Codex.
 
 ## Structure
 
@@ -29,7 +29,7 @@ description: >-
 ```
 
 - `description` drives Claude's skill routing — be precise on USE FOR / DO NOT USE FOR
-- **User-only skills.** A skill that writes to a remote system on the user's behalf (Confluence, Jira, a release tag) is invocation-gated on both hosts: `disable-model-invocation: true` in the SKILL.md frontmatter (Claude Code) **and** `skills/<name>/agents/openai.yaml` with `policy.allow_implicit_invocation: false` (Codex ignores the SKILL.md flag). Cost: the description leaves the context, so USE FOR routing stops for that skill and the user types the slash command. Current set: `publish-spec`, `slack-to-jira`, `worklog`, `release-finalize`. `tools/check-docs.py` fails when only one surface is set. `npx skills add . --list` still finds all of them
+- **User-only skills.** A skill that writes to a remote system on the user's behalf (Confluence, Jira, a release tag) is invocation-gated on both hosts: `disable-model-invocation: true` in the SKILL.md frontmatter (Claude Code) **and** `skills/<name>/agents/openai.yaml` with `policy.allow_implicit_invocation: false` (Codex ignores the SKILL.md flag). Cost: the description leaves the context, so USE FOR routing stops for that skill and the user types the slash command. Current set: `publish-spec`, `worklog`, `release-finalize`. `tools/check-docs.py` fails when only one surface is set. `npx skills add . --list` still finds all of them
   - Exception: `nara-explain` stays auto-routed although it can publish a page. Its publish step exists only when a user-level `~/.claude/overrides/nara-explain.md` is present (never shipped, never in this repo), and it runs only on an explicit yes in that run. Writing a local explanation is the skill's main job; gating the whole skill for an optional, per-run-confirmed side effect would cost its routing for nothing
 - Body: steps, modes, rules. Reference files via relative links: `[label](references/file.md)`
 - Keep body actionable — Claude executes this, not humans
@@ -119,7 +119,7 @@ See [skills/README.md](skills/README.md) for the skill catalog + mermaid diagram
 ## When Adding a New Skill
 
 1. Create `skills/nara-<name>/SKILL.md` with proper frontmatter — `nara-` prefix mandatory, `name:` field must equal the directory name
-2. Create `skills/nara-<name>/README.md` — thin human guide (Claude does NOT read it at runtime): purpose + invocation (`/nara-<name>`, `$nara-<name>`) + USE FOR / DO NOT USE FOR + backlinks to `../README.md` and `SKILL.md`. Derive from SKILL.md frontmatter to avoid drift. Every skill folder has one — `skills/*/README.md` is tracked (not gitignored). Setup-heavy skills (config/MCP) may add a rich hand-written guide instead (see `nara-slack-to-jira/README.md`)
+2. Create `skills/nara-<name>/README.md` — thin human guide (Claude does NOT read it at runtime): purpose + invocation (`/nara-<name>`, `$nara-<name>`) + USE FOR / DO NOT USE FOR + backlinks to `../README.md` and `SKILL.md`. Derive from SKILL.md frontmatter to avoid drift. Every skill folder has one — `skills/*/README.md` is tracked (not gitignored). Setup-heavy skills (config/MCP) may add a rich hand-written guide instead (see `nara-worklog/README.md`)
 3. Create `evals/<name>/eval.yaml` + `tasks/` + `fixtures/` — the eval-level `real_run` provenance gate is mandatory (see Eval Structure). Add `validation.yaml` and run `tools/eval-fixture.py validate <name>` once the skill has produced real output to copy from
 4. Add one row to the `skills/README.md` catalog under the **intent** group it serves (groups are by what the user wants to do, not by lifecycle stage), add the short name to the matching row of the root `README.md` "Skills by intent" index, and bump the counts. Then run `tools/check-docs.py` — it fails on a missing/duplicate row, or a stale count
 5. If the skill sits in a flow, update `skills/README.md`'s recommended order and the relevant handoff lines
@@ -184,7 +184,7 @@ A trap hit in practice:
 **Renaming a skill is breaking:** consumers keep the old copy under the old name; they must remove it and reinstall.
 
 **Verify after release (consumer side):**
-- `ls ~/.claude/skills | grep -c '^nara-'` → 45 (+ `naranizer` = 46)
+- `ls ~/.claude/skills | grep -c '^nara-'` → 43 (+ `naranizer` = 44)
 - Run a quick smoke test of the changed skill in a fresh session
 
 Note: `claude-mem:version-bump` no longer applies — there are no manifests to bump.

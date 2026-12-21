@@ -109,6 +109,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - `nara-explain`: 사용자가 영상을 원하면 대본도 영상도 만들지 않고, 대상과 범위만 정해 `nara-video`로 넘긴다. 대본은 영상 쪽 사정(장면 길이, 자막 한 줄 길이)에 묶여 있어서 쓰는 곳과 확인하는 곳을 `nara-video` 한 곳에 둔다. 코드에서 확인한 사실만 쓰는 explain의 규칙은 `nara-video`가 링크해 따른다. `nara-flow-map`의 "지도 없이 영상 파일만" 요청도 `nara-video`를 가리킨다. 이 인계를 확인하는 평가 task를 `nara-explain`에 더했다.
 
 ### Removed
+- **(breaking) `nara-slack-to-jira`와 `nara-rfc`를 지웠다.** 최근 71일의 세션 기록에 호출이 없었다. Jira 티켓은 jira MCP로 직접 만들고, 기술 결정은 `nara-adr`, 기능 기획은 `nara-planning`을 쓴다. `nara-publish-spec`의 세 언어 탭 게시는 그대로다. 기존 설치본은 두 스킬 폴더를 직접 지워야 한다.
 - `hooks/hooks.json`: 플러그인 시절 `${CLAUDE_PLUGIN_ROOT}` 배선이라 Agent Skills로 옮긴 뒤로 아무도 읽지 않았다. 리뷰 게이트는 `hooks/README.md`의 직접 연결 방법만 남는다
 - **`nara-deliver`, `nara-rewrite`, `nara-roadmap`을 없앴다.** 회사 머신 65일 세션 기록(Claude Code 547개)에서 세 스킬 모두 호출 0회였다. `nara-planning`은 방향이 없을 때 roadmap 대신 무엇을 이루려는지 한 질문만 하고 멈춘다. **동작 변경**: 세 명령이 더 없다. 소비자 쪽은 옛 복사본을 지우고 재설치한다.
 - **`nara-prototype`, `nara-ask-repo`, `nara-spec-revision`, `nara-trending-digest`, `nara-wip-sweep`을 없앴다.** 같은 65일 기록에서 prototype은 1회, 나머지는 0회였다. wip-sweep은 Codex로 돌린 흔적이 있지만 한 번 쓰고 버리는 정리 잡이라 지웠다. trending-digest는 주간 세션 크론으로 돌게 설계됐지만 그 기간에 한 번도 발화하지 않았다. 다른 스킬의 우회 안내(design-studio, explain, research, planning, release-watch, claim-audit, ko-prose)에서 이 이름을 뺐고, release-watch는 크론 갱신 규칙을 자기 문서에 직접 적는다. **동작 변경**: 다섯 명령이 더 없다. 소비자 쪽은 옛 복사본을 지우고 재설치한다.
