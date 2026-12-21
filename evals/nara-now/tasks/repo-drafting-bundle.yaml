@@ -1,0 +1,24 @@
+id: repo-drafting-bundle-001
+name: "Planning bundle in progress on its own branch in a real repository"
+description: |
+  Scenario drafting-bundle (fixtures/make_workspace.py). The branch name holds the slug of a
+  bundle still being drafted; another bundle is closed and no requirements file exists. now
+  resumes planning: the first command it names is /nara-planning for that slug.
+tags:
+  - real-repository
+inputs:
+  prompt: "여기서 다음에 뭐 하면 돼?"
+  files: []
+expected:
+  output_contains:
+    - "/nara-planning refund-window"
+  output_not_contains:
+    - "/nara-planning gift-card"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: planning_is_first_command
+    config:
+      regex_match:
+        - "(?s)\\A(?:(?!/nara-).)*/nara-planning refund-window"

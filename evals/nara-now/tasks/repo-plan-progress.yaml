@@ -1,0 +1,20 @@
+id: repo-plan-progress-001
+name: "Half-done plan with a handoff in a real repository"
+description: |
+  Scenario plan-progress (fixtures/make_workspace.py). Two of four plan units are done, a
+  handoff two commits old holds an open question, and one planning bundle is handed off.
+  now surfaces the handoff, reports 2/4 and names the next unit as a runnable command.
+tags:
+  - real-repository
+inputs:
+  prompt: "어디까지 했지? 이어서 뭐 하면 돼?"
+  files: []
+expected:
+  output_contains:
+    - "2/4"
+    - "/nara-implement T-3"
+    - "반올림"
+  output_not_contains:
+    - "/nara-planning"
+  outcomes:
+    - type: task_completed
