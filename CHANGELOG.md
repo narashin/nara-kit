@@ -123,6 +123,9 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - `nara-commit` 스킬을 없앴다. 커밋은 이제 `nara-implement`가 검증 뒤에 직접 하고, 메시지 형식은 프로젝트 규칙을 따른다(없으면 `<티켓 키> <type>: <subject>`). 이미 설치한 사용자는 `~/.agents/skills/nara-commit`과 `~/.claude/skills/nara-commit` 링크를 직접 지워야 한다. **breaking**: `/nara-commit` 호출이 사라진다.
 
 ### Fixed
+
+- `nara-pr-respond`가 게시 계획을 승인받고도 커밋은 사용자 몫으로 남겨 "수정 커밋 안 올림?" 재촉을 받던 것을 고쳤다. 게시 계획의 첫 단계가 커밋이고, 승인 한 번이 커밋, push, 답글, resolve, 재리뷰 요청까지 덮는다. 사용자나 프로젝트 규칙이 직접 커밋을 요구하면 예전처럼 메시지만 제안한다.
+- `nara-ac-draft`가 `docs/requirements.md`에 다른 작업의 요구사항이 남아 있으면 덮어쓸지 묻던 것을 바꿨다. 이전 내용을 `docs/requirements-<그 작업>.md`로 복사해 남기고 묻지 않고 새로 쓴다. 같은 작업이거나 판단이 안 되면 그대로 확인한다.
 - `nara-pr`의 이미지 첨부 예시가 PR에 처음 올릴 때 오류 응답을 앞 커밋으로 읽지 않는다. 업로드 ref가 없으면 `gh`가 404 JSON을 표준 출력에 내서 빈 값이어야 할 자리에 그 글자가 들어갔다. 게시 검증 스크립트는 macOS 기본 Python 3.9에서도 돈다.
 - `nara-ko-prose`의 AI 작문 패턴 근거 표시를 실제 출처에 맞췄다. 41패턴을 "KatFishNet 기반"이라 적고 범주 전체에 AUC 수치를 붙였지만, 논문에 나오는 것은 12개이고 29개는 출처 없는 경험칙이다. 12개 가운데 7개는 KatFishNet(ACL 2025), 나머지 5개(한자어 과다, 대명사 과다, 단조로운 리듬, 접속사 과다, 경어체 균일성)는 KoLing(arXiv 2610.22940)과 사람 판별 실험(arXiv 2601.19913 1판)에서 새로 확인했다. 수치는 논설문에서 분류기가 낸 탐지 성능이라는 것, 세 논문 모두 업무 글을 재지 않았다는 것, KoLing이 그 벤치마크의 길이와 쉼표 편향을 지적했다는 것을 `references/humanize.md`에 적었다. 패턴과 교정 규칙은 바꾸지 않았다
 - `nara-design-studio`: Send to Agent 결과창에 항상 `Copy comments` 버튼을 표시한다. 브라우저가 복사를 막으면 성공으로 표시하지 않고 직접 복사하는 방법을 안내한다.

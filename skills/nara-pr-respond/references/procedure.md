@@ -154,20 +154,21 @@ The thread is resolved after the reply lands (Phase 7). The concern stays visibl
 
 1. **Changes summary** (when accepts exist):
    - Changed file list + diff summary
-   - **Commit message suggestion** -- format: `fix: <one-line>`. No auto-commit. The user commits.
+   - **Commit message** -- format: `fix: <one-line>`, or the repo's commit style. Show it in the publication plan; approving the plan approves the commit. If the user's or project's rules say the user commits, only suggest it, then stop before the push until those fixes are committed (`git status --short <files>` is empty and `git log -1 --stat` shows them).
    - Also mirroring onto a local integration/test branch? Commit+push the PR's own branch first, then adapt (don't blindly copy) the fix onto the integration branch's actual structure, and verify each push via `git ls-remote origin <branch>` -- a push can be silently cut short by a slow pre-push hook exceeding a command timeout with no clear error message. See `references/multi-branch-repos.md`.
 
 2. **Publication sequence** -- every step was listed at the CHECKPOINT with its command; run only the approved ones, in this order, and stop the chain at the first failure:
 
    | # | Step | Command | Done when |
    |---|------|---------|-----------|
-   | a | Push the user's commit | `git push origin <head-ref>` | `git ls-remote origin refs/heads/<head-ref>` equals local `HEAD` |
-   | b | Post each approved reply | `gh api repos/{owner}/{repo}/pulls/{number}/comments/{id}/replies -F body=@<file>` | read the thread back and see the exact body under your login |
-   | c | Resolve settled threads | `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -F t=<thread id>` | `isResolved: true` returned |
-   | d | Re-request review | `gh pr edit {number} --add-reviewer <login>` | login appears in `reviewRequests` |
+   | a | Commit the review fixes, only the files changed for them | `git add <files> && git commit -m "<message>"` | `git log -1 --stat` shows those files and no others |
+   | b | Push | `git push origin <head-ref>` | `git ls-remote origin refs/heads/<head-ref>` equals local `HEAD` |
+   | c | Post each approved reply | `gh api repos/{owner}/{repo}/pulls/{number}/comments/{id}/replies -F body=@<file>` | read the thread back and see the exact body under your login |
+   | d | Resolve settled threads | `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -F t=<thread id>` | `isResolved: true` returned |
+   | e | Re-request review | `gh pr edit {number} --add-reviewer <login>` | login appears in `reviewRequests` |
 
-   - **c, which threads**: only those whose reply landed in b and whose disposition is ACCEPT (fix pushed), FOLLOW-UP, or an answered question. Never HOLD, ASK, or a REBUT still waiting on the reviewer: those stay open for the reviewer to close.
-   - **d, which reviewers**: the latest review state per reviewer decides. Request again from each reviewer whose latest state is `CHANGES_REQUESTED`, plus anyone whose comment was fixed, unless already in `reviewRequests` or they reviewed after the push. Not the PR author, not bots.
+   - **d, which threads**: only those whose reply landed in c and whose disposition is ACCEPT (fix pushed), FOLLOW-UP, or an answered question. Never HOLD, ASK, or a REBUT still waiting on the reviewer: those stay open for the reviewer to close.
+   - **e, which reviewers**: the latest review state per reviewer decides. Request again from each reviewer whose latest state is `CHANGES_REQUESTED`, plus anyone whose comment was fixed, unless already in `reviewRequests` or they reviewed after the push. Not the PR author, not bots.
    - **Re-entry after a partial run** (timeout, hook failure): read remote state before writing again. Reply present + thread open = resolve only. Reply present + thread resolved = nothing. Reply absent + thread resolved = post the reply, keep it resolved. A failed read means "unknown", not "absent".
 
 3. **Summary output**

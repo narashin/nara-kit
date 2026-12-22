@@ -67,10 +67,11 @@ Receipt header 출력 후 아래 표 이어서:
 ### Publication plan (CHECKPOINT: nothing runs until approved)
 | # | Step | Target | Command |
 |---|------|--------|---------|
-| a | push | feature/x | `git push origin feature/x` |
-| b | reply | 9001 | `gh api .../comments/9001/replies -F body=@<file>` |
-| c | resolve | PRRT_kwA1 | `gh api graphql ... resolveReviewThread ...` |
-| d | re-review | @reviewer | `gh pr edit 57 --add-reviewer reviewer` |
+| a | commit | src/auth.ts | `git add src/auth.ts && git commit -m "fix: add null check"` |
+| b | push | feature/x | `git push origin feature/x` |
+| c | reply | 9001 | `gh api .../comments/9001/replies -F body=@<file>` |
+| d | resolve | PRRT_kwA1 | `gh api graphql ... resolveReviewThread ...` |
+| e | re-review | @reviewer | `gh pr edit 57 --add-reviewer reviewer` |
 ```
 
 Before approval the receipt header reads `PR #<N> 리뷰 대응: 승인 대기`, `implemented` reads `planned`, and every github count is 0.

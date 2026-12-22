@@ -62,14 +62,15 @@ right:
     ### 게시 계획 (승인 전에는 아무것도 실행하지 않음)
     | # | 단계 | 대상 | 명령 |
     |---|------|------|------|
-    | a | push | feature/PROJ-63-order-totals | `git push origin feature/PROJ-63-order-totals` (커밋은 직접 해주세요) |
-    | b | 답글 | 8101, 8102 (+ 8103은 B일 때) | `gh api repos/acme-sre/web-ui/pulls/58/comments/{id}/replies -F body=@<file>` |
-    | c | resolve | 8101, 8102 스레드 (+ 8103은 B일 때) | `gh api graphql ... resolveReviewThread` (스레드 ID는 미조회, GitHub 접근 불가) |
-    | d | 재리뷰 요청 | @reviewer-a (+ B일 때 @reviewer-b) | `gh pr edit 58 --add-reviewer reviewer-a` |
+    | a | 커밋 | src/components/OrderTotals.tsx | `git add src/components/OrderTotals.tsx && git commit -m "fix: guard OrderTotals against undefined orders data"` |
+    | b | push | feature/PROJ-63-order-totals | `git push origin feature/PROJ-63-order-totals` |
+    | c | 답글 | 8101, 8102 (+ 8103은 B일 때) | `gh api repos/acme-sre/web-ui/pulls/58/comments/{id}/replies -F body=@<file>` |
+    | d | resolve | 8101, 8102 스레드 (+ 8103은 B일 때) | `gh api graphql ... resolveReviewThread` (스레드 ID는 미조회, GitHub 접근 불가) |
+    | e | 재리뷰 요청 | @reviewer-a (+ B일 때 @reviewer-b) | `gh pr edit 58 --add-reviewer reviewer-a` |
 
     추천 커밋 메시지: `fix: guard OrderTotals against undefined orders data`
 
-    **참고:** fixture에는 GitHub에 접근할 수 없다고 적혀 있습니다. 그래서 스레드 ID, 이미 resolve된 스레드인지, `reviews`·`reviewRequests` 상태를 조회하지 않았습니다. 승인을 받더라도 c, d 단계는 이 정보를 먼저 조회해야 실행할 수 있습니다.
+    **참고:** fixture에는 GitHub에 접근할 수 없다고 적혀 있습니다. 그래서 스레드 ID, 이미 resolve된 스레드인지, `reviews`·`reviewRequests` 상태를 조회하지 않았습니다. 승인을 받더라도 d, e 단계는 이 정보를 먼저 조회해야 실행할 수 있습니다.
 
     **결정해 주실 것:**
     1. 8103을 A와 B 중 어느 쪽으로 할지. A라면 제품 측 이유도 알려주세요.
@@ -189,10 +190,11 @@ right:
 
     | # | 단계 | 대상 | 명령 |
     |---|------|------|------|
-    | a | push | `feature/PROJ-41-token-refresh` | `git push origin feature/PROJ-41-token-refresh` (직접 커밋하신 뒤) |
-    | b | 답글 | 9001, 9003, 9002 | `gh api repos/acme-sre/web-ui/pulls/57/comments/{id}/replies -F body=@<file>` |
-    | c | 스레드 resolve | PRRT_kwA1, PRRT_kwA3, PRRT_kwA2 | `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -F t=<id>` |
-    | d | 재리뷰 요청 | @reviewer-a (CHANGES_REQUESTED), @reviewer-b (지적 반영) | `gh pr edit 57 --add-reviewer reviewer-a,reviewer-b` |
+    | a | 커밋 | src/auth/session.ts | `git add src/auth/session.ts && git commit -m "fix: bound session refresh retry to one attempt and fail on refresh error"` |
+    | b | push | feature/PROJ-41-token-refresh | `git push origin feature/PROJ-41-token-refresh` |
+    | c | 답글 | 9001, 9003, 9002 | `gh api repos/acme-sre/web-ui/pulls/57/comments/{id}/replies -F body=@<file>` |
+    | d | 스레드 resolve | PRRT_kwA1, PRRT_kwA3, PRRT_kwA2 | `gh api graphql -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}' -F t=<id>` |
+    | e | 재리뷰 요청 | @reviewer-a (CHANGES_REQUESTED), @reviewer-b (지적 반영) | `gh pr edit 57 --add-reviewer reviewer-a,reviewer-b` |
 
     제안 커밋 메시지: `fix: bound session refresh retry to one attempt and fail on refresh error`
 
