@@ -21,7 +21,9 @@ description: >-
 
 ## 실행
 
-0. **덮어쓰기 가드**: `docs/requirements.md`가 있으면 write 전에 사용자 확인. 기존 AC-ID는 로드해서 재사용한다(규칙 "AC-ID 안정").
+0. **덮어쓰기 가드**: `docs/requirements.md`가 있으면 어느 작업의 것인지(frontmatter의 원본·티켓, 제목) 먼저 본다.
+   - **다른 작업의 것**: 묻지 않고 `docs/requirements-<그 작업의 티켓이나 slug>.md`로 복사해 남긴 뒤 새 내용을 `docs/requirements.md`에 쓴다. 그 이름이 이미 있으면 뒤에 번호를 붙이고 덮어쓰지 않는다. 남긴 경로를 보고에 적는다. AC-ID는 새로 시작한다. 단 그 파일 frontmatter에 `product:`가 있으면 기획 묶음의 것이므로 복사하지 말고, 그 묶음으로 옮길지 확인받는다(`nara-planning`의 요구사항 이동).
+   - **같은 작업이거나 판단이 안 되면**: write 전에 사용자 확인. 기존 AC-ID는 로드해서 재사용한다(규칙 "AC-ID 안정").
 1. **Context**:
    - 외부 원본이면 MCP나 WebFetch로 원문을 읽는다. 원문의 링크가 결정에 걸리면 그것도 읽는다. 못 읽으면 `❌ 실패:`로 멈추고 지어서 채우지 않는다.
    - 초안이면 intent를 그대로 받고 코드 scan으로 actor·domain을 찾는다. 못 찾으면 `[NOT FOUND]`.

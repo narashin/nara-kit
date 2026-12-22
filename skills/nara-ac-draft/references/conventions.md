@@ -56,7 +56,7 @@
 
 1. **같은 intent 재호출 + 새 정보 없음** → 기존 결과 보존 + "변경 없음" 메시지
 2. **같은 intent + 새 domain hint/코드 경로** → 추가 scan, 신규 AC만 추가 (기존 ID 유지)
-3. **다른 intent** → 새 feature로 처리, 기존 requirements.md와 충돌 시 사용자 확정 요청
+3. **다른 intent** → 새 feature로 처리, 기존 requirements.md는 SKILL의 덮어쓰기 가드대로 남긴 뒤 작성
 
 ## 외부 의존 정책
 
