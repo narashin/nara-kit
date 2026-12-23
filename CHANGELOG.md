@@ -17,6 +17,7 @@ nara-kit은 매니페스트 없는 Agent Skills repo — `main` 브랜치가 곧
 - `nara-video` 여러 화자: 대본의 `voices`와 줄의 `who`로 질문과 답을 다른 목소리로 읽히고, 줄마다 `speed`, `tone`, `take`를 정한다. 음악이 없는 렌더러에는 `nara-audio`로 만든 음악과 효과음을 얹는 절차를 적었다
 
 ### Changed
+- `nara-explain`이 만드는 Markdown 문서의 질문형 절 제목("왜 필요한가요?" 등 4개)을 명사형("필요한 이유" 등)으로 바꿨다
 - `nara-video`의 음성 만들기를 `nara-audio`로 옮겼다. `nara-video`에서 음성이 있는 모드(explainer, character)를 쓰려면 `nara-audio`를 함께 설치해야 하고, 없으면 준비 점검이 설치 명령을 알린다. 이미 받은 음성 모델은 다시 받지 않으며, 빠르기 1.15 이하인 기존 대본의 소리와 시간표는 바뀌지 않는다. 빠르기는 0.7~2.0만 받는다
 
 ### Fixed
