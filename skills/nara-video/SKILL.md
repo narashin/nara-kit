@@ -3,7 +3,7 @@ name: nara-video
 description: >-
   Make a Korean MP4 (and a PR-ready GIF) from screenshots, a screen recording, or a narrated explainer (whose scenes can be drawn or a real app recorded in a browser with pointer, clicks and zooms) whose speech is synthesized first and whose scenes are timed to the measured audio, with captions and a synthetic-voice notice burned in, a pre-encode layout check, a contact sheet and a sentence timing table in the receipt.
   USE FOR: "영상 만들어", "설명 영상", "소개 영상", "내레이션 영상", "모션 영상", "데모 영상", "화면 데모 영상", "PR 데모 영상", "PR 증거 영상", "캡처 이어 붙여 영상으로", "녹화에 자막 넣어", "녹화 침묵 잘라", "캐릭터 애니메이션", "졸라맨 영상", "GIF로 만들어", "영상 대본", "대본만 써줘", "nara-video".
-  DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 영상 없이 설명 문서·페이지만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
+  DO NOT USE FOR: 흐름 지도 페이지 녹화 (→ nara-flow-map), 영상 없이 설명 문서·페이지만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr), 영상 없이 음성·음악·효과음만 (→ nara-audio).
 ---
 
 # Video

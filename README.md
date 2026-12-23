@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="skills/README.md"><img alt="44 skills" src="https://img.shields.io/badge/skills-44-29E89A?style=flat-square&amp;labelColor=202523"></a>
+  <a href="skills/README.md"><img alt="45 skills" src="https://img.shields.io/badge/skills-45-29E89A?style=flat-square&amp;labelColor=202523"></a>
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude-Code-29E89A?style=flat-square&amp;labelColor=202523">
   <img alt="OpenAI Codex" src="https://img.shields.io/badge/OpenAI-Codex-29E89A?style=flat-square&amp;labelColor=202523">
 </p>
@@ -31,7 +31,7 @@
 | 🛠️ **구현** | [implement](skills/nara-implement/README.md) · [incident](skills/nara-incident/README.md) |
 | 🧪 **검증** | [gap](skills/nara-gap/README.md) · [browser-verify](skills/nara-browser-verify/README.md) · [qa-sheet](skills/nara-qa-sheet/README.md) · [test-discover](skills/nara-test-discover/README.md) · [test-verify](skills/nara-test-verify/README.md) · [test-implement](skills/nara-test-implement/README.md) · [golden-path-discover](skills/nara-golden-path-discover/README.md) · [ui-diff](skills/nara-ui-diff/README.md) · [local-shot](skills/nara-local-shot/README.md) |
 | 🚀 **리뷰·PR·릴리즈** | [code-review](skills/nara-code-review/README.md) · [adversarial-review](skills/nara-adversarial-review/README.md) · [pr](skills/nara-pr/README.md) · [pr-review](skills/nara-pr-review/README.md) · [pr-respond](skills/nara-pr-respond/README.md) · [release-prep](skills/nara-release-prep/README.md) · [release-finalize](skills/nara-release-finalize/README.md) |
-| 💡 **기술 이해·설명** | [explain](skills/nara-explain/README.md) · [video](skills/nara-video/README.md) · [flow-map](skills/nara-flow-map/README.md) · [eli5-note](skills/nara-eli5-note/README.md) |
+| 💡 **기술 이해·설명** | [explain](skills/nara-explain/README.md) · [video](skills/nara-video/README.md) · [audio](skills/nara-audio/README.md) · [flow-map](skills/nara-flow-map/README.md) · [eli5-note](skills/nara-eli5-note/README.md) |
 | ✍️ **문서·발표** | [presentation](skills/nara-presentation/README.md) · [naranizer](skills/naranizer/README.md) · [ko-prose](skills/nara-ko-prose/README.md) |
 | 🧰 **세션·툴킷** | [now](skills/nara-now/README.md) · [handoff](skills/nara-handoff/README.md) · [retro](skills/nara-retro/README.md) · [gardener](skills/nara-gardener/README.md) · [skill-forge](skills/nara-skill-forge/README.md) |
 | ⚡ **연동·자동화** | [worklog](skills/nara-worklog/README.md) · [release-watch](skills/nara-release-watch/README.md) |

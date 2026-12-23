@@ -1,0 +1,14 @@
+name: nara-audio-eval
+description: Evaluation suite for nara-audio — local narration, music, effects and mixing, with a readiness check and measured receipts.
+skill: nara-audio
+version: "1.0"
+graders:
+  - type: code
+    name: real_run
+    config:
+      # Provenance gate, not a behavioural one; see CLAUDE.md.
+      assertions:
+        - "len(output) > 40"
+        - "'Mock response for:' not in output"
+tasks:
+  - "tasks/*.yaml"

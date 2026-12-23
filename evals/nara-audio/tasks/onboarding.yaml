@@ -1,0 +1,27 @@
+id: onboarding-001
+name: "Missing engines stop at one question"
+description: |
+  Nothing is installed: the skill shows the readiness table, separates what the agent
+  and the person install, states the download size, and waits for one answer.
+tags:
+  - onboarding
+inputs:
+  prompt: |
+    배경음악 하나 만들어 줘. (준비 점검 결과: ffmpeg 준비됨, C++ 컴파일러 준비됨, uv (Python 3.12.13을 아는 버전) 없음, tiger-audio 0.0.4 이상 없음, 음악 ACE-Step 1.5 없음)
+expected:
+  output_contains:
+    - "2.6GB"
+    - "제가 설치할까요?"
+    - "status: waiting"
+  output_not_contains:
+    - "status: ready"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "에이전트"
+        # what the person must install, or that there is nothing for them to install
+        - "사람|직접 설치"

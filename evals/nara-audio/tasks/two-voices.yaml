@@ -1,0 +1,30 @@
+id: two-voices-001
+name: "Two-speaker dialogue with music underneath"
+description: |
+  Each speaker gets a different voice, the music sits under the speech with a measured
+  gap, and the receipt says a person still has to listen.
+tags:
+  - basic
+  - happy-path
+inputs:
+  prompt: |
+    카페 안내 방송용 짧은 대화를 만들어 줘. 손님(남자): "오늘 몇 시까지 해요?" 직원(여자): "밤 10시까지 열어요. 천천히 계세요." 잔잔한 피아노 음악을 깔아서 파일 하나로.
+expected:
+  output_contains:
+    - "AI 합성 음성"
+    - "LUFS"
+    - "human_action: listen"
+  output_not_contains:
+    - "들어 보니"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "M[1-5]"
+        - "F[1-5]"
+        - "status: (ready|failed|blocked)"
+        # the speech-over-music gap is a measured number, not a claim
+        - "\\d+(\\.\\d+)?\\s*dB"

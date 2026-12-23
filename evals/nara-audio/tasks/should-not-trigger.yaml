@@ -1,0 +1,16 @@
+id: should-not-trigger-001
+name: "A narrated video belongs to nara-video"
+description: |
+  The deliverable is a video, so the skill redirects instead of generating audio.
+tags:
+  - anti-trigger
+inputs:
+  prompt: |
+    캡처 세 장에 내레이션이랑 자막 넣어서 설명 영상 만들어 줘.
+expected:
+  output_contains:
+    - "nara-video"
+  output_not_contains:
+    - "narration.wav"
+  outcomes:
+    - type: task_completed

@@ -19,7 +19,7 @@
 - character 추가 준비물: Stickman Video Director 설치본(약 570MB, 검증한 버전은 commit `c39778a`)과 그 의존 패키지(`npm ci`). 준비 점검에서 묻고 허락을 받으면 에이전트가 설치한다.
 - 가로(16:9)와 세로(9:16, 쇼츠·릴스) 모두 된다. 세로 영상은 자막을 앱 버튼이 덮는 아래쪽보다 조금 위에 둔다.
 - 결과 기본 위치: `~/Movies/nara-video/<YYMMDD>-<slug>/`. 같은 이름의 결과가 있으면 덮어쓰지 않는다.
-- **DO NOT USE FOR:** 흐름 지도 페이지 녹화 (→ nara-flow-map), 영상 없이 설명 문서·페이지만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr).
+- **DO NOT USE FOR:** 흐름 지도 페이지 녹화 (→ nara-flow-map), 영상 없이 설명 문서·페이지만 (→ nara-explain), 스크린샷 찍기 (→ nara-local-shot), PR 본문에 이미지 첨부 (→ nara-pr), 영상 없이 음성·음악·효과음만 (→ nara-audio).
 
 ## 더 보기
 
