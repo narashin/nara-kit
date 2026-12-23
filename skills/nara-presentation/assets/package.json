@@ -10,5 +10,8 @@
     "dom-to-pptx": "2.1.3",
     "playwright-core": "1.66.0",
     "pretendard": "1.3.9"
+  },
+  "overrides": {
+    "image-size": "2.0.3"
   }
 }
