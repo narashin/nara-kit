@@ -44,6 +44,9 @@ TONES = {"phone": "highpass=f=300,highpass=f=300,lowpass=f=3400,lowpass=f=3400,a
 RECORDED = (".wav", ".m4a", ".mp3", ".aiff", ".flac")
 
 
+LETTER = r"[^\W가-힣]"  # any letter or digit but Hangul, which attaches to a word ("API가")
+
+
 def number(item, key, default, low, high):
     value = item.get(key, default)
     if type(value) not in (int, float) or not low <= value <= high:
@@ -84,7 +87,7 @@ def pronounce(line, readings):
     if not readings:
         return line["text"]
     keys = "|".join(re.escape(k) for k in sorted(readings, key=len, reverse=True))
-    return re.sub(rf"(?<![A-Za-z0-9])(?<!\d[.,])(?:{keys})(?![A-Za-z0-9])(?![.,]\d)", lambda m: readings[m[0]], line["text"])
+    return re.sub(rf"(?<!{LETTER})(?<!\d[.,])(?:{keys})(?!{LETTER})(?![.,]\d)", lambda m: readings[m[0]], line["text"])
 
 
 def resolve(job):
@@ -97,10 +100,10 @@ def resolve(job):
     readings = job.get("readings", {})
     if not isinstance(readings, dict) or not all(k and isinstance(v, str) and v.strip() for k, v in readings.items()):
         raise ValueError("readings는 {원래 표기: 읽는 말} 객체여야 합니다")
-    # A Hangul word cannot be told from the inside of a longer one ("이" in "종이"), so it is refused rather than guessed.
-    plain = [k for k in readings if not re.search(r"[A-Za-z0-9]", k)]
+    # Where a Hangul word ends cannot be told ("이" in "종이", "3개" in "3개월"), so it is refused rather than guessed.
+    plain = [k for k in readings if re.match("[가-힣]", k) or re.search("[가-힣]$", k)]
     if plain:
-        raise ValueError(f"readings에는 영문이나 숫자가 든 낱말만 적습니다. 한글은 그 줄의 read에 적으세요: {', '.join(plain)}")
+        raise ValueError(f"readings에는 영문·숫자로 시작하고 끝나는 낱말만 적습니다. 나머지는 그 줄의 read에 적으세요: {', '.join(plain)}")
     if "lufs" in job:
         number(job, "lufs", -18, -40, -5)
     if not isinstance(job.get("lines"), list) or not job["lines"]:
@@ -110,7 +113,7 @@ def resolve(job):
         known(line, {"name", "who", "text", "read", "speed", "tone", "take"}, f"{n}번 줄")
         name, who = line.get("name", f"{n:02d}"), line.get("who")
         # Case-insensitive: on a default macOS disk "A.wav" and "a.wav" are the same file.
-        if not re.fullmatch(r"[A-Za-z0-9_-]+", str(name)) or name.casefold() in names:
+        if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", name) or name.casefold() in names:
             raise ValueError(f"{n}번 줄: name은 겹치지 않는 영문·숫자·_·-입니다: {name!r}")
         names.add(name.casefold())
         if who is not None and (not isinstance(who, str) or who not in cast):
@@ -183,11 +186,16 @@ def edges(db):
     return max(0, on[0] * HOP - .03), min(len(db), on[-1] + 1) * HOP + .08
 
 
+def tempo(ratio):
+    """ffmpeg filters that change speed and keep pitch. One atempo cannot go below half speed."""
+    return [f"atempo={ratio:.6f}"] if ratio >= .5 else [f"atempo={ratio ** .5:.6f}"] * 2
+
+
 def finish(source, dst, line, lufs, stage):
     """Tempo and tone, then (with lufs) trimmed ends and matched loudness, peaks held at -2 dB."""
     # Supertonic already spoke at up to MODEL_MAX; the rest, and other sources, are stretched here with their pitch kept.
     ratio = line["speed"] / (min(line["speed"], MODEL_MAX) if line["engine"] == "supertonic" else 1)
-    chain = [f"atempo={ratio:.6f}"] if ratio != 1 else []
+    chain = tempo(ratio) if ratio != 1 else []
     chain += [TONES[line["tone"]]] if line["tone"] else []
     if lufs is not None:
         shaped = stage / f"{line['name']}.shaped.wav"
@@ -206,6 +214,16 @@ def finish(source, dst, line, lufs, stage):
 
 def letters(text):
     return re.sub(r"[^가-힣a-z0-9]", "", text.lower())
+
+
+def missing(line):
+    """What the transcript lacks: the longest run of script letters with nothing in its place, and the overall match."""
+    heard = letters(line["heard"])
+    # The caption and the reading spell numbers differently, and the transcript may follow either.
+    match, best = max(((m.ratio(), m) for m in (difflib.SequenceMatcher(None, letters(line[k]), heard, autojunk=False)
+                                                for k in ("said", "text"))), key=lambda x: x[0])
+    lost = max((best.a[a:b] for op, a, b, _, _ in best.get_opcodes() if op == "delete"), key=len, default="")
+    return match, lost
 
 
 def transcribe(paths):
@@ -236,12 +254,11 @@ def review(lines):
         if line["engine"] == "recording":
             continue
         if line.get("heard") is not None:
-            heard = letters(line["heard"])
-            match = max(difflib.SequenceMatcher(None, letters(line[k]), heard, autojunk=False).ratio() for k in ("said", "text"))
-            if match < .8:
-                notes[i].append(f"받아쓰면 \"{line['heard']}\". 빠지거나 다르게 읽힌 말이 있는지 듣고, 이상하면 take를 바꾸기")
+            match, lost = missing(line)
+            if match < .8 or len(lost) >= 2:
+                notes[i].append(f"받아쓰면 \"{line['heard']}\"{f' (안 들린 말: {lost})' if len(lost) >= 2 else ''}. 빠지거나 다르게 읽힌 말이 있는지 듣고, 이상하면 take를 바꾸기")
         if not NATURAL[0] <= line["speed"] <= NATURAL[1]:
-            notes[i].append(f"빠르기 {line['speed']}은 자연스러운 범위({NATURAL[0]}~{NATURAL[1]}) 밖")
+            notes[i].append(f"빠르기 {line['speed']:.2f}은 자연스러운 범위({NATURAL[0]}~{NATURAL[1]}) 밖")
         raw = re.findall(r"[A-Za-z0-9]+", line["said"]) if line["lang"] == "ko" else []
         if raw:
             notes[i].append(f"숫자·영문을 그대로 읽힘: {', '.join(raw)} (read나 readings에 읽는 말을 적기)")
@@ -260,10 +277,12 @@ def stretch(line, ratio):
     """Shorten a finished line by ratio with its pitch kept: or lengthen it, for ratio below 1."""
     path = Path(line["wav"])
     done = path.with_suffix(".stretched.wav")
-    ffmpeg("-i", path, "-af", f"atempo={ratio:.6f}", "-c:a", "pcm_s16le", done)
-    done.replace(path)
     with wave.open(str(path)) as w:
-        return dict(line, seconds=round(w.getnframes() / RATE, 3), speed=line["speed"] * ratio)
+        frames = round(w.getnframes() / ratio)
+    # atempo ends up to 20 ms off; cutting to the exact length keeps the error from adding up over many lines.
+    ffmpeg("-i", path, "-af", ",".join([*tempo(ratio), f"apad=whole_len={frames}", f"atrim=end_sample={frames}"]), "-c:a", "pcm_s16le", done)
+    done.replace(path)
+    return dict(line, seconds=frames / RATE, speed=line["speed"] * ratio)
 
 
 def make(job, out, base=Path(".")):
@@ -286,9 +305,11 @@ def make(job, out, base=Path(".")):
             line["wav"] = str((out / f"{line['name']}.wav").resolve())
             line["seconds"] = round(finish(files[line["name"]], line["wav"], line, job.get("lufs"), stage), 3)
             line["synthetic"] = line["engine"] != "recording"
-    korean = [x for x in lines if x["synthetic"] and x["lang"] == "ko"]
-    for line, heard in zip(korean, transcribe([x["wav"] for x in korean])):
-        line["heard"] = heard
+        korean = [x for x in lines if x["synthetic"] and x["lang"] == "ko"]
+        for x in korean:  # speech that starts or ends with the file loses its edge syllables in the transcript
+            ffmpeg("-i", x["wav"], "-af", "adelay=300,apad=pad_dur=0.6", stage / f"{x['name']}.heard.wav")
+        for x, heard in zip(korean, transcribe([stage / f"{x['name']}.heard.wav" for x in korean])):
+            x["heard"] = heard
     for line, notes in zip(lines, review(lines)):
         line.setdefault("heard", None)
         line["warnings"] = notes
@@ -310,11 +331,11 @@ def self_test():
     assert [x["speed"] for x in resolve({"speed": 1.3, "voices": {"p": person, "q": dict(person, speed=1.1)}, "voice": {"speed": 1.2},
                                          "lines": [dict(ok, who="p"), dict(ok, who="q"), ok]})] == [1.0, 1.1, 1.2]
     assert pronounce({"text": "3개, 13.3, 3.5, 3"}, {"3": "삼"}) == "삼개, 13.3, 3.5, 삼"
-    words = {"API": "에이피아이", "API 키": "에이피아이 열쇠"}
-    assert pronounce({"text": "API가 API 키를, RAPID"}, words) == "에이피아이가 에이피아이 열쇠를, RAPID"
+    words = {"API": "에이피아이", "API v2": "에이피아이 이 판", "Caf": "x"}
+    assert pronounce({"text": "API가 API v2를, RAPID Café"}, words) == "에이피아이가 에이피아이 이 판를, RAPID Café"
     assert pronounce({"text": "API", "read": "그대로"}, words) == "그대로"
     for change, line in (({}, {"who": "b"}), ({}, {"who": ["a"]}), ({}, {"tone": ["phone"]}), ({}, {"read": "..."}), ({"lang": "xx"}, {}), ({"lang": []}, {}),
-                         ({"readings": {"이": "둘"}}, {}), ({"readings": {"x": "..."}}, {}), ({"voice": {"engine": "say", "voice": 3}}, {}), ({}, {"text": "..."}), ({}, {"text": 10}),
+                         ({"readings": {"이": "둘"}}, {}), ({"readings": {"3개": "세 개"}}, {}), ({}, {"name": 1}), ({"readings": {"x": "..."}}, {}), ({"voice": {"engine": "say", "voice": 3}}, {}), ({}, {"text": "..."}), ({}, {"text": 10}),
                          ({}, {"reed": "x"}), ({}, {"speed": 3}), ({}, {"speed": "1"}), ({}, {"tone": "radio"}), ({}, {"take": 0}),
                          ({}, {"name": "../a"}), ({"gaps": 3}, {}), ({"voice": "../F2"}, {}), ({"voices": {"a": "F2"}}, {}),
                          ({"voice": {"engine": "recording"}}, {}), ({"voice": {"engine": "x"}}, {}), ({"readings": {"a": 1}}, {}),
@@ -331,6 +352,8 @@ def self_test():
     assert review([even] * 3) == [[], [], []]
     assert "느리게" in review([even, even, even, dict(even, seconds=3.0)])[3][0]
     assert "받아쓰면" in review([dict(even, heard="가나다라")])[0][0] and review([dict(even, heard="가나다라 마바사아자차.")]) == [[]]
+    late = dict(even, said="아직 지원하지 않습니다", text="아직 지원하지 않습니다")
+    assert "안 들린 말: 아직" in review([dict(late, heard="지원하지 않습니다")])[0][0] and review([dict(late, heard="아직 지언하지 않습니다")]) == [[]]
     assert review([dict(even, said="밤 열 시까지입니다", text="밤 10시까지입니다", heard="밤 10시까지입니다.")]) == [[]]
     assert "그대로" in review([dict(even, said="3개")])[0][0] and "범위" in review([dict(even, speed=1.8)])[0][0]
     if not shutil.which("ffmpeg"):
@@ -349,6 +372,9 @@ def self_test():
         fast = make(dict(person, lufs=-18), tmp / "two", tmp)[0]
         assert abs(fast["seconds"] - 1.6) < .15, fast
         assert abs(levels(Path(fast["wav"]))[1][0] + 18) < 1, "lufs must be matched"
+        for ratio in (.45, 1.37):
+            assert abs(stretch(dict(fast), ratio)["seconds"] - fast["seconds"] / ratio) < .001
+            fast = make(dict(person, lufs=-18), tmp / "two", tmp)[0]
         (tmp / "rec/a.m4a").write_bytes(b"old take")
         for name, expect in (("a", "여러 개"), ("c", "없습니다")):
             try:

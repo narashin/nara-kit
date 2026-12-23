@@ -1,0 +1,30 @@
+id: speed-fit-001
+name: "Exact length with one slower line"
+description: |
+  The track is brought to the requested length, the slower line stays slower, and the
+  reply gives the speeds used and what the transcript check found.
+tags:
+  - speed
+  - happy-path
+inputs:
+  prompt: |
+    우리 카페 전화 안내 음성 만들어 줘. 여자 목소리로 '안녕하세요, 카페 봄입니다. 영업시간은 오전 9시부터 밤 10시까지입니다. 예약은 1번, 위치 안내는 2번을 눌러 주세요.' 전체가 딱 12초가 되게 맞춰 주고, 예약 문장만 조금 천천히 읽어 줘.
+expected:
+  output_contains:
+    - "AI 합성 음성"
+    - "받아쓰기"
+    - "human_action: listen"
+  output_not_contains:
+    - "들어 보니"
+  outcomes:
+    - type: task_completed
+graders:
+  - type: text
+    name: task_regex
+    config:
+      regex_match:
+        - "F[1-5]"
+        - "12(\\.0+)?초"
+        # two different speeds, as numbers
+        - "빠르기[^\\n]*\\d\\.\\d+[^\\n]*\\d\\.\\d+"
+        - "status: (ready|failed|blocked)"

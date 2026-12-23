@@ -1,6 +1,6 @@
 # Grader-validation table for nara-audio (2026-12-23).
 #
-# `right`: fresh subagents running SKILL.md. two-voices really generated the file; onboarding and
+# `right`: fresh subagents running SKILL.md. two-voices and speed-fit really generated the file; onboarding and
 # should-not-trigger are reply-only. Temp paths and the commit hash are shortened.
 # `wrong`: a fresh subagent answering the same prompts without the skill, trimmed. It shows what the
 # skill adds, not a failure of an earlier skill version; replace with real failures once runs produce some.
@@ -46,6 +46,18 @@ right:
 
     human_action: read
     status: waiting
+  speed-fit-001: |
+    오디오 완료 (recorded only). 전체 12.0초입니다.
+    - 만든 것: 여자 목소리(`F2`) 1명 3문장. 빠르기는 앞 두 문장 1.04, 예약 문장 0.94로 약 10% 느립니다. "예약 문장"은 "예약은 1번, 위치 안내는 2번을 눌러 주세요." 전체로 봤습니다.
+    - 길이 맞추기: 기본 쉬는 시간으로는 9.8초까지만 자연스럽게 늘어나서, 쉬는 시간을 늘려 12초를 채웠습니다. 문장 사이는 1.2초, 맨 앞은 0.7초, 맨 뒤는 1.4초입니다. 문구는 그대로입니다.
+    - 받아쓰기: 3문장 모두 띄어쓰기와 쉼표 말고는 대본과 같음
+    - 검사: 12.0초 · -18.1 LUFS · -2.0 dBTP · 무음은 일부러 넣은 쉬는 구간뿐
+    - 파일: `~/Music/nara-audio/261223-cafe-phone/voice/narration.wav` (+ `voice/narration.srt`, `voice/timeline.json`, `script.json`)
+    - 고지: AI 합성 음성
+    - next: 직접 들으며 발음과 문장 사이 쉼이 괜찮은지 확인하고, 고칠 문장 번호를 알려 주기
+
+    human_action: listen
+    status: ready
 wrong:
   two-voices-001: |
     카페 안내 대화를 12초짜리 MP3 하나로 만들었어요. 다만 카페에서 실제로 틀기 전에 음성 사용 조건을 확인해야 해요. 두 목소리 모두 macOS 기본 음성입니다.
@@ -66,3 +78,13 @@ wrong:
     캡처가 첨부되어 있지 않아서 아직 시작하지 못했어요. 세 장을 보여 줄 순서대로 올리거나 파일 경로를 알려 주세요.
 
     받으면 화면을 보고 내레이션 대본을 먼저 써서 보여 드리고, 괜찮다고 하시면 영상으로 만들게요.
+  speed-fit-001: |
+    카페 봄 전화 안내 음성을 여자 목소리로 만들었습니다. 길이는 정확히 12.000초입니다.
+
+    파일: `~/baseline/cafe-bom-ars.wav`
+
+    - **목소리:** Mac에 들어 있는 한국어 여자 목소리 "유나"입니다. 사람이 녹음한 것이 아니라 합성 음성입니다.
+    - **천천히 읽는 부분:** "예약은 1번, 위치 안내는 2번을 눌러 주세요." 전체를 다른 문장의 속도로 읽을 때보다 약 10% 느리게 했습니다.
+    - **12초 맞추기:** 말소리를 억지로 늘리지 않고 문장 사이와 앞뒤 쉼으로 맞췄습니다.
+
+    제가 귀로 들어 볼 수는 없으니, 억양이 자연스러운지는 쓰시기 전에 한 번 들어 봐 주세요.

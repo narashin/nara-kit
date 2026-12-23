@@ -79,7 +79,8 @@ def fit(spoken, pauses, target):
     slow, fast = .3, 3.0
     longest, shortest = length(slow), length(fast)
     if not shortest <= target <= longest:
-        advice = "문장을 더하거나 쉬는 시간(gap_s, lead_s, tail_s)을 늘리세요" if target > longest else "문장이나 쉬는 시간을 줄이세요"
+        advice = (f"쉬는 시간(gap_s, lead_s, tail_s)을 모두 합쳐 {target - longest:.1f}초 넘게 늘리세요" if target > longest
+                  else f"문장이나 쉬는 시간을 {shortest - target:.1f}초 넘게 줄이세요")
         raise ValueError(f"{target:g}초에 맞출 수 없습니다. 자연스러운 빠르기({NATURAL[0]}~{NATURAL[1]})로 되는 길이는 "
                          f"{math.ceil(shortest * 10) / 10:.1f}~{math.floor(longest * 10) / 10:.1f}초입니다. {advice}")
     for _ in range(40):
@@ -104,6 +105,8 @@ def narrate(script, out, base):
         if "fit_s" in script:
             pauses = lead + tail + sum(line.get("gap_s", gap) for line in lines[:-1])
             spoken = [voice.stretch(x, r) for x, r in zip(spoken, fit(spoken, pauses, script["fit_s"]))]
+            for x, notes in zip(spoken, voice.review(spoken)):
+                x["warnings"] = notes
         times = schedule([x["seconds"] for x in spoken], lines, lead, gap)
         if "fit_s" in script:  # only the rounding of a few milliseconds is left
             tail = max(0, script["fit_s"] - times[-1][1])
