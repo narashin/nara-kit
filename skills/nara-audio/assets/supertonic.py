@@ -54,6 +54,8 @@ FILES = {
 }
 VOICES = sorted(Path(f).stem for f in FILES if f.startswith("voice_styles/"))
 RATE = 44100
+LANGS = ("en", "ko", "ja", "ar", "bg", "cs", "da", "de", "el", "es", "et", "fi", "fr", "hi", "hr", "hu", "id", "it", "lt", "lv",
+         "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "tr", "uk", "vi", "na")
 STEPS = 8
 
 
@@ -203,9 +205,15 @@ def synth(batch_path, out_dir):
         for chunk in helper.chunk_text(item["text"], max_len=120 if lang in ("ko", "ja") else 300):
             # The model starts from random noise; seeding by the text makes a line sound and last the same on every run,
             # so re-narrating after one edited line leaves the other lines' timing untouched.
-            np.random.seed(seed(chunk, voice, speed, lang, take))
-            audio, duration = model.batch([chunk], [lang], styles[voice], total_step=STEPS, speed=speed)
-            samples = np.asarray(audio, dtype=np.float32)
+            # Now and then a very short line ("네.") comes out silent; another seed speaks it.
+            for attempt in range(6):
+                np.random.seed(seed(chunk, voice, speed, lang, take + 100 * attempt))
+                audio, duration = model.batch([chunk], [lang], styles[voice], total_step=STEPS, speed=speed)
+                samples = np.asarray(audio, dtype=np.float32)
+                if (np.abs(samples) > 0.01).any():
+                    break
+            else:
+                raise ValueError(f"silent audio for {item['name']}: {chunk}")
             frames = int(float(np.asarray(duration).reshape(-1)[0]) * RATE)
             if samples.ndim != 2 or not 0 < frames <= samples.shape[1] or not np.isfinite(samples).all():
                 raise ValueError(f"bad audio for {item['name']}")

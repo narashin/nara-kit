@@ -75,6 +75,21 @@ def speaker(script, line):
     return raw if isinstance(raw, dict) else {"voice": raw}
 
 
+def field_problems(script):
+    """Wrong types in the voice fields, reported before anything computes with them."""
+    voices = script.get("voices", {})
+    if not isinstance(voices, dict):
+        return ["voices는 {이름: 화자} 객체여야 합니다"]
+    found = ["말 속도는 voice 안에 적습니다: \"voice\": {\"speed\": 1.2}"] if "speed" in script else []
+    lines = [(f"{sc.get('id')} {n}번째 줄", l) for sc in script.get("scenes") or [] for n, l in enumerate(sc.get("lines", []), 1)]
+    for where, spec in [*((f"voices {k}", v) for k, v in voices.items() if isinstance(v, dict)), *lines]:
+        if "speed" in spec and (type(spec["speed"]) not in (int, float) or not spec["speed"] > 0):
+            found.append(f"{where}: speed는 0보다 큰 숫자여야 합니다: {spec['speed']!r}")
+        if "who" in spec and (not isinstance(spec["who"], str) or spec["who"] not in voices):
+            found.append(f"{where}: who \"{spec['who']}\"가 voices에 없습니다")
+    return found
+
+
 def line_speed(script, line):
     voice = script.get("voice", {})
     for spec in (line, speaker(script, line), voice if isinstance(voice, dict) else {}):
@@ -112,7 +127,9 @@ def scene_padding(script, count):
 
 def shape(script):
     """Script shape problems found without synthesis: length target, beats per scene, caption = spoken."""
-    problems = []
+    problems = field_problems(script)
+    if problems:
+        return problems
     scenes = script.get("scenes") or []
     target = script.get("target_seconds")
     if not isinstance(target, (int, float)) or isinstance(target, bool) or target <= 0:
@@ -136,10 +153,6 @@ def shape(script):
                 if why:
                     problems.append(f"{sc.get('id')} {n}번째 줄: {why}. 화면 원문은 읽는 문장 그대로이고, "
                                     "숫자·단위·영문만 원래 표기로 둡니다")
-    for sc in scenes:
-        for n, line in enumerate(sc.get("lines", []), 1):
-            if line.get("who") is not None and line["who"] not in (script.get("voices") or {}):
-                problems.append(f"{sc.get('id')} {n}번째 줄: who \"{line['who']}\"가 voices에 없습니다")
     if target and all(speaker(script, l).get("engine") != "recording" for sc in scenes for l in sc.get("lines", [])):
         guess = sum(max(1.0, scene_padding(script, len(sc.get("lines", []))) + sum(
             len(re.sub(r"\s", "", l.get("spoken") or l.get("caption") or ""))
@@ -200,6 +213,14 @@ def plan(script, out_dir):
     out_dir = Path(out_dir).resolve()
     (out_dir / "lines").mkdir(parents=True, exist_ok=True)
     job = {k: script[k] for k in ("voice", "voices", "readings") if script.get(k)}
+    if isinstance(job.get("voice"), dict):
+        # Scripts from before nara-audio: other keys were ignored, and speed did nothing to a recording or `say`.
+        kept = {k: v for k, v in job["voice"].items() if k in ("engine", "voice", "speed", "tone", "lang", "dir")}
+        if "speed" in kept:
+            kept["speed"] = float(kept["speed"])
+        if kept.get("engine", "supertonic") != "supertonic":
+            kept.pop("speed", None)
+        job["voice"] = kept
     if "voices" in job:
         job |= {"voice": job.get("voice", "F2"), "lufs": SPEAKER_LUFS}
     job["lines"] = [{"name": f"{sc['id']}-{n}", "text": line["caption"], **({"read": line["spoken"]} if line.get("spoken") else {}),
@@ -271,6 +292,7 @@ def self_test():
                               "lines": [{"caption": "250ms", "spoken": "이백오십 밀리초"},
                                         {"caption": "둘", "direction": "숫자가 크게 튄다"}]},
                              {"id": "end", "lines": [{"caption": "끝"}]}]}
+        script["voice"] |= {"speed": 1.2, "note": "예전 대본의 메모"}  # neither may change a recording
         os.chdir(tmp)  # a relative out-dir must still give the assembler an absolute narration path
         r = plan(script, "out")
         os.chdir(cwd)
@@ -384,6 +406,9 @@ def self_test():
         fast = {"voices": {"a": {"speed": 2.0}}, "voice": {"speed": 1.2}}
         assert [line_speed(fast, x) for x in ({"who": "a", "speed": 0.9}, {"who": "a"}, {})] == [0.9, 2.0, 1.2]
         assert line_speed({"voice": "M2"}, {}) == SPEED
+        for bad in ({"voices": ["F2"]}, {"speed": 1.5}, {"voices": {"a": {"speed": None}}}, {"scenes": [{"id": "a", "lines": [dict(beat, speed=0)]}]},
+                    {"scenes": [{"id": "a", "lines": [dict(beat, who=["a"])]}]}):
+            assert shape(dict(good, **bad)), bad
         assert any("voices에 없습니다" in p for p in shape(dict(good, scenes=[{"id": "a", "lines": [beat, dict(close, who="b")]}])))
         measured = {"total": 10.0, "scenes": [{"id": "a", "lines": [{"seconds": 2.0, "caption": "짧다", "engine": "supertonic"},
                                                                    {"seconds": 5.2, "caption": "길다", "engine": "supertonic"}]}]}
@@ -399,6 +424,7 @@ def self_test():
 
 
 def main(argv):
+    sys.stdout.reconfigure(encoding="utf-8")
     if argv[1:] == ["--self-test"]:
         self_test()
         return 0

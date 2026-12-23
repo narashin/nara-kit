@@ -7,12 +7,17 @@ Usage: voice.py <job.json | - for stdin> --out <dir> | --self-test
  "lines": [{"name": "intro-1", "who": "질문", "text": "3.2GB면 충분해?", "read": "삼 점 이 기가면 충분해?"}]}
 voice, and each entry of voices, is a speaker name (F1-F5, M1-M5) or {"engine", "voice", "speed", "tone", "lang", "dir"}.
   engine: supertonic (default) | say (macOS) | recording (a person's files: <dir>/<line name>.wav|m4a|mp3|aiff|flac)
-Relative dirs start at the job file, or at the working folder for stdin. A line may set speed, tone, take. Speed: the line, then its speaker, then voice, then the job, then 1.05 (say, recording: 1).
+Relative dirs start at the job file, or at the working folder for stdin. A line may set speed, tone, take. Speed: the line, then its speaker, then voice, then the job, then 1.05.
+A recording or say changes speed only when its own line or speaker entry says so.
 take 2, 3... reads the same line differently. tone: phone | pa. lufs also trims the ends and matches loudness across lines.
-Writes <dir>/<name>.wav (48 kHz mono) and prints JSON: name, wav, seconds, engine, voice, speed, synthetic, warnings.
+Writes <dir>/<name>.wav (48 kHz mono) and prints JSON: name, wav, seconds, engine, voice, speed, synthetic, heard, warnings.
+heard is what this Mac's own speech recognition made of the line (Korean, macOS 26 with Xcode tools; otherwise null).
 Exit: 0 ok, 1 bad input or failed synthesis, 2 bad arguments, 3 something is not installed.
 """
+import difflib
+import hashlib
 import json
+import platform
 import re
 import shutil
 import statistics
@@ -24,12 +29,15 @@ from pathlib import Path
 
 import supertonic
 from measure_audio import HOP, levels
-from supertonic import Missing, VOICES
+from supertonic import LANGS, Missing, VOICES
 
 RATE = 48_000
 QUIET_DB = 40  # below the loudest hop of the line; quieter ends are trimmed
 SPEED_MIN, SPEED_MAX = 0.7, 2.0
-NATURAL = (0.9, 1.5)  # the range Supertonic's own guide recommends (py/README.md at the pinned revision)
+NATURAL = (0.9, 1.5)
+# Above this the model drops words. Korean, 10 lines x 3 voices x 2 takes, transcribed (2026-12-23): lines lost or cut were
+# 0/60 at 0.95 and 1.05, 1/60 at 1.15, 8/60 at 1.3, 40/60 at 1.5. Faster speech is this take shortened with its pitch kept.
+MODEL_MAX = 1.15
 ENGINES = ("supertonic", "say", "recording")
 TONES = {"phone": "highpass=f=300,highpass=f=300,lowpass=f=3400,lowpass=f=3400,acompressor=threshold=-24dB:ratio=4",
          "pa": "highpass=f=350,lowpass=f=5500,aecho=0.8:0.6:90|180:0.25|0.12"}
@@ -59,21 +67,24 @@ def speaker(raw, name):
         raise ValueError(f"{name}: engine은 {', '.join(ENGINES)} 중 하나입니다: {spec['engine']!r}")
     if spec["engine"] == "supertonic" and spec.setdefault("voice", "F2") not in VOICES:
         raise ValueError(f"{name}: 없는 화자 {spec['voice']!r} (쓸 수 있는 것: {', '.join(VOICES)})")
-    if spec["engine"] == "say":
-        spec.setdefault("voice", "Yuna")
+    if spec["engine"] == "say" and not isinstance(spec.setdefault("voice", "Yuna"), str):
+        raise ValueError(f"{name}: voice는 macOS 음성 이름이어야 합니다: {spec['voice']!r}")
     if spec["engine"] == "recording" and not isinstance(spec.get("dir"), str):
         raise ValueError(f"{name}: recording에는 녹음 폴더 dir이 필요합니다")
     return spec
 
 
 def pronounce(line, readings):
-    """What the voice says: read as given, otherwise text with the reading list applied to whole words."""
+    """What the voice says: read as given, otherwise text with the reading list applied.
+
+    A key matches whole Latin words and numbers ("API" in "API가", not in "RAPID"; "3" not in "13.3").
+    """
     if line.get("read"):
         return line["read"]
     if not readings:
         return line["text"]
     keys = "|".join(re.escape(k) for k in sorted(readings, key=len, reverse=True))
-    return re.sub(rf"(?<![A-Za-z0-9])(?:{keys})(?![A-Za-z0-9])", lambda m: readings[m[0]], line["text"])
+    return re.sub(rf"(?<![A-Za-z0-9])(?<!\d[.,])(?:{keys})(?![A-Za-z0-9])(?![.,]\d)", lambda m: readings[m[0]], line["text"])
 
 
 def resolve(job):
@@ -86,6 +97,10 @@ def resolve(job):
     readings = job.get("readings", {})
     if not isinstance(readings, dict) or not all(k and isinstance(v, str) and v.strip() for k, v in readings.items()):
         raise ValueError("readings는 {원래 표기: 읽는 말} 객체여야 합니다")
+    # A Hangul word cannot be told from the inside of a longer one ("이" in "종이"), so it is refused rather than guessed.
+    plain = [k for k in readings if not re.search(r"[A-Za-z0-9]", k)]
+    if plain:
+        raise ValueError(f"readings에는 영문이나 숫자가 든 낱말만 적습니다. 한글은 그 줄의 read에 적으세요: {', '.join(plain)}")
     if "lufs" in job:
         number(job, "lufs", -18, -40, -5)
     if not isinstance(job.get("lines"), list) or not job["lines"]:
@@ -98,28 +113,34 @@ def resolve(job):
         if not re.fullmatch(r"[A-Za-z0-9_-]+", str(name)) or name.casefold() in names:
             raise ValueError(f"{n}번 줄: name은 겹치지 않는 영문·숫자·_·-입니다: {name!r}")
         names.add(name.casefold())
-        if who is not None and who not in cast:
+        if who is not None and (not isinstance(who, str) or who not in cast):
             raise ValueError(f"{n}번 줄: who가 voices에 없습니다: {who}")
         if who is None and cast and "voice" not in job:
             raise ValueError(f"{n}번 줄: who가 없습니다 (voices: {', '.join(cast)})")
         for key in ("text", "read"):
-            said = line.get(key, line.get("text"))
-            if not isinstance(said, str) or len(said.splitlines()) != 1 or not any(c.isalnum() for c in said):
-                raise ValueError(f"{n}번 줄: {key}는 읽을 글자가 있는 한 줄이어야 합니다")
+            if not isinstance(line.get(key, ""), str):
+                raise ValueError(f"{n}번 줄: {key}는 문장이어야 합니다: {line[key]!r}")
+        said = pronounce(line, readings) if "text" in line else ""
+        if not any(c.isalnum() for c in said):
+            raise ValueError(f"{n}번 줄: 읽을 글자가 없습니다")
         spec = cast[who] if who is not None else base
         natural = 1.05 if spec["engine"] == "supertonic" else 1.0
-        inherited = [s["speed"] for s in (line, spec, base, job) if "speed" in s]
+        given = (line, spec, base, job) if spec["engine"] == "supertonic" else (line, spec)
+        inherited = [s["speed"] for s in given if "speed" in s]
         speed = number({"speed": (inherited or [natural])[0]}, "speed", natural, SPEED_MIN, SPEED_MAX)
         tone, take = line.get("tone", spec.get("tone")), line.get("take", 1)
-        if tone is not None and tone not in TONES:
+        lang = spec.get("lang", base.get("lang", job.get("lang", "ko")))
+        if lang not in LANGS:
+            raise ValueError(f"{n}번 줄: 없는 언어 {lang!r} (쓸 수 있는 것: {', '.join(LANGS)})")
+        if tone is not None and tone not in list(TONES):
             raise ValueError(f"{n}번 줄: tone은 {', '.join(TONES)} 중 하나입니다: {tone!r}")
         if type(take) is not int or not 1 <= take <= 99:
             raise ValueError(f"{n}번 줄: take는 1에서 99 사이 정수입니다: {take!r}")
         if take > 1 and spec["engine"] != "supertonic":
             raise ValueError(f"{n}번 줄: take는 supertonic에서만 됩니다")
-        done.append({"name": name, "who": who, "text": line["text"], "said": pronounce(line, readings), "engine": spec["engine"],
-                     "voice": spec.get("voice"), "speed": round(speed, 3), "tone": tone, "take": take,
-                     "lang": spec.get("lang", base.get("lang", job.get("lang", "ko"))), "dir": spec.get("dir")})
+        done.append({"name": name, "who": who, "text": line["text"], "said": said, "engine": spec["engine"],
+                     "voice": spec.get("voice"), "speed": speed, "tone": tone, "take": take,
+                     "lang": lang, "dir": spec.get("dir")})
     return done
 
 
@@ -164,8 +185,9 @@ def edges(db):
 
 def finish(source, dst, line, lufs, stage):
     """Tempo and tone, then (with lufs) trimmed ends and matched loudness, peaks held at -2 dB."""
-    # Supertonic already spoke at its speed; other sources are stretched here with their pitch kept.
-    chain = [f"atempo={line['speed']}"] if line["engine"] != "supertonic" and line["speed"] != 1 else []
+    # Supertonic already spoke at up to MODEL_MAX; the rest, and other sources, are stretched here with their pitch kept.
+    ratio = line["speed"] / (min(line["speed"], MODEL_MAX) if line["engine"] == "supertonic" else 1)
+    chain = [f"atempo={ratio:.6f}"] if ratio != 1 else []
     chain += [TONES[line["tone"]]] if line["tone"] else []
     if lufs is not None:
         shaped = stage / f"{line['name']}.shaped.wav"
@@ -182,12 +204,42 @@ def finish(source, dst, line, lufs, stage):
         return w.getnframes() / RATE
 
 
+def letters(text):
+    return re.sub(r"[^가-힣a-z0-9]", "", text.lower())
+
+
+def transcribe(paths):
+    """What this Mac hears in each file, or None for all of them when it cannot listen. Optional, so it never fails a run."""
+    if platform.system() != "Darwin" or int(platform.mac_ver()[0].split(".")[0] or 0) < 26 or not paths:
+        return [None] * len(paths)
+    source = Path(__file__).resolve().with_name("transcribe.swift")
+    tool = Path.home() / ".cache/nara-audio" / f"transcribe-{hashlib.sha256(source.read_bytes()).hexdigest()[:12]}"
+    try:
+        if not tool.is_file():
+            subprocess.run(["xcode-select", "-p"], check=True, capture_output=True)  # swiftc alone would pop up an install dialog
+            tool.parent.mkdir(parents=True, exist_ok=True)
+            with tempfile.TemporaryDirectory(dir=tool.parent) as tmp:
+                subprocess.run(["swiftc", "-parse-as-library", "-O", str(source), "-o", f"{tmp}/tool"], check=True,
+                               capture_output=True, timeout=180)
+                Path(f"{tmp}/tool").replace(tool)
+        done = subprocess.run([str(tool), *map(str, paths)], check=True, capture_output=True, encoding="utf-8", timeout=60 + 5 * len(paths))
+    except (OSError, subprocess.SubprocessError):
+        return [None] * len(paths)
+    heard = done.stdout.split("\n")[:-1]
+    return heard if len(heard) == len(paths) else [None] * len(paths)
+
+
 def review(lines):
     """Things a person should listen for. The agent cannot hear, so a line that ran oddly long or short is the best hint."""
     notes, pace = [[] for _ in lines], {}
     for i, line in enumerate(lines):
         if line["engine"] == "recording":
             continue
+        if line.get("heard") is not None:
+            heard = letters(line["heard"])
+            match = max(difflib.SequenceMatcher(None, letters(line[k]), heard, autojunk=False).ratio() for k in ("said", "text"))
+            if match < .8:
+                notes[i].append(f"받아쓰면 \"{line['heard']}\". 빠지거나 다르게 읽힌 말이 있는지 듣고, 이상하면 take를 바꾸기")
         if not NATURAL[0] <= line["speed"] <= NATURAL[1]:
             notes[i].append(f"빠르기 {line['speed']}은 자연스러운 범위({NATURAL[0]}~{NATURAL[1]}) 밖")
         raw = re.findall(r"[A-Za-z0-9]+", line["said"]) if line["lang"] == "ko" else []
@@ -204,6 +256,16 @@ def review(lines):
     return notes
 
 
+def stretch(line, ratio):
+    """Shorten a finished line by ratio with its pitch kept: or lengthen it, for ratio below 1."""
+    path = Path(line["wav"])
+    done = path.with_suffix(".stretched.wav")
+    ffmpeg("-i", path, "-af", f"atempo={ratio:.6f}", "-c:a", "pcm_s16le", done)
+    done.replace(path)
+    with wave.open(str(path)) as w:
+        return dict(line, seconds=round(w.getnframes() / RATE, 3), speed=line["speed"] * ratio)
+
+
 def make(job, out, base=Path(".")):
     lines, out = resolve(job), Path(out)
     files = {line["name"]: recorded(line, base) for line in lines if line["engine"] == "recording"}
@@ -212,7 +274,8 @@ def make(job, out, base=Path(".")):
         stage = Path(tmp)
         neural = [line for line in lines if line["engine"] == "supertonic"]
         if neural:
-            supertonic.run_synth([{"name": x["name"], "text": x["said"], **{k: x[k] for k in ("voice", "speed", "lang", "take")}}
+            supertonic.run_synth([{"name": x["name"], "text": x["said"], "speed": min(x["speed"], MODEL_MAX),
+                                    **{k: x[k] for k in ("voice", "lang", "take")}}
                                   for x in neural], stage)
             files.update({x["name"]: stage / f"{x['name']}.wav" for x in neural})
         spoken = [line for line in lines if line["engine"] == "say"]
@@ -223,7 +286,11 @@ def make(job, out, base=Path(".")):
             line["wav"] = str((out / f"{line['name']}.wav").resolve())
             line["seconds"] = round(finish(files[line["name"]], line["wav"], line, job.get("lufs"), stage), 3)
             line["synthetic"] = line["engine"] != "recording"
+    korean = [x for x in lines if x["synthetic"] and x["lang"] == "ko"]
+    for line, heard in zip(korean, transcribe([x["wav"] for x in korean])):
+        line["heard"] = heard
     for line, notes in zip(lines, review(lines)):
+        line.setdefault("heard", None)
         line["warnings"] = notes
         del line["dir"]
     return lines
@@ -239,11 +306,15 @@ def self_test():
     assert [x["speed"] for x in resolve(job)] == [1.4, 1.2, 1.1, 1.1]
     assert [x["voice"] for x in resolve(job)] == ["M2", "M2", "F1", "F2"]
     assert resolve({"speed": 1.3, "lines": [ok]})[0]["speed"] == 1.3
-    assert resolve({"voice": {"engine": "say"}, "lines": [ok]})[0]["speed"] == 1.0
+    person = {"engine": "recording", "dir": "r"}
+    assert [x["speed"] for x in resolve({"speed": 1.3, "voices": {"p": person, "q": dict(person, speed=1.1)}, "voice": {"speed": 1.2},
+                                         "lines": [dict(ok, who="p"), dict(ok, who="q"), ok]})] == [1.0, 1.1, 1.2]
+    assert pronounce({"text": "3개, 13.3, 3.5, 3"}, {"3": "삼"}) == "삼개, 13.3, 3.5, 삼"
     words = {"API": "에이피아이", "API 키": "에이피아이 열쇠"}
     assert pronounce({"text": "API가 API 키를, RAPID"}, words) == "에이피아이가 에이피아이 열쇠를, RAPID"
     assert pronounce({"text": "API", "read": "그대로"}, words) == "그대로"
-    for change, line in (({}, {"who": "b"}), ({}, {"text": "x\ny"}), ({}, {"read": "  "}), ({}, {"text": "..."}), ({}, {"text": 10}),
+    for change, line in (({}, {"who": "b"}), ({}, {"who": ["a"]}), ({}, {"tone": ["phone"]}), ({}, {"read": "..."}), ({"lang": "xx"}, {}), ({"lang": []}, {}),
+                         ({"readings": {"이": "둘"}}, {}), ({"readings": {"x": "..."}}, {}), ({"voice": {"engine": "say", "voice": 3}}, {}), ({}, {"text": "..."}), ({}, {"text": 10}),
                          ({}, {"reed": "x"}), ({}, {"speed": 3}), ({}, {"speed": "1"}), ({}, {"tone": "radio"}), ({}, {"take": 0}),
                          ({}, {"name": "../a"}), ({"gaps": 3}, {}), ({"voice": "../F2"}, {}), ({"voices": {"a": "F2"}}, {}),
                          ({"voice": {"engine": "recording"}}, {}), ({"voice": {"engine": "x"}}, {}), ({"readings": {"a": 1}}, {}),
@@ -256,9 +327,11 @@ def self_test():
         except ValueError:
             continue
         raise AssertionError(bad)
-    even = {"engine": "supertonic", "speed": 1.0, "lang": "ko", "said": "가나다라마바사아자차", "seconds": 1.5}
+    even = {"engine": "supertonic", "speed": 1.0, "lang": "ko", "said": "가나다라마바사아자차", "text": "가나다라마바사아자차", "seconds": 1.5}
     assert review([even] * 3) == [[], [], []]
     assert "느리게" in review([even, even, even, dict(even, seconds=3.0)])[3][0]
+    assert "받아쓰면" in review([dict(even, heard="가나다라")])[0][0] and review([dict(even, heard="가나다라 마바사아자차.")]) == [[]]
+    assert review([dict(even, said="밤 열 시까지입니다", text="밤 10시까지입니다", heard="밤 10시까지입니다.")]) == [[]]
     assert "그대로" in review([dict(even, said="3개")])[0][0] and "범위" in review([dict(even, speed=1.8)])[0][0]
     if not shutil.which("ffmpeg"):
         return print("ok (sound skipped: no ffmpeg)")
@@ -302,6 +375,7 @@ def main(argv):
     if len(argv) != 4 or argv[2] != "--out":
         print(__doc__, file=sys.stderr)
         return 2
+    sys.stdout.reconfigure(encoding="utf-8")  # the caller reads UTF-8 whatever the locale
     try:
         path = None if argv[1] == "-" else Path(argv[1]).resolve()
         job = json.loads(path.read_text(encoding="utf-8") if path else sys.stdin.buffer.read().decode())
