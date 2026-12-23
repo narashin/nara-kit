@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check what nara-audio needs for the chosen jobs, and say who installs what is missing.
 
-Usage: preflight.py [voice] [music] [vocal] [sfx] [mix] [--voices F2,M2] [--json] | --self-test
+Usage: preflight.py [voice] [music] [vocal] [sfx] [mix] [--json] | --self-test
 Exit: 0 all ready, 3 something missing, 2 bad arguments.
 """
 import json
@@ -13,14 +13,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-VOICES = [s + str(n) for s in "FM" for n in range(1, 6)]
+import supertonic
+
 JOBS = ("voice", "music", "vocal", "sfx", "mix")
 UV_HOME = Path.home() / ".cache/nara-audio/uv"
 UV_BIN = UV_HOME / "bin"
 COMMIT = "56d5c9ca30be31c130d0181c4f1b1af39633425a"  # the tiger-audio revision this skill was run against
 VERSION = (0, 0, 4)
 PYTHON = "3.12.13"  # tiger-audio's music and sfx runtimes pin this exact build
-NARA_VIDEO_VOICE = Path.home() / ".cache/nara-video/supertonic3/snapshots"
 
 
 def env():
@@ -44,15 +44,17 @@ def version(text):
     return tuple(map(int, found.groups())) if found else (0, 0, 0)
 
 
-def engines(state, jobs, voices):
-    """Rows for the engines the jobs use, from `tiger-audio doctor --json`."""
+def voice():
+    state = supertonic.status()
+    if state != "ready" and not shutil.which("uv") and sys.version_info < (3, 10):
+        return item("uv (음성 설치용)", False, "human", "brew install uv", note="Python 3.10 이상이나 uv가 있어야 음성을 설치할 수 있다")
+    return item("음성 Supertonic 3", state == "ready", "agent", f"python3 {Path(supertonic.__file__).resolve()} --install",
+                "약 530MB", f"현재 상태: {state}. 화자 열 명이 함께 들어 있다")
+
+
+def engines(state, jobs):
+    """Rows for the tiger-audio engines the jobs use, from `tiger-audio doctor --json`."""
     rows, first = [], "첫 생성 때 스스로 받는다"
-    if "voice" in jobs:
-        e = state.get("supertonic", {})
-        absent = [v for v in voices if v not in e.get("voices", [])]
-        reuse = sorted(NARA_VIDEO_VOICE.glob("*/voice_styles"))
-        note = f"nara-video 모델 재사용: TIGER_AUDIO_MODEL_SOURCE={reuse[0].parent}" if absent and reuse else ""
-        rows.append(item(f"음성 Supertonic 3 ({', '.join(voices)})", not absent, "agent", first, "약 530MB", note))
     if "sfx" in jobs:
         rows.append(item("효과음 Earshot", state.get("earshot", {}).get("status") == "ready", "agent", first, "약 350MB"))
     for job, key, name in (("music", "instrumental_ready", "음악 ACE-Step 1.5"), ("vocal", "vocal_ready", "노래 ACE-Step 1.5")):
@@ -61,13 +63,15 @@ def engines(state, jobs, voices):
     return rows
 
 
-def check(jobs, voices):
+def check(jobs):
     rows = [item("ffmpeg/ffprobe", bool(shutil.which("ffmpeg") and shutil.which("ffprobe")), "human", "brew install ffmpeg")]
-    if not set(jobs) - {"mix"}:
+    if "voice" in jobs:
+        rows.append(voice())
+    if not set(jobs) - {"mix", "voice"}:
         return rows
     system = (platform.system(), platform.machine())
     if system not in (("Darwin", "arm64"), ("Linux", "x86_64")):
-        return rows + [item("지원하는 컴퓨터", False, "human", note="Apple Silicon Mac이나 Linux x86_64에서만 생성한다. 섞기는 된다")]
+        return rows + [item("지원하는 컴퓨터", False, "human", note="Apple Silicon Mac이나 Linux x86_64에서만 음악·효과음을 만든다. 섞기는 된다")]
     if {"music", "vocal"} & set(jobs):
         tools = run("xcode-select", "-p") if system[0] == "Darwin" else run("cc", "--version")
         rows.append(item("C++ 컴파일러", bool(tools and tools.returncode == 0), "human",
@@ -87,15 +91,15 @@ def check(jobs, voices):
         state = json.loads(doctor.stdout)["engines"] if doctor else {}
     except (ValueError, KeyError):
         state = {}
-    return rows + engines(state, jobs, voices)
+    return rows + engines(state, jobs)
 
 
 def self_test():
-    state = {"supertonic": {"voices": ["F2"]}, "earshot": {"status": "ready"},
+    state = {"earshot": {"status": "ready"},
              "ace-step": {"instrumental_ready": True, "vocal_ready": False}}
-    got = [r["ready"] for r in engines(state, ["voice", "sfx", "music", "vocal"], ["F2", "M2"])]
-    assert got == [False, True, True, False], got
-    assert engines(state, ["voice"], ["F2"])[0]["ready"]
+    got = [r["ready"] for r in engines(state, ["sfx", "music", "vocal"])]
+    assert got == [True, True, False], got
+    assert len(check(["voice", "mix"])) == 2, "voice must not need tiger-audio or its uv"
     assert version("tiger-audio 0.0.10") > VERSION > version("0.0.3") > version("")
     print("ok")
 
@@ -105,19 +109,11 @@ def main(args):
         return self_test()
     if set(args) & {"-h", "--help"}:
         return print(__doc__)
-    as_json, voices = "--json" in args, ["F2"]
-    args = [a for a in args if a != "--json"]
-    if "--voices" in args:
-        i = args.index("--voices")
-        voices = args[i + 1].split(",") if i + 1 < len(args) else []
-        del args[i:i + 2]
-    unknown = [v for v in voices if v not in VOICES]
-    if not voices or unknown or set(args) - set(JOBS):
-        if unknown:
-            print(f"없는 화자: {', '.join(map(repr, unknown))} (쓸 수 있는 것: {', '.join(VOICES)})", file=sys.stderr)
+    as_json, args = "--json" in args, [a for a in args if a != "--json"]
+    if set(args) - set(JOBS):
         print(__doc__, file=sys.stderr)
         return 2
-    rows = check(args or ["voice", "music", "sfx", "mix"], voices)
+    rows = check(args or ["voice", "music", "sfx", "mix"])
     if as_json:
         print(json.dumps(rows, ensure_ascii=False, indent=1))
     else:
@@ -125,7 +121,8 @@ def main(args):
         for r in rows:
             rest = ["", "", "", ""] if r["ready"] else [{"agent": "에이전트", "human": "사람"}[r["who"]], r["command"], r["size"], r["note"]]
             print("| " + " | ".join([r["name"], "준비됨" if r["ready"] else "없음", *rest]) + " |")
-        print(f'\n생성 명령 앞에 붙일 것: PATH="{UV_BIN}:$HOME/.local/bin:$PATH"')
+        if {"music", "vocal", "sfx"} & set(args or JOBS):
+            print(f'\ntiger-audio 명령 앞에 붙일 것: PATH="{UV_BIN}:$HOME/.local/bin:$PATH"')
     return 0 if all(r["ready"] for r in rows) else 3
 
 

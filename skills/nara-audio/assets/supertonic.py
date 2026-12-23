@@ -3,8 +3,8 @@
 
 Usage: supertonic.py --install          create the venv and download the pinned model (~410MB), verifying every hash
        supertonic.py --status           print ready | missing <reason>; exit 0 when ready, 3 otherwise
-       supertonic.py --synth <batch.json> <out-dir> [--voice F2] [--speed 1.05] [--steps 8]
-                                        batch.json: [{"name": "intro-1", "text": "읽을 문장"}] -> <out-dir>/<name>.wav
+       supertonic.py --synth <batch.json> <out-dir>   (internal: runs inside the venv; use voice.py)
+                                        batch.json: [{"name", "text", "voice", "speed", "lang", "take"}] -> <out-dir>/<name>.wav
        supertonic.py --self-test
 The model is OpenRAIL-M and its upstream is archived; synthesized speech must carry the AI-voice notice.
 Pins and the synthesis loop follow tiger-kit tk-tts (MTGVim/tiger-kit 69b696c, MIT).
@@ -54,6 +54,7 @@ FILES = {
 }
 VOICES = sorted(Path(f).stem for f in FILES if f.startswith("voice_styles/"))
 RATE = 44100
+STEPS = 8
 
 
 class Missing(Exception):
@@ -63,6 +64,7 @@ class Missing(Exception):
 def root():
     # The XDG spec treats an empty value as unset; a relative root would land in the cwd.
     base = os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    # nara-video owned this engine first; keeping its folder spares everyone who has the model a second download.
     return Path(base).expanduser().resolve() / "nara-video" / "supertonic3"
 
 
@@ -165,13 +167,17 @@ def install():
     return status()
 
 
-def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
+def seed(chunk, voice, speed, lang, take):
+    # The Korean first take keeps the key it had before lang and take existed, so old scripts sound the same.
+    extra = ("" if lang == "ko" else f"|{lang}") + ("" if take == 1 else f"|take{take}")
+    return int(hashlib.sha256(f"{voice}|{speed}|{STEPS}{extra}|{chunk}".encode()).hexdigest()[:8], 16)
+
+
+def synth(batch_path, out_dir):
     """Runs inside the venv. One model load for the whole batch."""
     import numpy as np
     import soundfile
 
-    if voice not in VOICES:
-        raise ValueError(f"unknown voice {voice}; choose from {', '.join(VOICES)}")
     # Re-hash the code we are about to run and compile it from source, so neither an edited file nor a planted .pyc runs.
     source = (snapshot() / "runtime" / "helper.py").read_bytes()
     if hashlib.sha256(source).hexdigest() != FILES["runtime/helper.py"]:
@@ -181,19 +187,24 @@ def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
     model = helper.load_text_to_speech(str(snapshot() / "onnx"), use_gpu=False)
     if model.sample_rate != RATE:
         raise ValueError(f"unexpected sample rate {model.sample_rate}")
-    style = helper.load_voice_style([str(snapshot() / "voice_styles" / f"{voice}.json")])
+    styles = {}
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     results = []
     for item in json.loads(Path(batch_path).read_text(encoding="utf-8")):
         if not re.fullmatch(r"[A-Za-z0-9_-]+", str(item.get("name", ""))):
             raise ValueError(f"name must be letters, digits, _ or -: {item.get('name')!r}")
+        voice, speed, lang, take = item["voice"], float(item["speed"]), item.get("lang", "ko"), int(item.get("take", 1))
+        if voice not in VOICES:
+            raise ValueError(f"unknown voice {voice}; choose from {', '.join(VOICES)}")
+        if voice not in styles:
+            styles[voice] = helper.load_voice_style([str(snapshot() / "voice_styles" / f"{voice}.json")])
         pieces = []
-        for chunk in helper.chunk_text(item["text"], max_len=120):
+        for chunk in helper.chunk_text(item["text"], max_len=120 if lang in ("ko", "ja") else 300):
             # The model starts from random noise; seeding by the text makes a line sound and last the same on every run,
             # so re-narrating after one edited line leaves the other lines' timing untouched.
-            np.random.seed(int(hashlib.sha256(f"{voice}|{speed}|{steps}|{chunk}".encode()).hexdigest()[:8], 16))
-            audio, duration = model.batch([chunk], ["ko"], style, total_step=steps, speed=speed)
+            np.random.seed(seed(chunk, voice, speed, lang, take))
+            audio, duration = model.batch([chunk], [lang], styles[voice], total_step=STEPS, speed=speed)
             samples = np.asarray(audio, dtype=np.float32)
             frames = int(float(np.asarray(duration).reshape(-1)[0]) * RATE)
             if samples.ndim != 2 or not 0 < frames <= samples.shape[1] or not np.isfinite(samples).all():
@@ -214,11 +225,9 @@ def synth(batch_path, out_dir, voice="F2", speed=1.05, steps=8):
     return results
 
 
-def run_synth(items, out_dir, voice="F2", speed=1.05, steps=8):
-    """Called from narrate.py with the system Python: re-enters this file under the venv."""
+def run_synth(items, out_dir):
+    """Called from voice.py with the system Python: re-enters this file under the venv."""
     check_root()
-    if voice not in VOICES:
-        raise RuntimeError(f"unknown voice {voice}; choose from {', '.join(VOICES)}")
     state = status()
     if state != "ready":
         raise Missing(f"Supertonic 3이 준비되지 않았습니다({state}). 설치: python3 {Path(__file__).resolve()} --install "
@@ -226,8 +235,7 @@ def run_synth(items, out_dir, voice="F2", speed=1.05, steps=8):
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
         json.dump(items, f, ensure_ascii=False)
     try:
-        proc = subprocess.run([str(venv_python()), "-B", str(Path(__file__).resolve()), "--synth", f.name, str(out_dir),
-                               "--voice", voice, "--speed", str(speed), "--steps", str(steps)],
+        proc = subprocess.run([str(venv_python()), "-B", str(Path(__file__).resolve()), "--synth", f.name, str(out_dir)],
                               capture_output=True, text=True, timeout=max(300, 30 * len(items)))
     except subprocess.TimeoutExpired:
         raise RuntimeError(f"Supertonic 3 합성이 {max(300, 30 * len(items))}초 안에 끝나지 않았습니다")
@@ -242,6 +250,7 @@ def self_test():
     assert all(len(d) == 64 and int(d, 16) >= 0 for d in FILES.values())
     assert "F2" in VOICES and len(VOICES) == 10
     assert url("runtime/helper.py").endswith(f"{CODE_REVISION}/py/helper.py")
+    assert seed("가", "F2", 1.05, "ko", 1) == int(hashlib.sha256("F2|1.05|8|가".encode()).hexdigest()[:8], 16)
     state = status()
     if state != "ready":
         print(f"self-test ok (synthesis skipped: {state})")
@@ -249,20 +258,24 @@ def self_test():
     base = Path(tempfile.mkdtemp(prefix="nara-st-selftest-"))
     out = base / "out"  # its own parent, so the "../b" check never sees another run's leftovers
     try:
-        r = run_synth([{"name": "a", "text": "안녕하세요. 짧은 시험 문장입니다."}], out)
+        line = {"name": "a", "text": "안녕하세요. 짧은 시험 문장입니다.", "voice": "F2", "speed": 1.05}
+        r = run_synth([line], out)
         assert r[0]["name"] == "a" and 1.0 < r[0]["seconds"] < 8.0, r
         first = (out / "a.wav").read_bytes()
-        run_synth([{"name": "z", "text": "다른 문장이 먼저 옵니다."}, {"name": "a", "text": "안녕하세요. 짧은 시험 문장입니다."}], out)
+        many = run_synth([dict(line, name="z", voice="M2"), line, dict(line, name="slow", speed=0.9),
+                          dict(line, name="fast", speed=1.4), dict(line, name="again", take=2)], out)
         assert (out / "a.wav").read_bytes() == first, "the same line must come out the same, whatever comes before it"
+        length = {x["name"]: x["seconds"] for x in many}
+        assert length["slow"] > length["a"] > length["fast"], length
+        assert len({(out / f"{n}.wav").read_bytes() for n in ("a", "z", "again")}) == 3, "voice and take must change the sound"
         import wave
         with wave.open(str(out / "a.wav")) as w:
             assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (RATE, 1, 2)
             frames = w.readframes(w.getnframes())
         assert any(frames[i] for i in range(0, len(frames), 97)), "speech must not be silent"
-        for bad, voice, expect in [({"name": "b", "text": "x"}, "Z9", "unknown voice"),
-                                   ({"name": "../b", "text": "x"}, "F2", "name must be")]:
+        for bad, expect in [({"voice": "Z9"}, "unknown voice"), ({"name": "../b"}, "name must be")]:
             try:
-                run_synth([bad], out, voice=voice)
+                run_synth([dict(line, **bad)], out)
                 raise AssertionError(f"expected failure: {expect}")
             except RuntimeError as e:
                 assert expect in str(e), str(e)
@@ -285,12 +298,10 @@ def main(argv):
         if args == ["--self-test"]:
             self_test()
             return 0
-        if len(args) >= 3 and args[0] == "--synth":
-            opts = dict(zip(args[3::2], args[4::2]))
+        if len(args) == 3 and args[0] == "--synth":
             # The upstream helper prints progress to stdout; keep stdout for the JSON result only.
             with contextlib.redirect_stdout(sys.stderr):
-                result = synth(args[1], args[2], opts.get("--voice", "F2"), float(opts.get("--speed", 1.05)),
-                               int(opts.get("--steps", 8)))
+                result = synth(args[1], args[2])
             print(json.dumps(result, ensure_ascii=False))
             return 0
     except Missing as e:

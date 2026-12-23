@@ -15,8 +15,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import supertonic  # noqa: E402
+# absolute, not resolve: a linked install must keep its own folder so narrate finds the nara-audio beside the link.
+sys.path.insert(0, str(Path(__file__).absolute().parent))
+import narrate  # noqa: E402
 
 MODES = ("evidence", "explainer", "edit", "character")
 EXPLAINROO = ["npx", "--yes", "explainroo@0.6.2"]
@@ -59,13 +60,19 @@ def font():
 
 
 def voice():
-    state = supertonic.status()
+    try:
+        tool = narrate.audio_tool("supertonic.py")
+    except narrate.Missing:
+        return item("nara-audio 스킬 (음성)", False, "agent",
+                    "npx --yes skills add narashin/nara-kit --global --skill nara-audio", "1MB 미만",
+                    "설치한 뒤 다시 점검하면 음성 모델이 있는지 나온다")
+    state = subprocess.run([sys.executable, "-B", str(tool), "--status"], capture_output=True, text=True).stdout.strip()
     if state == "ready":
         return item("Supertonic 3 음성", True, "agent")
     if not shutil.which("uv") and sys.version_info < (3, 10):
         return item("uv (Supertonic 설치용)", False, "human", "brew install uv",
                     note="Python 3.10 이상이나 uv가 있어야 Supertonic을 설치할 수 있다")
-    return item("Supertonic 3 음성", False, "agent", f"python3 {Path(__file__).with_name('supertonic.py')} --install",
+    return item("Supertonic 3 음성", False, "agent", f"python3 {tool} --install",
                 "모델 약 410MB + 전용 환경 약 120MB", f"현재 상태: {state}")
 
 

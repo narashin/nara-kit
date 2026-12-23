@@ -1,12 +1,17 @@
 #!/usr/bin/env python3
-"""Speak a script with one or more voices and join it into narration.wav plus the time of every line.
+"""Speak a script with one or more voices and join it into one track, with the time of every line and subtitles.
 
 Usage: narrate.py script.json --out NEW_DIR | --self-test
-{"lead_s": 0.3, "gap_s": 0.4, "tail_s": 0.5, "lufs": -18, "voices": {"질문": "M2", "설명": "F2"},
- "lines": [{"who": "질문", "text": "3.2GB면 충분해?", "read": "삼 점 이 기가면 충분해?", "gap_s": 0.6}]}
+{"voices": {"질문": {"voice": "M2", "tone": "phone"}, "설명": "F2"}, "speed": 1.1, "readings": {"API": "에이피아이"},
+ "lead_s": 0.3, "gap_s": 0.4, "tail_s": 0.5, "lufs": -18, "fit_s": 30,
+ "lines": [{"who": "질문", "text": "3.2GB면 충분해?", "read": "삼 점 이 기가면 충분해?", "speed": 1.0, "gap_s": 0.6}]}
 text is the caption, read (optional) is what the voice says, gap_s is the pause after the line.
+voice, voices, speed, tone, take, readings and recordings: see voice.py --help. With one speaker, use "voice" and drop who.
 lead_s and tail_s are the silence before and after the speech: raise them to leave room for a music intro and ending.
+fit_s speeds every line up or down (0.9 to 1.5) until the whole track, pauses included, is that long.
+Writes into NEW_DIR: narration.wav, narration.srt, timeline.json, lines/<n>.wav.
 OUT must be a new folder inside an existing one.
+Exit: 0 ok, 1 bad input or failed synthesis, 2 bad arguments, 3 something is not installed.
 """
 import argparse
 import json
@@ -16,56 +21,35 @@ import tempfile
 import wave
 from pathlib import Path
 
-from measure_audio import HOP, levels
-from preflight import VOICES, env
+import voice
+from voice import Missing, NATURAL, RATE, known, number
 
-RATE = 48_000
-QUIET_DB = 40  # below the loudest hop of the line; quieter ends are trimmed
-
-
-def number(item, key, default, low, high):
-    value = item.get(key, default)
-    if type(value) not in (int, float) or not low <= value <= high:
-        raise ValueError(f"{key}는 {low}에서 {high} 사이 숫자여야 합니다: {value!r}")
-    return value
-
-
-def known(item, allowed, name):
-    if not isinstance(item, dict):
-        raise ValueError(f"{name}: JSON 객체여야 합니다")
-    extra = sorted(item.keys() - allowed)
-    if extra:
-        raise ValueError(f"{name}: 모르는 필드 {', '.join(extra)} (쓸 수 있는 것: {', '.join(sorted(allowed))})")
+PAUSES = {"lead_s": .3, "gap_s": .4, "tail_s": .5}
 
 
 def load(path):
     s = json.loads(path.read_text(encoding="utf-8"))
-    known(s, {"voices", "lines", "lang", "lead_s", "gap_s", "tail_s", "lufs"}, "대본")
-    voices, lines = s.get("voices"), s.get("lines")
-    if not isinstance(voices, dict) or not isinstance(lines, list) or not lines:
-        raise ValueError("voices와 lines가 필요합니다")
-    for who, voice in voices.items():
-        if voice not in VOICES:
-            raise ValueError(f"{who}: 없는 화자 {voice!r} (쓸 수 있는 것: {', '.join(VOICES)})")
-    for key, default in (("lead_s", .3), ("gap_s", .4), ("tail_s", .5)):
+    known(s, {"voice", "voices", "speed", "lang", "readings", "lines", "lufs", "fit_s", *PAUSES}, "대본")
+    for key, default in PAUSES.items():
         number(s, key, default, 0, 600)
-    number(s, "lufs", -18, -40, -5)
-    for n, line in enumerate(lines, 1):
-        known(line, {"who", "text", "read", "gap_s"}, f"{n}번 줄")
-        if line.get("who") not in voices:
-            raise ValueError(f"{n}번 줄: who가 voices에 없습니다: {line.get('who')}")
+    if "fit_s" in s:
+        number(s, "fit_s", 0, 1, 3600)
+    if not isinstance(s.get("lines"), list) or not s["lines"]:
+        raise ValueError("lines가 필요합니다")
+    for n, line in enumerate(s["lines"], 1):
+        known(line, {"who", "text", "read", "gap_s", "speed", "tone", "take"}, f"{n}번 줄")
         number(line, "gap_s", 0, 0, 600)
-        for key in ("text", "read"):
-            said = line.get(key, line.get("text"))
-            if not isinstance(said, str) or len(said.splitlines()) != 1 or not any(c.isalnum() for c in said):
-                raise ValueError(f"{n}번 줄: {key}는 읽을 글자가 있는 한 줄이어야 합니다")
+    voice.resolve(job(s))
     return s
 
 
-def edges(db):
-    """Seconds where the sound starts and ends, with a little air so consonants survive."""
-    on = [i for i, v in enumerate(db) if v > max(db) - QUIET_DB]
-    return max(0, on[0] * HOP - .03), min(len(db), on[-1] + 1) * HOP + .08
+def job(s, speeds=None):
+    """The part voice.py speaks: the script without its pauses, with speeds replacing its own when given."""
+    kept = {k: v for k, v in s.items() if k not in PAUSES and k != "fit_s"}
+    lines = [{k: v for k, v in line.items() if k != "gap_s"} for line in s["lines"]]
+    if speeds:
+        lines = [dict(line, speed=v) for line, v in zip(lines, speeds)]
+    return {"lufs": -18, **kept, "lines": lines}
 
 
 def schedule(lengths, lines, lead, gap):
@@ -76,68 +60,101 @@ def schedule(lengths, lines, lead, gap):
     return times
 
 
-def speak(script, voice, picked, folder):
-    text = folder / f"{voice}.txt"
-    text.write_text("\n".join(script["lines"][i].get("read") or script["lines"][i]["text"] for i in picked) + "\n", encoding="utf-8")
-    done = subprocess.run(["tiger-audio", "tts", "--file", str(text), "--split", "--voice", voice,
-                           "--lang", script.get("lang", "ko"), "-o", str(folder / voice), "--json"],
-                          stdout=subprocess.PIPE, text=True, env=env())
-    if done.returncode:
-        raise ValueError(f"tiger-audio 실패 (화자 {voice}): {done.stdout.strip()[-400:]}")
-    files = {f["line"]: Path(f["path"]) for f in json.loads(done.stdout)["files"]}
-    return {i: files[n] for n, i in enumerate(picked, 1)}
+def fit(speak, pauses, target):
+    """Speak, then change every speed by one ratio until pauses + speech is target. Pauses stay as written.
+
+    A line stops at the natural range and the others make up the rest; a line the script put outside it is not pushed further.
+    """
+    spoken = speak(None)
+    first = [x["speed"] for x in spoken]
+    limits = [(min(NATURAL[0], v), max(NATURAL[1], v)) for v in first]
+
+    def scaled(ratio):
+        return [round(min(high, max(low, v * ratio)), 3) for v, (low, high) in zip(first, limits)]
+
+    def length(speeds):
+        return pauses + sum(x["seconds"] * x["speed"] / v for x, v in zip(spoken, speeds))
+
+    for _ in range(3):
+        if abs(pauses + sum(x["seconds"] for x in spoken) - target) <= max(.1, target * .01):
+            break
+        slow, fast = .3, 3.0
+        longest, shortest = length(scaled(slow)), length(scaled(fast))
+        if not shortest <= target <= longest:
+            raise ValueError(f"{target:g}초에 맞출 수 없습니다. 자연스러운 빠르기({NATURAL[0]}~{NATURAL[1]})로 되는 길이는 약 "
+                             f"{shortest:.1f}~{longest:.1f}초입니다. 문장이나 쉬는 시간을 고치세요")
+        for _ in range(30):
+            middle = (slow + fast) / 2
+            slow, fast = (middle, fast) if length(scaled(middle)) > target else (slow, middle)
+        spoken = speak(scaled(slow))
+    return spoken
 
 
-def cut(source, target_lufs):
-    """Trimmed mono PCM at RATE, moved to the target loudness without clipping."""
-    db, (loudness, peak), _ = levels(source)
-    a, b = edges(db)
-    gain = 0 if loudness is None else target_lufs - loudness
-    if peak is not None:
-        gain = min(gain, -1.5 - peak)
-    out = subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-i", str(source), "-af",
-                          f"atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS,volume={gain:.2f}dB,afade=t=in:d=0.01,aresample={RATE}",
-                          "-ac", "1", "-f", "s16le", "-"], capture_output=True, check=True)
-    return out.stdout
+def srt(lines):
+    def stamp(t):
+        ms = round(t * 1000)
+        return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+    return "\n".join(f"{x['n']}\n{stamp(x['start'])} --> {stamp(x['end'])}\n{x['text']}\n" for x in lines)
 
 
-def narrate(script, out):
-    lines, voices = script["lines"], script["voices"]
+def narrate(script, out, base):
+    lines = script["lines"]
+    lead, gap, tail = (script.get(k, d) for k, d in PAUSES.items())
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=".narrate-") as tmp:
-        clips = {}
-        for voice in dict.fromkeys(voices[line["who"]] for line in lines):
-            clips.update(speak(script, voice, [i for i, line in enumerate(lines) if voices[line["who"]] == voice], Path(tmp)))
-        pcm = [cut(clips[i], script.get("lufs", -18)) for i in range(len(lines))]
-    times = schedule([len(p) / 2 / RATE for p in pcm], lines, script.get("lead_s", .3), script.get("gap_s", .4))
-    total = times[-1][1] + script.get("tail_s", .5)
-    sound = bytearray(round(total * RATE) * 2)
-    for (start, _), p in zip(times, pcm):
-        at = round(start * RATE) * 2
-        sound[at:at + len(p)] = p
-    out.mkdir()
-    with wave.open(str(out / "narration.wav"), "wb") as w:
-        w.setparams((1, 2, RATE, 0, "NONE", ""))
-        w.writeframes(sound)
-    receipt = {"file": str(out / "narration.wav"), "duration_s": round(len(sound) / 2 / RATE, 3), "synthetic": True,
-               "engine": "supertonic", "notice": "AI 합성 음성",
-               "lines": [{"n": n, "who": line["who"], "voice": voices[line["who"]], "start": round(a, 3), "end": round(b, 3),
-                          "text": line["text"]} for n, (line, (a, b)) in enumerate(zip(lines, times), 1)]}
-    (out / "timeline.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        work = Path(tmp) / "out"
+
+        def speak(speeds):
+            return voice.make(job(script, speeds), work / "lines", base)
+
+        pauses = lead + tail + sum(line.get("gap_s", gap) for line in lines[:-1])
+        spoken = fit(speak, pauses, script["fit_s"]) if "fit_s" in script else speak(None)
+        times = schedule([x["seconds"] for x in spoken], lines, lead, gap)
+        if "fit_s" in script:  # re-spoken lines land within about 1 %; the closing silence takes the rest
+            tail = max(0, script["fit_s"] - times[-1][1])
+        sound = bytearray(round((times[-1][1] + tail) * RATE) * 2)
+        for (start, _), x in zip(times, spoken):
+            with wave.open(x["wav"]) as w:
+                pcm = w.readframes(w.getnframes())
+            at = round(start * RATE) * 2
+            sound[at:at + len(pcm)] = pcm
+        with wave.open(str(work / "narration.wav"), "wb") as w:
+            w.setparams((1, 2, RATE, 0, "NONE", ""))
+            w.writeframes(sound)
+        synthetic = any(x["synthetic"] for x in spoken)
+        receipt = {"file": str(out / "narration.wav"), "duration_s": round(len(sound) / 2 / RATE, 3), "synthetic": synthetic,
+                   "notice": "AI 합성 음성" if synthetic else None,
+                   "lines": [{"n": n, "who": x["who"], "engine": x["engine"], "voice": x["voice"], "speed": x["speed"],
+                              "start": round(a, 3), "end": round(b, 3), "text": x["text"], "wav": f"lines/{Path(x['wav']).name}",
+                              "warnings": x["warnings"]} for n, (x, (a, b)) in enumerate(zip(spoken, times), 1)]}
+        (work / "timeline.json").write_text(json.dumps(receipt, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        (work / "narration.srt").write_text(srt(receipt["lines"]), encoding="utf-8")
+        work.rename(out)
     return receipt
 
 
 def self_test():
     assert schedule([1, 2], [{"gap_s": .5}, {}], .3, .4) == [(.3, 1.3), (1.8, 3.8)]
-    a, b = edges([-80] * 10 + [-20] * 5 + [-80] * 20)
-    assert abs(a - .07) < 1e-9 and abs(b - .23) < 1e-9, (a, b)
+    assert srt([{"n": 1, "start": 3661.5, "end": 3662, "text": "가"}]) == "1\n01:01:01,500 --> 01:01:02,000\n가\n"
+
+    def speak(speeds):  # each line has .1 s that no speed shrinks
+        return [{"speed": v, "seconds": 5.9 / v + .1} for v in speeds or (1.0, 1.4)]
+    for target in (10.5, 12, 14):
+        done = fit(speak, 2, target)
+        assert abs(2 + sum(x["seconds"] for x in done) - target) <= .15, (target, done)
+        assert all(.9 <= x["speed"] <= 1.5 for x in done), done
+    assert fit(speak, 2, 14.2)[0]["speed"] == .9, "a line stops at the natural range while the other keeps slowing"
+    for target in (1, 5, 30):
+        try:
+            fit(speak, 2, target)
+            raise AssertionError(target)
+        except ValueError as e:
+            assert "맞출 수 없습니다" in str(e), e
     with tempfile.TemporaryDirectory() as tmp:
-        p = Path(tmp) / "s.json"
-        ok = {"who": "a", "text": "x"}
+        p, ok = Path(tmp) / "s.json", {"who": "a", "text": "x"}
         p.write_text(json.dumps({"voices": {"a": "F2"}, "lines": [ok]}))
         assert load(p)["lines"] == [ok]
-        for change, line in (({}, {"who": "b"}), ({}, {"text": "x\ny"}), ({}, {"read": "  "}), ({}, {"text": "..."}), ({}, {"text": 10}),
-                             ({}, {"reed": "x"}), ({}, {"gap_s": -.5}), ({"lead_s": -1}, {}), ({"gap_s": "0.4"}, {}),
-                             ({"gaps": 3}, {}), ({"voices": {"a": "../F2"}}, {})):
+        for change, line in (({}, {"who": "b"}), ({}, {"gap_s": -.5}), ({}, {"name": "x"}), ({"lead_s": -1}, {}), ({"gap_s": "0.4"}, {}),
+                             ({"fit_s": 0}, {}), ({"gaps": 3}, {}), ({"voices": {"a": "../F2"}}, {}), ({"lines": []}, {})):
             bad = {"voices": {"a": "F2"}, "lines": [dict(ok, **line)], **change}
             p.write_text(json.dumps(bad))
             try:
@@ -161,8 +178,10 @@ def main():
             raise ValueError(f"이미 있는 폴더입니다: {out}")
         if not out.parent.is_dir():
             raise ValueError(f"윗 폴더가 없습니다: {out.parent}")
-        print(json.dumps(narrate(load(args.script), out), ensure_ascii=False, indent=1))
-    except (ValueError, OSError, subprocess.SubprocessError) as reason:
+        print(json.dumps(narrate(load(args.script), out, args.script.resolve().parent), ensure_ascii=False, indent=1))
+    except Missing as reason:
+        parser.exit(3, f"준비 안 됨: {reason}\n")
+    except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as reason:
         parser.exit(1, f"{reason}\n")
 
 

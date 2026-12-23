@@ -10,7 +10,7 @@ description: >-
 
 > 보고는 사용자가 요청을 쓴 언어로 쓴다. 출력 형식은 [nara-kit 출력 계약](../nara-now/references/output-contract.md)을 따른다. 이 본문이 다르게 정한 곳은 본문이 우선한다. 파일이 없으면(단독 설치) 계약 참조만 건너뛴다.
 
-화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 음성이 있는 영상은 Supertonic 3(로컬 신경망 한국어 음성)이 기본이고, 처음 한 번 `python3 <skill>/assets/supertonic.py --install`이 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 무엇이 있고 없는지는 모드 절차 전에 [준비 점검](#준비-점검-모든-모드의-첫-단계)이 한 번에 확인하고, 에이전트가 설치할 것과 사람이 설치할 것을 나눠 안내한다.
+화면 재료(캡처, 녹화, 렌더)에 자막과 음성을 붙여 영상 한 편을 만든다. 조립은 [assets/assemble.py](assets/assemble.py) 하나가 하고, 입력 형식은 [manifest](references/manifest.md)에 있다. 필요한 것은 ffmpeg/ffprobe, Python 3.9 이상, Pillow, 한글 글꼴이다. 목소리는 옆에 설치된 [nara-audio](../nara-audio/SKILL.md) 스킬이 만들고(기본 Supertonic 3, 로컬 신경망 한국어 음성), 이 스킬은 그 길이에 장면을 맞춘다. nara-audio가 없으면 음성이 있는 모드(`explainer`, `character`)는 준비 점검에서 설치를 안내하고 멈추며, `evidence`와 `edit`은 그대로 된다. 음성 모델은 처음 한 번 설치가 필요하다(Python 3.10 이상이나 uv. macOS 기본 `/usr/bin/python3`은 3.9라 uv가 없으면 설치가 거절된다). 무엇이 있고 없는지는 모드 절차 전에 [준비 점검](#준비-점검-모든-모드의-첫-단계)이 한 번에 확인하고, 에이전트가 설치할 것과 사람이 설치할 것을 나눠 안내한다.
 
 가로(16:9)와 세로(9:16, 쇼츠·릴스) 모두 된다. 조립기는 입력 크기를 그대로 쓰고, 자막 크기는 화면의 짧은 변을 기준으로 잡는다. 세로 화면에서는 앱 버튼이 덮는 아래쪽을 피해 자막을 조금 위에 둔다. explainer를 세로로 렌더할 때의 크기 값은 [explainer](references/explainer.md) 3단계에 있다.
 
@@ -35,7 +35,7 @@ description: >-
 
 1. `python3 <skill>/assets/preflight.py <모드>`를 돌린다. 녹화 장면이 있는 explainer면 `--recording`을 붙인다. 기본이 아닌 렌더러를 쓰면 `--renderer hyperframes|motionmaxxing|cartoon-3d|stick-figure`를 붙인다. 렌더러가 제작 계획에서 바뀌면 그때 다시 돌린다. 종료 코드 0이면 바로 모드 절차로 간다.
 2. 없는 것이 있으면 표를 그대로 보여 주고 두 묶음으로 나눠 말한다.
-   - **에이전트가 설치할 것**(`설치하는 쪽: 에이전트`): Supertonic 3, Pillow, Explainroo chrome과 Playwright ffmpeg, Stickman과 그 의존 패키지(`npm ci`), 고른 외부 렌더러(HyperFrames, motionmaxxing, claude-animation-skills, 받는 곳과 크기는 [렌더러](references/renderers.md)). 받는 양과 받는 곳을 함께 적는다. Supertonic은 huggingface.co의 모델(파일마다 해시 검증), github.com의 helper.py(해시 검증), PyPI 패키지 12개(버전 고정, 휠만)를 받고, uv가 Python 3.12를 받을 수 있다. Stickman은 github.com 저장소와 npm 패키지(sharp, @napi-rs/canvas)를 받는다. 그리고 "제가 설치할까요?"라고 한 번 묻는다.
+   - **에이전트가 설치할 것**(`설치하는 쪽: 에이전트`): nara-audio 스킬, Supertonic 3, Pillow, Explainroo chrome과 Playwright ffmpeg, Stickman과 그 의존 패키지(`npm ci`), 고른 외부 렌더러(HyperFrames, motionmaxxing, claude-animation-skills, 받는 곳과 크기는 [렌더러](references/renderers.md)). 받는 양과 받는 곳을 함께 적는다. Supertonic은 huggingface.co의 모델(파일마다 해시 검증), github.com의 helper.py(해시 검증), PyPI 패키지 12개(버전 고정, 휠만)를 받고, uv가 Python 3.12를 받을 수 있다. Stickman은 github.com 저장소와 npm 패키지(sharp, @napi-rs/canvas)를 받는다. 그리고 "제가 설치할까요?"라고 한 번 묻는다.
    - **사람이 설치할 것**(`설치하는 쪽: 사람`): ffmpeg, Node.js, uv, 한글 글꼴. 시스템 패키지 관리자나 글꼴 라이선스가 걸려서 에이전트가 돌리지 않는다. 명령만 주고 "설치하고 알려 주세요"라고 한다.
 3. 답을 기다리며 멈춘다. `video: none (준비 대기)`, `status: waiting`, `human_action: read`. 침묵이나 다른 주제의 답은 허락이 아니다.
 4. 설치하라는 답을 받으면 에이전트 항목의 명령을 표 순서대로 돌린다. 하나가 실패하면 멈추고 출력 끝부분을 보여 준다. Pillow 설치가 `externally-managed-environment`로 막히면 그 항목을 사람 쪽으로 넘긴다.
@@ -64,10 +64,10 @@ description: >-
 절차 전문은 [explainer](references/explainer.md)에 있다. 시작 전에 읽는다. 순서는 바꾸지 않는다.
 
 1. 내용 지도(왜, 무엇, 어떻게, 안 보이는 규칙, 헷갈리는 경우, 그래서, 맺음)를 재료에서 먼저 채우고, 그걸로 대본 JSON을 쓰고 멈춘다. 줄마다 화면 원문(`caption`)과 낭독 원고(`spoken`), 필요하면 연출 지시(`direction`)를 두고, 그 줄의 각도(`angle`)와 근거(`source`)를 단다. 사실 대조와 길이 어림은 [explainer](references/explainer.md) 1단계의 "대본 쓰기"를 따른다. 장면은 주제 하나, 줄은 그 안의 박자 하나라서 한 장면에 보통 2~6줄을 둔다. 목표 길이(`target_seconds`)를 적고, 화면 테마와 배경음악(`look`)도 내용에 맞춰 골라 함께 적는다. 결과 폴더에 `script.json`으로 저장하고 `python3 <skill>/assets/narrate.py --check script.json`이 `대본 모양 ok`를 낼 때까지 고친 뒤, [제작 계획](references/plan.md)대로 제작 계획, 대본 표, 이 대본에 맞게 고른 스타일 추천과 미리보기(`assets/catalog.py`), 질문을 보여 주고 멈춘다. 승인을 받아야 2단계로 간다. 답이 없으면 음성을 만들지 않는다. 사용자가 대본 파일을 줬으면 대본 표만 빼고 같은 확인을 받는다. "묻지 말고", "바로 만들어"라고 했거나 스케줄 실행이면 추천대로 진행하고 영수증에 남긴다. `대본만`으로 불렸으면 계획과 표를 보여 주고 끝낸다.
-2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다(기본 Supertonic 3, 화자 `F2`). 장면 길이는 실측 음성 길이에서 나온다.
+2. `assets/narrate.py`로 줄마다 음성을 먼저 만든다(기본 Supertonic 3, 화자 `F2`). 장면 길이는 실측 음성 길이에서 나온다. 여러 화자, 줄마다 다른 말 속도는 [explainer](references/explainer.md) 1단계의 `voices`와 `speed`로 적는다. 출력의 `listen_for`에 줄이 있으면 읽는 말(`spoken`)을 고치거나 영수증에 사람이 들을 줄로 적는다.
 3. 렌더러가 Explainroo가 아니면 이 단계 대신 [렌더러](references/renderers.md)의 그 엔진 절을 따라 화면을 렌더하고 4단계로 간다. Explainroo면 `0.6.2`로 화면만 내레이션 없이 렌더한다. 테마·배경음악·자막 자리 설정은 [explainer](references/explainer.md) 3단계, 장면 연출은 [direction](references/direction.md)을 따른다. 상자와 글자만 띄운 장면은 실패로 본다. 모든 장면에 `assets/motion.js`의 움직임(배경 입자, 흐르는 점, 퍼지는 고리)을 깐다. `python3 <skill>/assets/scene_check.py .`이 `장면 검사 ok`를 내고(`explainroo check`를 대신한다), `sheet`를 직접 본 뒤 렌더한다.
 4. narrate.py가 만든 manifest에 렌더 경로를 넣어 `assets/assemble.py`로 조립한다. 렌더의 음악과 효과음은 음성 밑에 깔리고 음성이 나오는 동안 낮아진다. 최종 음량은 -16 LUFS.
-5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다. Supertonic은 같은 문장을 늘 같은 소리·길이로 만들어서, 고치지 않은 줄의 시각은 그대로다. 고친 줄이 든 장면과 그 뒤 장면의 시작만 밀리므로 `scenes.js`는 그 장면들의 `at`만 다시 본다.
+5. 영수증에 문장 표를 붙이고 `human_action: listen`을 남긴다. 사용자가 문장 번호로 고칠 곳을 말하면 그 줄만 고쳐 2단계부터 다시 한다. 문장은 맞는데 읽은 느낌이 어색하면 그 줄에 `"take": 2`를 넣어 다르게 읽힌다. Supertonic은 같은 문장을 늘 같은 소리·길이로 만들어서, 고치지 않은 줄의 시각은 그대로다. 고친 줄이 든 장면과 그 뒤 장면의 시작만 밀리므로 `scenes.js`는 그 장면들의 `at`만 다시 본다.
 
 
 장면에 그린 그림 대신 실제 앱 화면을 넣으려면(PR에서 바뀐 화면을 보여 주는 영상 등) [화면 장면](references/recording-scene.md)을 따른다(예전 이름 "녹화 장면"). 앱을 띄울 수 있으면 Explainroo `record`로 녹화하고 클릭과 확대를 대사 시각에 묶고, 캡처만 있으면 캡처마다 볼 곳으로 확대하고 강조 표시를 얹는다. 앱을 띄울 수 없거나 캡처에 가릴 값이 많으면 캡처를 보고 화면을 `s.ui`로 다시 그려 한 판 위에 두고 카메라가 화면 사이를 옮겨 다니게 한다. 화면 움직임 검사는 끈다(`"motion_check": false`). 앱 녹화는 동작 사이에 멈춰 있어서 그 기준에 맞지 않는다. `evidence`는 캡처나 녹화를 꾸밈없이 이어 붙인다. 리뷰 근거용 전·후 비교면 evidence, 동작을 보여 주는 영상이면 녹화 장면이다.
@@ -141,7 +141,7 @@ status: ready | failed | blocked | waiting
 | 트리거 | 대응 |
 |---|---|
 | 종료 코드 3 (ffmpeg, Pillow, 글꼴 없음) | 준비 점검을 다시 돌려 표로 보여 주고 그 절차대로 한다 |
-| 종료 코드 3 (Supertonic 3 준비 안 됨) | 준비 점검으로 돌아가 설치할지 묻는다. 거절하면 `status: blocked`. 급하면 `"voice": {"engine": "say"}`로 초안만 만들 수 있다고 덧붙인다 |
+| 종료 코드 3 (nara-audio나 Supertonic 3 준비 안 됨) | 준비 점검으로 돌아가 설치할지 묻는다. 거절하면 `status: blocked`. nara-audio가 있으면 `"voice": {"engine": "say"}`로 초안만 만들 수 있다고 덧붙인다 |
 | narrate 종료 코드 1, `대본 모양` | 항목마다 대본을 고친다: 한 줄짜리 장면이 많으면 장면을 합치거나 박자를 더하고, 자막과 낭독이 다르면 자막을 읽는 문장 그대로 쓰고, 길이가 어긋나면 각도·줄을 더하거나 줄인다. 대본 표를 이미 보여 줬으면 고친 표를 다시 보여 준다 |
 | narrate 종료 코드 1, `실측 음성` | 4.5초 넘는 줄은 쉼표나 마침표 자리에서 나누고, 길이가 목표와 15% 넘게 다르면 원고를 늘리거나 줄여 2단계를 다시 돌린다 |
 | scene_check 종료 코드 1 | 항목마다 `scenes.js`를 고친다: 그림 없는 장면엔 그 말의 사물을 그리고, 강조가 쏠렸으면 `s.sfx`·`s.annotate`·`s.number`를 섞고, `overlap: true`는 지나가는 손처럼 겹침이 의도된 요소에만 남긴다. 작은 글자 경고는 글자를 키운다 |

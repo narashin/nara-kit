@@ -28,13 +28,22 @@ nara-video는 대본, 한국어 음성, 시간표, 합성 음성 고지, 음량,
 7. **사용 통계와 로그인은 쓰지 않는다.** 엔진이 "사용 기록을 보낼까요"를 묻게 하는 단계(HyperFrames `events`)는 건너뛰고, 로그인이 필요한 기능(HyperFrames 음악·`share`·Pro 템플릿)은 후보에서 뺀다.
 8. **확인한 버전이 아니면** 영수증에 "검증하지 않은 <엔진> 버전"이라고 적는다.
 
+## nara-audio로 음악과 효과음 얹기
+
+엔진에 음악이 없거나 사용자가 새 음악, 특정 효과음을 원할 때만 한다. nara-audio 스킬이 없으면 이 절을 건너뛰고 계획에 "배경음악 없음"으로 적는다.
+
+1. [nara-audio](../../nara-audio/SKILL.md)의 준비 점검을 `music sfx mix`로 돌리고, 그 스킬의 음악·효과음 절차대로 파일을 만든다. 음악 길이는 `timeline.json`의 `total`보다 길어야 한다.
+2. 음성은 빼고 음악과 효과음만 섞는다. mix JSON의 `duration_s`에 `total`을, 효과음의 `hit_s`에 장면 `start` + 줄 `at`을 넣는다. 음성을 함께 섞으면 조립할 때 두 번 들린다.
+3. 엔진 렌더의 소리를 섞은 파일로 바꾼다: `ffmpeg -i render.mp4 -i bed.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k with-bed.mp4`. 렌더에 이미 쓸 효과음이 있으면 2에서 그 소리도 넣는다.
+4. narrate.py manifest의 `video`에 이 파일을 넣고 `"keep_audio": true`로 조립한다. 말하는 동안 낮추기와 최종 음량은 `assemble.py`가 한다.
+
 ## HyperFrames
 
 - 확인: 2026-12-13, CLI `hyperframes@0.10.40`, "블루투스의 원리" 설명 영상 1편. 프레임 검토에서 세 엔진 중 가장 다듬어 보였다.
 - 설치(에이전트, 준비 점검에서 묻는다): `npx --yes skills add heygen-com/hyperframes --skill hyperframes -g -y`. CLI는 실행할 때 `npx --yes hyperframes@0.10.40`로 받는다(npm 약 120MB). Node.js 22.19 이상.
 - 모든 CLI 호출에 `DO_NOT_TRACK=1 HYPERFRAMES_NO_TELEMETRY=1`.
 - 넘기는 것: `timeline.json` 줄 시각. 컴포지션 길이는 `total`.
-- 건너뛰는 단계: Kokoro 음성(한국어 없음), `transcribe`, 음악 추가(로그인 필요). 배경음악은 계획에 "없음"으로 적는다.
+- 건너뛰는 단계: Kokoro 음성(한국어 없음), `transcribe`, 음악 추가(로그인 필요). 배경음악은 [nara-audio](#nara-audio로-음악과-효과음-얹기)로 만들어 얹거나, 만들지 않으면 계획에 "없음"으로 적는다.
 - 자막: 화면에 넣지 않는다(`assemble.py`가 넣는다).
 - 블록: 장면에 넣을 부품(전환, 그래프, 자막 꾸밈, 3D, 약 450개)은 에이전트가 HyperFrames 스킬 절차대로 장면마다 `catalog --query`(영어)로 찾아 고른다. 사용자에게 묻지 않고, 손으로 그리기 전에 먼저 찾는다. 고른 블록은 영수증의 렌더러 줄에 이름만 적는다.
 - 미리보기: 디자인 템플릿 이미지 `https://static.heygen.ai/hyperframes-oss/docs/images/design-templates/<이름>.png`. 이름은 `biennale-yellow`, `blockframe`, `blue-professional`, `bold-poster`, `broadside`, `capsule`, `cartesian`, `cobalt-grid`, `code-editorial`, `coral`, `creative-mode`, `daisy-days`, `editorial-forest`. 설치본의 `assets/frame-presets/<이름>/frame-showcase.html`을 열어도 된다.
@@ -44,7 +53,7 @@ nara-video는 대본, 한국어 음성, 시간표, 합성 음성 고지, 음량,
 - 확인: commit `8c8ec0f`, 2026-12-13에 "블루투스의 원리"(가로)와 "실내운동 작심삼일"(세로 쇼츠) 2편.
 - 설치(에이전트): `git clone https://github.com/Tejashmakwana/motionmaxxing ~/.cache/nara-video/motionmaxxing && git -C ~/.cache/nara-video/motionmaxxing checkout 8c8ec0f` (약 46MB). 사용자가 이미 `~/.claude/skills/motionmaxxing`에 설치했으면 그것을 쓴다. 렌더에 Google Chrome이 필요하다.
 - 넘기는 것: 음성 `narration.wav`, 단어 시각 추정값(공통 규칙 2)을 엔진 `voice.py`의 `words.json` 형식으로. 그 뒤 `voice.py refine`, `split`, `sync.mjs`는 엔진 그대로.
-- 건너뛰는 단계: ElevenLabs 음성·음악·효과음(키 필요). 음악이 없으면 문장 사이가 비어 들리니 계획의 음향 줄에 그렇게 적는다.
+- 건너뛰는 단계: ElevenLabs 음성·음악·효과음(키 필요). 음악이 없으면 문장 사이가 비어 들린다. [nara-audio](#nara-audio로-음악과-효과음-얹기)로 만들어 얹거나, 만들지 않으면 계획의 음향 줄에 그렇게 적는다.
 - 자막: 엔진은 말을 전부 자막으로 쓰지 말라고 하지만 nara-video 규칙이 우선한다. 화면에는 넣지 않고 `assemble.py`가 넣는다.
 - 알려진 한계: 움직임 평균이 0.8~1.3/255로 엔진 자신의 사람 영상 기준(중앙값 6.8)보다 한참 낮았다. 설명 영상에서는 비어 보였고, 전파 호가 자막 글자 위를 지나가는 겹침이 엔진 검사를 통과한 채 남았다. Homebrew ffmpeg 8에는 `drawtext`가 없어 `look.py`의 시트 생성이 실패한다. 이때 시트 타임코드만 빼고 돌린다.
 - 미리보기: 엔진 자체에 스타일 목록이 없다(영상마다 연출을 새로 정한다). 이전 결과의 시트를 쓴다: `~/Movies/nara-video/261213-bluetooth-compare/hyperframes-motionmaxxing/contact-sheet.jpg`처럼 사용자 컴퓨터에 있는 것만.

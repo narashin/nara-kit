@@ -2,6 +2,7 @@
 """Make one WAV per spoken line, time scenes from the measured lengths, and write the narration track.
 
 Usage: narrate.py <script.json> <out-dir> | --check <script.json> | --self-test
+The nara-audio skill, installed next to this one, speaks the lines (its assets/voice.py); this file times the scenes.
 Writes into <out-dir>: lines/<scene>-<n>.wav, narration.wav, timeline.json, explainroo-script.md, manifest.json.
 --check runs only the script shape rules (no synthesis), for before the script table is shown.
 Exit: 0 ok, 1 check failed (input, overflow, shape), 2 bad arguments, 3 missing prerequisite.
@@ -18,11 +19,8 @@ import tempfile
 import wave
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import supertonic  # noqa: E402
-
 RATE = 48000
-DEFAULT_VOICE = {"engine": "supertonic", "voice": "F2"}
+SPEAKER_LUFS = -18  # several speakers are matched to one loudness; the assembler sets the final level
 # Explainroo 0.6.2 scene transitions; none given means the look's own.
 TRANSITIONS = ("fade", "slide", "push", "wipe", "zoom", "brush", "cut")
 
@@ -31,7 +29,8 @@ TRANSITIONS = ("fade", "slide", "push", "wipe", "zoom", "brush", "cut")
 # Rules in prose did not move Codex; failing checks did, so these live in code.
 LENGTH_TOLERANCE = 0.15   # measured length vs target_seconds
 ESTIMATE_TOLERANCE = 0.20  # --check estimate is ~9% short of measured, so it gets more room
-CHARS_PER_SECOND = 6.9     # F2 at speed 1.05, spaces removed (explainer.md)
+CHARS_PER_SECOND = 6.9     # F2 at SPEED, spaces removed (explainer.md)
+SPEED = 1.05               # nara-audio's default
 LINE_SECONDS = 4.5         # one caption = one beat; the reference video changes captions every 2.5-4 s
 # Spoken syllables a caption's non-Hangul characters may turn into: "36" -> "서른여섯", "0.43%" -> "영 점 사삼 퍼센트",
 # "API" -> "에이피아이". Per-character room, because Sino and native numerals share syllables with ordinary words.
@@ -45,6 +44,43 @@ class CheckError(Exception):
 
 class Missing(Exception):
     pass
+
+
+def audio_tool(name):
+    """A script of the nara-audio skill next to this one: beside the real files (repo, symlink) or beside the link."""
+    here = Path(__file__)
+    for skills in dict.fromkeys((here.resolve().parents[2], here.absolute().parents[2])):
+        tool = skills / "nara-audio" / "assets" / name
+        if tool.is_file():
+            return tool
+    raise Missing("음성을 만드는 nara-audio 스킬이 없습니다. 설치: npx --yes skills add narashin/nara-kit --global --skill nara-audio")
+
+
+def speak(job, out_dir, base):
+    """One WAV per line from nara-audio. A subprocess, because both skills have a narrate.py and a preflight.py."""
+    tool = audio_tool("voice.py")
+    # Run from the script's folder, where a relative recording folder starts.
+    done = subprocess.run([sys.executable, "-B", str(tool), "-", "--out", str(out_dir)], cwd=base,
+                          input=json.dumps(job, ensure_ascii=False), capture_output=True, encoding="utf-8")
+    if done.returncode == 3:
+        raise Missing(done.stderr.strip().removeprefix("준비 안 됨: "))
+    if done.returncode:
+        raise CheckError(f"음성: {done.stderr.strip()[-600:]}")
+    return {line["name"]: line for line in json.loads(done.stdout)}
+
+
+def speaker(script, line):
+    """The settings one line is spoken with: its own speaker's, or the script's."""
+    raw = (script.get("voices") or {}).get(line.get("who"), script.get("voice", {}))
+    return raw if isinstance(raw, dict) else {"voice": raw}
+
+
+def line_speed(script, line):
+    voice = script.get("voice", {})
+    for spec in (line, speaker(script, line), voice if isinstance(voice, dict) else {}):
+        if "speed" in spec:
+            return float(spec["speed"])
+    return SPEED
 
 
 def caption_mismatch(caption, spoken):
@@ -100,11 +136,14 @@ def shape(script):
                 if why:
                     problems.append(f"{sc.get('id')} {n}번째 줄: {why}. 화면 원문은 읽는 문장 그대로이고, "
                                     "숫자·단위·영문만 원래 표기로 둡니다")
-    voice = script.get("voice", {})
-    if target and voice.get("engine", DEFAULT_VOICE["engine"]) != "recording":
-        cps = CHARS_PER_SECOND * float(voice.get("speed", 1.05)) / 1.05
+    for sc in scenes:
+        for n, line in enumerate(sc.get("lines", []), 1):
+            if line.get("who") is not None and line["who"] not in (script.get("voices") or {}):
+                problems.append(f"{sc.get('id')} {n}번째 줄: who \"{line['who']}\"가 voices에 없습니다")
+    if target and all(speaker(script, l).get("engine") != "recording" for sc in scenes for l in sc.get("lines", [])):
         guess = sum(max(1.0, scene_padding(script, len(sc.get("lines", []))) + sum(
-            len(re.sub(r"\s", "", l.get("spoken") or l.get("caption") or "")) / cps for l in sc.get("lines", [])))
+            len(re.sub(r"\s", "", l.get("spoken") or l.get("caption") or ""))
+            / (CHARS_PER_SECOND * line_speed(script, l) / SPEED) for l in sc.get("lines", [])))
             for sc in scenes)
         if abs(guess - target) > target * ESTIMATE_TOLERANCE:
             problems.append(f"예상 길이 약 {guess:.0f}초가 목표 {target:g}초와 {ESTIMATE_TOLERANCE:.0%} 넘게 다릅니다. "
@@ -115,21 +154,15 @@ def shape(script):
 def pace(script, result):
     """Shape problems only the measured audio shows: a line too long for one beat, total off target."""
     problems = []
-    if result["voice"].get("engine") != "recording":
-        for sc in result["scenes"]:
-            for n, l in enumerate(sc["lines"], 1):
-                if l["seconds"] > LINE_SECONDS:
-                    problems.append(f"{sc['id']} {n}번째 줄이 {l['seconds']:.1f}초입니다(최대 {LINE_SECONDS:g}초). "
-                                    f"쉼표나 마침표 자리에서 두 줄로 나누세요: {l['caption']}")
+    for sc in result["scenes"]:
+        for n, l in enumerate(sc["lines"], 1):
+            if l["engine"] != "recording" and l["seconds"] > LINE_SECONDS:
+                problems.append(f"{sc['id']} {n}번째 줄이 {l['seconds']:.1f}초입니다(최대 {LINE_SECONDS:g}초). "
+                                f"쉼표나 마침표 자리에서 두 줄로 나누세요: {l['caption']}")
     target = script.get("target_seconds")
     if isinstance(target, (int, float)) and target > 0 and abs(result["total"] - target) > target * LENGTH_TOLERANCE:
         problems.append(f"실측 길이 {result['total']:.1f}초가 목표 {target:g}초와 {LENGTH_TOLERANCE:.0%} 넘게 다릅니다")
     return problems
-
-
-def to_wav(src, dst):
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(src), "-ar", str(RATE), "-ac", "1",
-                    "-sample_fmt", "s16", str(dst)], check=True)
 
 
 def read_pcm(path):
@@ -139,47 +172,10 @@ def read_pcm(path):
         return array.array("h", w.readframes(w.getnframes()))
 
 
-def synthesize(line, voice, dst, stage):
-    engine = voice.get("engine", "supertonic")
-    if engine == "supertonic":
-        # plan() synthesized every line in one batch; here the line is only resampled.
-        to_wav(stage / "supertonic" / f"{dst.stem}.wav", dst)
-    elif engine == "say":
-        if not shutil.which("say"):
-            raise Missing("macOS `say`가 없습니다. 녹음 파일을 쓰려면 voice.engine을 \"recording\"으로 두세요.")
-        name = voice.get("voice", "Yuna")
-        installed = subprocess.run(["say", "-v", "?"], check=True, capture_output=True, text=True).stdout
-        # `say -v <unknown>` silently falls back to the default voice, so check the list first.
-        names = [l.split("  ")[0].strip() for l in installed.splitlines()]
-        if not any(n == name or n.startswith(name + " (") for n in names):
-            raise Missing(f"macOS 음성 \"{name}\"이 없습니다. 시스템 설정 > 손쉬운 사용 > 읽기 및 말하기에서 받거나 voice.engine을 \"recording\"으로 두세요.")
-        aiff = stage / (dst.stem + ".aiff")
-        # `--` keeps a line that starts with "-" (e.g. "-3%로", "--dry-run") from being read as a say option.
-        subprocess.run(["say", "-v", name, "-o", str(aiff), "--", line["spoken"]], check=True)
-        to_wav(aiff, dst)
-    elif engine == "recording":
-        folder = Path(voice["dir"])
-        found = [folder / f"{dst.stem}{ext}" for ext in (".wav", ".m4a", ".mp3", ".aiff", ".flac")]
-        found = [p for p in found if p.is_file()]
-        if not found:
-            raise CheckError(f"녹음 파일이 없습니다: {folder / dst.stem}.(wav|m4a|mp3|aiff|flac)")
-        if len(found) > 1:
-            raise CheckError(f"같은 줄의 녹음 파일이 여러 개입니다. 하나만 남기세요: {', '.join(p.name for p in found)}")
-        to_wav(found[0], dst)
-    else:
-        raise CheckError(f"voice.engine은 \"supertonic\", \"say\", \"recording\" 중 하나여야 합니다: {engine}")
-
-
 def plan(script, out_dir):
     if not shutil.which("ffmpeg"):
         raise Missing("ffmpeg가 없습니다. 설치: brew install ffmpeg")
     base = Path(script.get("_base", "."))
-    voice = dict(script.get("voice", {}))
-    voice.setdefault("engine", DEFAULT_VOICE["engine"])
-    if voice["engine"] in ("supertonic", "say"):
-        voice.setdefault("voice", DEFAULT_VOICE["voice"] if voice["engine"] == "supertonic" else "Yuna")
-    if voice.get("engine") == "recording":
-        voice["dir"] = str((base / voice["dir"]).resolve())
     fps = float(script.get("fps", 30))
     lead, hold, gap = (float(script.get(k, d)) for k, d in (("lead", 0.3), ("hold", 0.6), ("gap", 0.25)))
     scenes = script.get("scenes") or []
@@ -203,71 +199,63 @@ def plan(script, out_dir):
         raise CheckError(f"장면 id가 겹칩니다: {', '.join(dup)}")
     out_dir = Path(out_dir).resolve()
     (out_dir / "lines").mkdir(parents=True, exist_ok=True)
-    stage = Path(tempfile.mkdtemp(prefix="nara-narrate-"))
-    try:
-        if voice["engine"] == "supertonic":
-            # One model load for the whole script; loading per line would cost seconds each.
-            batch = [{"name": f"{sc.get('id')}-{n}", "text": line.get("spoken") or line.get("caption") or ""}
-                     for sc in scenes for n, line in enumerate(sc.get("lines", []), 1)]
-            try:
-                supertonic.run_synth(batch, stage / "supertonic", voice.get("voice", "F2"),
-                                     float(voice.get("speed", 1.05)))
-            except supertonic.Missing as e:
-                raise Missing(str(e))
-            except RuntimeError as e:
-                raise CheckError(str(e))
-        timeline, captions, t = [], [], 0.0
-        for sc in scenes:
-            lines, offset = [], lead
-            for n, line in enumerate(sc.get("lines", []), 1):
-                line = {"caption": line["caption"], "spoken": line.get("spoken") or line["caption"]} | (
-                    {"direction": line["direction"]} if line.get("direction") else {})
-                wav = out_dir / "lines" / f"{sc['id']}-{n}.wav"
-                synthesize(line, voice, wav, stage)
-                secs = len(read_pcm(wav)) / RATE
-                lines.append(line | {"wav": str(wav), "at": round(offset, 3), "seconds": round(secs, 3)})
-                offset += secs + gap
-            speech_end = offset - gap if lines else lead
-            need = max(1.0, speech_end + hold)
-            if sc.get("seconds") is not None:
-                if speech_end > float(sc["seconds"]):
-                    worst = max(lines, key=lambda l: l["at"] + l["seconds"])
-                    raise CheckError(f"장면 {sc['id']}: 음성이 지정 길이 {float(sc['seconds']):.2f}초를 "
-                                     f"{speech_end - float(sc['seconds']):.2f}초 넘습니다 (마지막 문장: {worst['caption']}). "
-                                     "음성을 자르지 말고 장면 길이를 늘리거나 문장을 줄이세요.")
-                need = max(need, float(sc["seconds"]))
-            length = math.ceil(need * fps - 1e-9) / fps
-            for l in lines:
-                captions.append({"start": round(t + l["at"], 3), "end": round(t + l["at"] + l["seconds"], 3), "text": l["caption"]})
-            transition = sc.get("transition")
-            timeline.append({"id": sc["id"], "start": round(t, 6), "seconds": round(length, 6), "lines": lines,
-                             "picture": sc.get("picture", ""), "transition": transition})
-            t += length
-        total = int(round(t * RATE))
-        pcm = array.array("h", bytes(2 * total))
-        for sc in timeline:
-            for l in sc["lines"]:
-                data = read_pcm(l["wav"])
-                s = int(round((sc["start"] + l["at"]) * RATE))
-                pcm[s:s + len(data)] = data[:max(0, total - s)]
-        with wave.open(str(out_dir / "narration.wav"), "wb") as w:
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(pcm.tobytes())
-        synthetic = voice.get("engine") != "recording"
-        result = {"fps": fps, "lead": lead, "hold": hold, "gap": gap, "total": round(t, 6), "scenes": timeline,
-                  "voice": voice, "synthetic": synthetic}
-        (out_dir / "timeline.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
-        (out_dir / "explainroo-script.md").write_text(
-            f"# {' '.join(str(script.get('title', 'video')).split())}\n\n" + "".join(
-                f"## {sc['id']} {{min={sc['seconds']:.6f}"
-                + (f", transition={sc['transition']}" if sc["transition"] else "") + "}\n\n" for sc in timeline), encoding="utf-8")
-        # keep_audio: the render's music and effects play under the voice (the assembler ducks them).
-        manifest = {"mode": "video", "video": "RENDER.mp4", "captions": captions, "keep_audio": True, "motion_check": True,
-                    "narration": {"wav": str(out_dir / "narration.wav"), "synthetic": synthetic,
-                                  "engine": voice.get("engine"), "voice": voice.get("voice")}}
-        (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
-        return result
-    finally:
-        shutil.rmtree(stage, ignore_errors=True)
+    job = {k: script[k] for k in ("voice", "voices", "readings") if script.get(k)}
+    if "voices" in job:
+        job |= {"voice": job.get("voice", "F2"), "lufs": SPEAKER_LUFS}
+    job["lines"] = [{"name": f"{sc['id']}-{n}", "text": line["caption"], **({"read": line["spoken"]} if line.get("spoken") else {}),
+                     **{k: line[k] for k in ("who", "speed", "tone", "take") if k in line}}
+                    for sc in scenes for n, line in enumerate(sc.get("lines", []), 1)]
+    said = speak(job, out_dir / "lines", base) if job["lines"] else {}
+    timeline, captions, t = [], [], 0.0
+    for sc in scenes:
+        lines, offset = [], lead
+        for n, line in enumerate(sc.get("lines", []), 1):
+            voice = said[f"{sc['id']}-{n}"]
+            line = {"caption": line["caption"], "spoken": voice["said"]} | {k: line[k] for k in ("direction", "who") if line.get(k)}
+            secs = len(read_pcm(voice["wav"])) / RATE
+            lines.append(line | {k: voice[k] for k in ("wav", "engine", "voice", "speed", "warnings")}
+                         | {"at": round(offset, 3), "seconds": round(secs, 3)})
+            offset += secs + gap
+        speech_end = offset - gap if lines else lead
+        need = max(1.0, speech_end + hold)
+        if sc.get("seconds") is not None:
+            if speech_end > float(sc["seconds"]):
+                worst = max(lines, key=lambda l: l["at"] + l["seconds"])
+                raise CheckError(f"장면 {sc['id']}: 음성이 지정 길이 {float(sc['seconds']):.2f}초를 "
+                                 f"{speech_end - float(sc['seconds']):.2f}초 넘습니다 (마지막 문장: {worst['caption']}). "
+                                 "음성을 자르지 말고 장면 길이를 늘리거나 문장을 줄이세요.")
+            need = max(need, float(sc["seconds"]))
+        length = math.ceil(need * fps - 1e-9) / fps
+        for l in lines:
+            captions.append({"start": round(t + l["at"], 3), "end": round(t + l["at"] + l["seconds"], 3), "text": l["caption"]})
+        transition = sc.get("transition")
+        timeline.append({"id": sc["id"], "start": round(t, 6), "seconds": round(length, 6), "lines": lines,
+                         "picture": sc.get("picture", ""), "transition": transition})
+        t += length
+    total = int(round(t * RATE))
+    pcm = array.array("h", bytes(2 * total))
+    for sc in timeline:
+        for l in sc["lines"]:
+            data = read_pcm(l["wav"])
+            s = int(round((sc["start"] + l["at"]) * RATE))
+            pcm[s:s + len(data)] = data[:max(0, total - s)]
+    with wave.open(str(out_dir / "narration.wav"), "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(RATE); w.writeframes(pcm.tobytes())
+    synthetic = any(v["synthetic"] for v in said.values())
+    engines, voices = ("+".join(dict.fromkeys(v[k] for v in said.values() if v[k])) or None for k in ("engine", "voice"))
+    result = {"fps": fps, "lead": lead, "hold": hold, "gap": gap, "total": round(t, 6), "scenes": timeline,
+              "engine": engines, "voice": voices, "synthetic": synthetic}
+    (out_dir / "timeline.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
+    (out_dir / "explainroo-script.md").write_text(
+        f"# {' '.join(str(script.get('title', 'video')).split())}\n\n" + "".join(
+            f"## {sc['id']} {{min={sc['seconds']:.6f}"
+            + (f", transition={sc['transition']}" if sc["transition"] else "") + "}\n\n" for sc in timeline), encoding="utf-8")
+    # keep_audio: the render's music and effects play under the voice (the assembler ducks them).
+    manifest = {"mode": "video", "video": "RENDER.mp4", "captions": captions, "keep_audio": True, "motion_check": True,
+                "narration": {"wav": str(out_dir / "narration.wav"), "synthetic": synthetic,
+                              "engine": engines, "voice": voices}}
+    (out_dir / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    return result
 
 
 def self_test():
@@ -308,19 +296,15 @@ def self_test():
         heads = (tmp / "out" / "explainroo-script.md").read_text(encoding="utf-8")
         assert "## intro {min=" in heads and "transition" not in heads, heads
         assert m["keep_audio"] is True and m["motion_check"] is True
-        # bad input is refused before synthesis: with Supertonic absent, a missing caption is a CheckError, not Missing
-        saved = os.environ.get("XDG_CACHE_HOME")
-        os.environ["XDG_CACHE_HOME"] = str(tmp / "no-cache")
-        try:
-            plan({"_base": str(tmp), "scenes": [{"id": "x", "lines": [{"spoken": "말만"}]}]}, tmp / "out11")
-            raise AssertionError("expected a caption error before synthesis")
-        except CheckError as e:
-            assert "caption" in str(e), str(e)
-        finally:
-            if saved is None:
-                os.environ.pop("XDG_CACHE_HOME")
-            else:
-                os.environ["XDG_CACHE_HOME"] = saved
+        # without the nara-audio skill beside this one: bad input still fails first, good input says what to install
+        lone = tmp / "skills" / "nara-video" / "assets"
+        lone.mkdir(parents=True)
+        shutil.copy(__file__, lone / "narrate.py")
+        for name, caption, code, expect in (("bad", {"spoken": "말만"}, 1, "caption"), ("good", {"caption": "끝"}, 3, "nara-audio")):
+            doc = tmp / f"{name}.json"
+            doc.write_text(json.dumps({"target_seconds": 1, "scenes": [{"id": "x", "lines": [dict(caption, angle="맺음")]}]}), encoding="utf-8")
+            got = subprocess.run([sys.executable, "-B", str(lone / "narrate.py"), str(doc), str(tmp / "out11")], capture_output=True, text=True)
+            assert got.returncode == code and expect in got.stderr, (got.returncode, got.stderr)
         plan(dict(script, scenes=[dict(script["scenes"][0], transition="push"), script["scenes"][1]]), tmp / "out9")
         assert "transition=push}" in (tmp / "out9" / "explainroo-script.md").read_text(encoding="utf-8")
         try:
@@ -351,17 +335,24 @@ def self_test():
             raise AssertionError("expected failure for two takes of one line")
         except CheckError as e:
             assert "여러 개" in str(e), str(e)
-        if supertonic.status() == "ready":
+        if subprocess.run([sys.executable, "-B", str(audio_tool("supertonic.py")), "--status"], capture_output=True).returncode == 0:
             st = {"_base": str(tmp), "scenes": [{"id": "neural", "lines": [{"caption": "-3%로 줄었습니다.",
                                                                           "spoken": "마이너스 삼 퍼센트로 줄었습니다."}]}]}
             n = plan(st, tmp / "out7")
-            assert n["voice"]["engine"] == "supertonic" and n["synthetic"], n["voice"]
+            assert n["engine"] == "supertonic" and n["voice"] == "F2" and n["synthetic"], n
             assert 0.8 < n["scenes"][0]["lines"][0]["seconds"] < 6, n["scenes"][0]["lines"][0]
             try:
                 plan(dict(st, voice={"engine": "supertonic", "voice": "Z9"}), tmp / "out8")
                 raise AssertionError("expected failure for an unknown Supertonic voice")
             except CheckError as e:
-                assert "unknown voice" in str(e), str(e)
+                assert "없는 화자" in str(e), str(e)
+            (tmp / "rec" / "mix-1.wav").write_bytes((tmp / "rec" / "intro-2.wav").read_bytes())
+            mix = plan({"_base": str(tmp), "voices": {"사람": {"engine": "recording", "dir": "rec"}, "답": {"voice": "M2", "speed": 1.3}},
+                        "readings": {"API": "에이피아이"}, "scenes": [{"id": "mix", "lines": [
+                            {"caption": "물음", "who": "사람"}, {"caption": "API가 답합니다.", "who": "답"}]}]}, tmp / "out12")
+            one, two = mix["scenes"][0]["lines"]
+            assert mix["synthetic"] and (mix["engine"], mix["voice"]) == ("recording+supertonic", "M2"), mix
+            assert two["spoken"] == "에이피아이가 답합니다." and two["speed"] == 1.3 and one["who"] == "사람", (one, two)
         if shutil.which("say"):
             say = {"_base": str(tmp), "voice": {"engine": "say", "voice": "Yuna"},
                    "scenes": [{"id": "dash", "lines": [{"caption": "-3%로 줄었습니다."}]}]}
@@ -390,12 +381,17 @@ def self_test():
         assert any("target_seconds" in p for p in shape({k: v for k, v in good.items() if k != "target_seconds"}))
         assert any("예상 길이" in p for p in shape(dict(good, target_seconds=60)))
         assert shape(dict(good, target_seconds=60, voice={"engine": "recording", "dir": "rec"})) == [], "no estimate for recordings"
-        measured = {"total": 10.0, "voice": {"engine": "supertonic"},
-                    "scenes": [{"id": "a", "lines": [{"seconds": 2.0, "caption": "짧다"}, {"seconds": 5.2, "caption": "길다"}]}]}
+        fast = {"voices": {"a": {"speed": 2.0}}, "voice": {"speed": 1.2}}
+        assert [line_speed(fast, x) for x in ({"who": "a", "speed": 0.9}, {"who": "a"}, {})] == [0.9, 2.0, 1.2]
+        assert line_speed({"voice": "M2"}, {}) == SPEED
+        assert any("voices에 없습니다" in p for p in shape(dict(good, scenes=[{"id": "a", "lines": [beat, dict(close, who="b")]}])))
+        measured = {"total": 10.0, "scenes": [{"id": "a", "lines": [{"seconds": 2.0, "caption": "짧다", "engine": "supertonic"},
+                                                                   {"seconds": 5.2, "caption": "길다", "engine": "supertonic"}]}]}
         p = pace({"target_seconds": 10}, measured)
         assert len(p) == 1 and "a 2번째 줄이 5.2초" in p[0], p
         assert any("실측 길이" in q for q in pace({"target_seconds": 20}, measured))
-        assert pace({"target_seconds": 10}, dict(measured, voice={"engine": "recording"})) == []
+        measured["scenes"][0]["lines"][1]["engine"] = "recording"
+        assert pace({"target_seconds": 10}, measured) == []
         print("self-test ok")
     finally:
         os.chdir(cwd)
@@ -429,8 +425,9 @@ def main(argv):
         print(f"❌ 실패: {e}", file=sys.stderr)
         return 1
     print(json.dumps({"total": r["total"], "scenes": [{"id": s["id"], "start": s["start"], "seconds": s["seconds"],
-                                                        "at": [l["at"] for l in s["lines"]]} for s in r["scenes"]]},
-                     ensure_ascii=False))
+                                                        "at": [l["at"] for l in s["lines"]]} for s in r["scenes"]],
+                      "listen_for": [f"{s['id']} {n}번째 줄: {w}" for s in r["scenes"] for n, l in enumerate(s["lines"], 1)
+                                     for w in l["warnings"]]}, ensure_ascii=False))
     return 0
 
 
