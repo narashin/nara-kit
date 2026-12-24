@@ -18,7 +18,7 @@ description: >-
 
 | 영역 | 대상 | 절차 |
 |---|---|---|
-| **memory** | `<agent-config>/projects/<slug>/memory/*.md` (`MEMORY.md`, `archive/` 제외) + memory MCP 레코드. 파일 memory dir이 없는 런타임(Codex 등)은 MCP 레코드만 보고 파일 층은 `skipped (no memory dir)` | 아래 [memory 절차](#memory-절차) |
+| **memory** | `<agent-config>/projects/<slug>/memory/*.md` (`archive/` 제외, `MEMORY.md`는 크기만) + memory MCP 레코드. 파일 memory dir이 없는 런타임(Codex 등)은 MCP 레코드만 보고 파일 층은 `skipped (no memory dir)` | 아래 [memory 절차](#memory-절차) |
 | **rules** | user·repo `CLAUDE.md`, `AGENTS.md`, `rules/*.md`, `@import`로 끌려오는 파일 | [context-audit](references/context-audit.md) |
 | **skills** | repo `skills/`·`.claude/skills/`, 설치본 `~/.claude/skills`·`~/.codex/skills` | [context-audit](references/context-audit.md). 안 쓰는 스킬을 물으면 [usage](references/usage.md) |
 
@@ -70,9 +70,9 @@ git 명령의 다른 오류, 깨진 링크, 없는 경로는 T1·T2가 아니라
 
 memory 영역의 기계 검사와 의미 검증이다. 전체 알고리즘과 Tier 2 프롬프트: [scoring.md](references/scoring.md).
 
-1. **Tier 1** (bash, 토큰 거의 0): 대상마다 `scripts/audit.sh`를 돌려 0~4점. 신호는 `age_days>=90`, `ref_validity<100%`, `code_drift>0`, `skill_ref_broken`. `0` 정상, `1` 관찰, **`2+` flagged**.
+1. **Tier 1** (bash, 토큰 거의 0): 대상마다 `scripts/audit.sh`를 돌려 0~4점. 신호는 `age_days>=90`, `ref_validity<100%`, `code_drift>0`, `skill_ref_broken`. `0` 정상, `1` 관찰, **`2+` flagged**. 폴더째로는 `--summary <memory_dir>`가 `MEMORY.md` 크기도 잰다. `index long`은 매 세션 비용이 큰 목록, `index cut`은 뒷부분이 아예 안 실리는 목록이다.
 2. **Tier 2** (flagged만): 5~8개씩 묶어 병렬 서브에이전트로 파일마다 `FRESH | STALE | CONTRADICTION | UNVERIFIABLE` + 근거 + 최소 수정. 앵커 없는 원칙은 FRESH.
-3. 처분 표에 합친다. 여기까지 아무것도 고치지 않는다.
+3. 처분 표에 합친다. `index` 줄이 나왔으면 목록 줄이기(`tighten`)도 한 행으로 넣고, 줄일 줄의 전후와 예상 크기를 보인다. 금지 결정과 기한은 줄에 남기고, 빼는 사실은 메모리 파일에 있는지 먼저 확인한다. 여기까지 아무것도 고치지 않는다.
 4. 승인 뒤: 앵커 수정은 `Edit`(덧대지 말고 줄인다), 위험·반박된 것은 `memory/archive/`로 옮기고 `MEMORY.md` 줄을 뺀다.
 5. **거울 제거**: `nara-retro`는 파일과 MCP 레코드에 이중 저장한다. 파일만 archive하면 살아 있는 쌍둥이가 계속 recall된다. 같은 승인 묶음에서 MCP 쪽도 supersede하거나 지운다. 도구가 없으면 건너뛰고 그렇게 적는다.
 

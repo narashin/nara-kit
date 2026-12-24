@@ -4,7 +4,7 @@ Two-tier audit. Tier 1 is a cheap bash prefilter (~0 tokens); only flagged files
 
 ## Tier 1 — mechanical signals (bash, no LLM)
 
-`scripts/audit.sh [--log] <memory_file>` emits one-line JSON `{file, score, signals[], details, label}`. `scripts/audit.sh --summary <memory_dir>` audits every memory file in the dir (skipping `MEMORY.md`) and prints `total N | flagged M | watch W` (flagged = score 2+, watch = score 1) followed by one `<score> <label> <file> <signals>` line per file scoring 1+.
+`scripts/audit.sh [--log] <memory_file>` emits one-line JSON `{file, score, signals[], details, label}`. `scripts/audit.sh --summary <memory_dir>` audits every memory file in the dir (skipping `MEMORY.md`) and prints `total N | flagged M | watch W` (flagged = score 2+, watch = score 1) followed by one `<score> <label> <file> <signals>` line per file scoring 1+. A last line `index long|cut <bytes> bytes, <chars> chars, <lines> lines, <n> over 150 chars` appears only when `MEMORY.md` is too big: `long` = over `THRESHOLD_INDEX_BYTES` (default 10000, a cost line this skill picked), `cut` = over 25,000 characters or 200 lines, where Claude Code drops the rest at session start (its docs say 25KB; a 27,969-byte Korean index of 16,175 characters still loaded to its last line, so characters are compared). No `index` line = within the limit, or no readable index file.
 
 Four signals score +1 each: `age_days`, `ref_validity`, `code_drift`, `skill_ref_broken`. `skill_ref_unknown` also appears in `signals[]` but scores **0** — it records a check the run could not perform, not a defect. So `signals` may be longer than `score`; derive the score from the field, never by counting the array.
 
@@ -93,6 +93,7 @@ Batch flagged files (~5-8 per subagent) and run in parallel. Each subagent, per 
 
 - **anchor fix** → `Edit` the file. Slim the rot-prone anchor rather than patch-in-place where possible (see memory `feedback-memory-storage-discipline`): if the drift is a repo-derivable fact that should not have been stored, remove it, don't just correct it.
 - **danger / refuted claim** → move the file to `memory/archive/` and delete its line from `MEMORY.md`. **Move, never delete** — reversible (inherited from the removed `memory-archive` skill).
+- **index too big** → shorten the longest lines first, one short hook per line. Keep in the line what must work without opening the file: a ban ("do not propose X again"), a dated follow-up, the word that makes a reader open it. Move reasons, numbers and history out, and before cutting a fact check that the memory file states it; if not, add it there first. Show before/after lines and the byte count in the proposal.
 - re-sync the `MEMORY.md` index (pointer count must equal file count).
 
 Nothing is modified before explicit approval.

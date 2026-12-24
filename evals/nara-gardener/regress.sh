@@ -845,12 +845,36 @@ EOF
   assert_jq R20 "missing home path still fails" "$json" '.details.validity_pct' 0
 }
 
+# ---- R21: --summary reports an oversized MEMORY.md ------------------------
+r21() {
+  local dir="$ROOT/r21/mem" line
+  mkdir -p "$dir"
+  last() { "$AUDIT" --summary "$dir" | tail -n +2; }
+  check() { assert_jq R21 "$1" "$(jq -Rn --arg l "$2" '{l: $l}')" '.l' "$3"; }
+  printf -- '- small\n' > "$dir/MEMORY.md"
+  check "small index prints nothing" "$(last)" ''
+  # 151 Korean characters = 453 bytes; 150 must not count as long.
+  { printf '가%.0s' $(seq 151); echo; printf '가%.0s' $(seq 150); echo; } > "$dir/MEMORY.md"
+  check "characters, not bytes, decide a long line" "$(THRESHOLD_INDEX_BYTES=100 last)" \
+    'index long 905 bytes, 303 chars, 2 lines, 1 over 150 chars'
+  seq 201 > "$dir/MEMORY.md"
+  check "201 lines is cut" "$(last)" 'index cut 696 bytes, 696 chars, 201 lines, 0 over 150 chars'
+  head -c 25001 /dev/zero | tr '\0' 'a' > "$dir/MEMORY.md"
+  check "over 25000 characters is cut" "$(last)" 'index cut 25001 bytes, 25001 chars, 1 lines, 1 over 150 chars'
+  printf '가%.0s' $(seq 9000) > "$dir/MEMORY.md"
+  check "27000 bytes of Korean is long, not cut" "$(last)" 'index long 27000 bytes, 9000 chars, 1 lines, 1 over 150 chars'
+  chmod 000 "$dir/MEMORY.md"
+  check "unreadable index does not abort" "$("$AUDIT" --summary "$dir" && echo ok)" $'total 0 | flagged 0 | watch 0\nok'
+  rm -f "$dir/MEMORY.md"
+  check "no index file is not an error" "$(last)" ''
+}
+
 # ---- run --------------------------------------------------------------------
 echo "nara-gardener mechanical regression"
 echo "audit.sh: $AUDIT"
 echo "usage.py: $USAGE"
 echo
-for c in r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15 r16 r17 r18 r19 r20 u1 u2 u3 u4 u5 u6; do
+for c in r1 r2 r3 r4 r5 r6 r7 r8 r9 r10 r11 r12 r13 r14 r15 r16 r17 r18 r19 r20 r21 u1 u2 u3 u4 u5 u6; do
   echo "[$c]"
   "$c"
 done

@@ -3,11 +3,13 @@
 # Usage: audit.sh [--log] <memory_file>
 #        audit.sh --summary <memory_dir>
 # Output: one line JSON per file; with --summary, "total N | flagged M | watch W" then one
-#         "<score> <label> <file> <signals>" line per file scoring 1+ (MEMORY.md is skipped).
+#         "<score> <label> <file> <signals>" line per file scoring 1+ (MEMORY.md is not scored),
+#         then "index long|cut ..." only when MEMORY.md is too big.
 #         flagged = score 2+, watch = score 1, the same cut the skill's Tier 2 uses.
 #
 # Required: jq, git, stat, date, grep
-# Optional env: THRESHOLD_AGE_DAYS (default 90), CLAUDE_PROJECT_DIR (default cwd),
+# Optional env: THRESHOLD_AGE_DAYS (default 90), THRESHOLD_INDEX_BYTES (default 10000),
+#               CLAUDE_PROJECT_DIR (default cwd),
 #               NARA_SKILLS_DIRS (colon-separated skill roots; overrides autodetect)
 #
 # Signal 4 resolves skill references per FORM, because the two forms make
@@ -63,6 +65,20 @@ if [[ "${1:-}" == "--summary" ]]; then
   done
   echo "total $total | flagged $flagged | watch $watch"
   printf '%s' "$lines"
+  index="$dir/MEMORY.md"
+  if [[ -f "$index" && -r "$index" ]]; then
+    bytes="$(wc -c < "$index" | tr -d ' ')"
+    rows="$(awk 'END {print NR}' "$index")"
+    # jq counts characters; awk and wc count bytes for Korean text in some locales.
+    chars="$(jq -Rs length < "$index")"
+    long="$(jq -Rn '[inputs | select(length > 150)] | length' < "$index")"
+    state=""
+    [[ "$bytes" -le "${THRESHOLD_INDEX_BYTES:-10000}" ]] || state="long"
+    # Claude Code loads only the first 200 lines or "25KB" of MEMORY.md. Compared in characters:
+    # a 27969-byte, 16175-character Korean index still loaded to its last line (2026-12-24).
+    [[ "$chars" -le 25000 && "$rows" -le 200 ]] || state="cut"
+    [[ -z "$state" ]] || echo "index $state $bytes bytes, $chars chars, $rows lines, $long over 150 chars"
+  fi
   exit 0
 fi
 
