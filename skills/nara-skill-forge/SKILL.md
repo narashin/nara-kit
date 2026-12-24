@@ -75,8 +75,8 @@ For each task in `evals/<name>/tasks/*.yaml`:
    result's usage metadata; without it (e.g. Codex), use the notes turn's tool-call
    count and `duration_ms: 0` noted as `duration: unmeasured`.
 4. In the first iteration, run each task once more the same way with the target left
-   out (no copy in the workspace; where the dispatch tool allows it, an agent without
-   the runtime's skill mechanism, otherwise the Grading trace check catches it).
+   out (no copy in the workspace, same agent type as the task's other runs; the
+   Grading trace check catches a run that loads an installed copy).
    Skip this for tasks that check the skill declines (should-not-trigger): a missing
    target always declines. A task the no-target run passes cannot show what the
    target adds: mark it `no-discrimination` and leave it out of Phase 5 and the

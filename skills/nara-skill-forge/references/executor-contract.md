@@ -30,6 +30,23 @@ wandering.
 - No checklist, no `[critical]` items, no expected output. The caller keeps them.
 - Do not ask which rules or sections it applied. Read that from what it did.
 
+**Executor agent type** (Claude Code): when the Agent tool lists `workspace-worker`,
+launch executors with it. It carries only shell and file tools, so each run starts
+with less than half the tokens.
+
+- Use `general-purpose` when the task or the target may use any tool beyond shell and
+  files (an MCP server, web access, a subagent), even with a fallback, and whenever
+  `workspace-worker` is not listed or a spawn answers that the type is not found.
+  Never stop, install the file, or ask. Another skill the task needs is copied into
+  the workspace, not a reason to switch.
+- Pick the type per task before its first run and keep it for every run of that task:
+  baseline, no-target and re-grade. The ratchet compares those runs, so a type that
+  changes in between would show up as a change in the target. If it has to change,
+  first rerun that task's baseline (both runs, on the last kept version of the
+  target, not the edited one) and its no-target run with the new type.
+- Name the type used per task in the iteration report.
+- Codex has no such type: skip this rule.
+
 ## Notes turn
 
 After the deliverable comes back, continue the same executor with one follow-up:
