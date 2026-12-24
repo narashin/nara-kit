@@ -21,6 +21,17 @@ issue 단위 Verifier(hash/hunk + validation proof).
 - **USE FOR:** "리뷰해줘", "코드 검수", "버그 찾아줘", "review code", "check for bugs", "audit code", "cleanup", or before committing.
 - **DO NOT USE FOR:** PR review on remote (→ nara-pr-review), production incident root-cause (→ nara-incident), refactoring, or documentation-only changes.
 
+## 리뷰 비용 줄이기 (선택, Claude Code)
+
+리뷰어 전용 에이전트를 넣어 두면 리뷰어가 셸과 파일 읽기 도구만 들고 시작한다. 도구와 스킬이 많은 환경에서 재 보니
+리뷰어 한 명의 시작 토큰이 8만 5천에서 3만 7천으로 줄었다. 넣지 않아도 스킬은 일반 에이전트로 똑같이 동작한다.
+
+```bash
+mkdir -p ~/.claude/agents && cp ~/.claude/skills/nara-code-review/assets/code-reviewer-lite.md ~/.claude/agents/
+```
+
+넣은 뒤 새로 여는 세션부터 쓰인다. 지우려면 `~/.claude/agents/code-reviewer-lite.md`를 삭제한다.
+
 ## 더 보기
 
 - 전체 스킬 카탈로그 + 워크플로우: [../README.md](../README.md)

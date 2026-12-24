@@ -57,6 +57,12 @@ costs tokens; false-negative routing costs coverage.
   otherwise `session`. Do not ask for it separately.
 - Dispatch all selected reviewers concurrently as parallel subagents (one batch),
   each with the model argument set to `$JUDGMENT_MODEL` (omitted when `session`).
+- **Reviewer agent type** (Claude Code): when the Agent tool lists
+  `code-reviewer-lite`, launch every reviewer with it, in re-review rounds too. It
+  carries only Bash and file reading, so each reviewer starts with less than half the
+  tokens. When it is not listed, or a spawn answers that the type is not found, use
+  `general-purpose` and go on; never stop, install the file, or ask. The Judge, Fixer
+  and Verifier keep `general-purpose`. Codex has no such type: skip this rule.
 - **Wait for every return in the same turn.** Launch reviewers, the Judge, the Fixer
   and the Verifier as blocking calls that still run side by side (Claude Code: all
   Agent calls in one message with `run_in_background: false`; Codex: `spawn_agent`
